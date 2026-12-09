@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Bokföringskärnan (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test --project tests/Redovisaren.Core.Tests -c Release
+
+  windows:
+    name: Hela programmet (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet build Redovisaren.slnx -c Release
+      - name: Test
+        run: dotnet test --project tests/Redovisaren.Core.Tests -c Release --no-build
+      - name: Screenshots
+        run: dotnet run --project tools/Redovisaren.Screenshots -c Release --no-build -- screenshots
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: error

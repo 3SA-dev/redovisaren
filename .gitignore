@@ -489,3 +489,7 @@ privat/
 backup/
 # Referensfil från ett annat projekt, inte en del av Redovisaren.
 AGENTS.md
+# Utvecklingsloggen ska med i repot, trots mönstret [Ll]og/ ovan.
+!/log/
+# Skärmbilder som verktyget tools/Redovisaren.Screenshots skriver.
+screenshots/

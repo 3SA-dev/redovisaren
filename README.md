@@ -7,3 +7,18 @@ Ett litet, eget bokföringsprogram för ett ensamägt åländskt aktiebolag. Pro
 - Regler för den som utvecklar (människa eller AI): [CLAUDE.md](CLAUDE.md)
 
 Bokföringsdata hör aldrig hemma i det här repot.
+
+## Köra programmet
+
+1. Installera [Visual Studio 2026 Community](https://visualstudio.microsoft.com/vs/community/) med arbetsbelastningen **.NET-skrivbordsutveckling**.
+2. Öppna `Redovisaren.slnx` och tryck F5. Projektet `Redovisaren.App` är programmet.
+
+Från kommandoraden på Windows: `dotnet run --project src/Redovisaren.App`.
+
+## Testa
+
+```sh
+dotnet test --project tests/Redovisaren.Core.Tests
+```
+
+Testerna för bokföringskärnan går även på Linux och Mac.
