@@ -26,3 +26,9 @@ Efter buggranskningen med `/code-review` (tio fynd, alla rättade):
 - När bokföringen i en fil bryter mot en regel säger felet vilken verifikation och vilken regel det gäller, som typade värden, så att programmet kan förklara det på svenska.
 - En skrivskyddad fil gick att öppna, och felet kom först vid första bokföringen. Nu säger programmet det direkt. En skadad fil eller en fil från ett annat program ger ett begripligt fel, och filen från det andra programmet lämnas orörd.
 - En backup skrev över det som redan fanns på målet, till exempel ett annat bolags fil. Nu skriver varken en ny fil eller en backup över något, och bara en fil som programmet själv har börjat skriva tas bort om något går fel.
+
+Efter en andra buggranskning av själva rättelserna:
+
+- Låset på filen kunde misslyckas utan att något sades, om ett annat program läste filen just då. SQLite-biblioteket rapporterar inte fel i en sats som kommer efter en sats som returnerar rader. Nu körs varje sats för sig och varje fel rapporteras.
+- En ny fil hålls låst från början, och om något går fel när en ny fil eller en backup skrivs döljer städningen aldrig det första felet.
+- När filen öppnas prövar programmet att skriva (och ångrar det direkt), så att en skrivskyddad fil eller mapp upptäcks innan något bokförs.
