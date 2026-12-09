@@ -101,7 +101,10 @@ public class LedgerTests
             Voucher.Restore(3, new(2026, 1, 6), "Tre", Purchase(1m).Lines, null),
         };
 
-        Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), gap));
+        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), gap));
+
+        Assert.Equal(3, error.VoucherNumber);
+        Assert.Equal(VoucherErrorKind.NumberOutOfSequence, error.VoucherError?.Kind);
     }
 
     [Fact]
@@ -109,7 +112,10 @@ public class LedgerTests
     {
         var unbalanced = new[] { Voucher.Restore(1, new(2026, 1, 5), "Obalans", [Line(OfficeSupplies, 1m), Line(OwnerLoan, -2m)], null) };
 
-        Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), unbalanced));
+        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), unbalanced));
+
+        Assert.Equal(1, error.VoucherNumber);
+        Assert.Equal(VoucherErrorKind.Unbalanced, error.VoucherError?.Kind);
     }
 
     [Fact]
@@ -120,7 +126,10 @@ public class LedgerTests
         var correction = first.BookCorrection(original.Number, new(2026, 4, 1), "Rättelse").Voucher!;
         var secondCorrection = Voucher.Restore(3, new(2026, 4, 2), "Rättelse igen", correction.Lines, original.Number);
 
-        Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), [original, correction, secondCorrection]));
+        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), [original, correction, secondCorrection]));
+
+        Assert.Equal(3, error.VoucherNumber);
+        Assert.Equal(VoucherErrorKind.VoucherAlreadyCorrected, error.VoucherError?.Kind);
     }
 
     [Fact]
@@ -210,6 +219,9 @@ public class OpeningBalanceTests
     [Fact]
     public void RefusesToOpenBooksWithUnbalancedOpeningBalances()
     {
-        Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), openingBalances: Balances((Bank, 1m))));
+        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), openingBalances: Balances((Bank, 1m))));
+
+        Assert.Null(error.VoucherNumber);
+        Assert.Equal(OpeningBalanceErrorKind.Unbalanced, error.OpeningBalanceError?.Kind);
     }
 }

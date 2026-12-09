@@ -71,7 +71,7 @@ public sealed class Ledger : IReadOnlyLedger
         var openingErrors = OpeningBalanceValidator.ValidateRestored(openingBalances, chart);
         if (openingErrors.Count > 0)
         {
-            throw new InvalidBooksException($"The opening balances break a bookkeeping rule: {openingErrors[0].Kind}.");
+            throw new InvalidBooksException(openingErrors[0]);
         }
 
         _openingBalances = WithoutZeros(openingBalances);
@@ -176,15 +176,14 @@ public sealed class Ledger : IReadOnlyLedger
     {
         if (voucher.Number != NextNumber)
         {
-            throw new InvalidBooksException(
-                $"Voucher numbers must run without gaps, but number {voucher.Number} follows {_vouchers.Count}.");
+            throw new InvalidBooksException(voucher.Number, new VoucherError(VoucherErrorKind.NumberOutOfSequence));
         }
 
         var draft = new VoucherDraft(voucher.Date, voucher.Description, voucher.Lines);
         var errors = VoucherValidator.ValidateRestored(draft, _chart, FiscalYear).Concat(CorrectionErrors(voucher.CorrectsNumber)).ToList();
         if (errors.Count > 0)
         {
-            throw new InvalidBooksException($"Voucher {voucher.Number} breaks a bookkeeping rule: {errors[0].Kind}.");
+            throw new InvalidBooksException(voucher.Number, errors[0]);
         }
 
         _vouchers.Add(voucher);

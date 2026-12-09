@@ -1,6 +1,9 @@
 namespace Redovisaren.Core.Accounting;
 
-/// <summary>Why a voucher cannot be booked. The user interface turns these into Swedish text.</summary>
+/// <summary>
+/// Why a voucher cannot be booked, or why a voucher booked earlier breaks the rules. The user
+/// interface turns these into Swedish text.
+/// </summary>
 public enum VoucherErrorKind
 {
     MissingDescription,
@@ -13,6 +16,9 @@ public enum VoucherErrorKind
     FiscalYearLocked,
     CorrectedVoucherNotFound,
     VoucherAlreadyCorrected,
+
+    /// <summary>Only in books read back: the voucher numbers do not run without gaps.</summary>
+    NumberOutOfSequence,
 }
 
 /// <param name="Kind">What is wrong.</param>
