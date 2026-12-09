@@ -171,11 +171,20 @@ public sealed class BookkeepingFile : IDisposable
         return SaveIfBooked(yearId, ledger.BookCorrection(originalNumber, date, description), []);
     }
 
-    /// <summary>Links a document from the inbox to a voucher that is already booked, for example a receipt found later.</summary>
+    /// <summary>
+    /// Links a document from the inbox to a voucher that is already booked, for example a receipt
+    /// found later. A voucher in a locked year gets no new documents (CLAUDE.md rule 9).
+    /// </summary>
     /// <exception cref="ArgumentException">The voucher or the document is unknown, or the document already belongs to a voucher.</exception>
+    /// <exception cref="InvalidOperationException">The fiscal year is locked.</exception>
     public void AttachToVoucher(FiscalYear year, int voucherNumber, long attachmentId)
     {
         var (yearId, ledger) = ReadBooks(year);
+        if (ledger.FiscalYear.IsLocked)
+        {
+            throw new InvalidOperationException($"The fiscal year starting {ledger.FiscalYear.Start:yyyy-MM-dd} is locked.");
+        }
+
         if (ledger.FindVoucher(voucherNumber) is null)
         {
             throw new ArgumentException($"There is no voucher {voucherNumber}.", nameof(voucherNumber));

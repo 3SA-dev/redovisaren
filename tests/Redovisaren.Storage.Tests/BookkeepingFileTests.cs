@@ -82,13 +82,17 @@ public sealed class BookkeepingFileTests : IDisposable
     }
 
     [Fact]
-    public void ALockedYearStaysLockedAndTakesNoVouchers()
+    public void ALockedYearStaysLockedAndTakesNoVouchersOrDocuments()
     {
+        long receiptId = 0;
         var path = CreateAndClose(file =>
         {
             file.Book(Year2026(), PurchaseWithVat());
             file.LockFiscalYear(Year2026());
+            receiptId = file.AddAttachment("kvitto.pdf", "application/pdf", [7]).Attachment.Id;
+
             Assert.Contains(file.Book(Year2026(), PurchaseWithVat()).Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
+            Assert.Throws<InvalidOperationException>(() => file.AttachToVoucher(Year2026(), 1, receiptId));
         });
 
         using (var raw = RawConnection(path))
@@ -101,12 +105,14 @@ public sealed class BookkeepingFileTests : IDisposable
                 INSERT INTO voucher VALUES (1, 2, '2026-05-01', 'Sent', NULL, '2026-05-01');
                 COMMIT;
                 """));
+            Assert.Throws<SqliteException>(() => RawExecute(raw, $"INSERT INTO voucher_attachment VALUES ({receiptId}, 1, 1)"));
         }
 
         using var reopened = BookkeepingFile.Open(path);
 
         Assert.True(Assert.Single(reopened.FiscalYears()).IsLocked);
         Assert.Single(reopened.Ledger(Year2026()).Vouchers);
+        Assert.Equal([receiptId], reopened.Inbox().Select(a => a.Id));
     }
 
     [Fact]

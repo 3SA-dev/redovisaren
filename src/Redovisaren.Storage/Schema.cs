@@ -160,13 +160,18 @@ internal static class Schema
         CREATE TRIGGER voucher_line_never_removed BEFORE DELETE ON voucher_line
         BEGIN SELECT RAISE(ABORT, 'A booked voucher cannot be changed.'); END;
 
-        -- Receipts: the content never changes; a receipt linked to a voucher stays.
+        -- Documents: the content never changes, a document linked to a voucher stays, and a voucher in a
+        -- locked year gets no new documents.
         CREATE TRIGGER attachment_never_changes BEFORE UPDATE ON attachment
         BEGIN SELECT RAISE(ABORT, 'A stored document cannot be changed.'); END;
 
         CREATE TRIGGER attachment_kept_once_linked BEFORE DELETE ON attachment
         WHEN EXISTS (SELECT 1 FROM voucher_attachment WHERE attachment_id = OLD.id)
         BEGIN SELECT RAISE(ABORT, 'A document that belongs to a voucher cannot be removed.'); END;
+
+        CREATE TRIGGER voucher_attachment_not_in_locked_year BEFORE INSERT ON voucher_attachment
+        WHEN (SELECT is_locked FROM fiscal_year WHERE id = NEW.fiscal_year_id) = 1
+        BEGIN SELECT RAISE(ABORT, 'The fiscal year is locked.'); END;
 
         CREATE TRIGGER voucher_attachment_never_changes BEFORE UPDATE ON voucher_attachment
         BEGIN SELECT RAISE(ABORT, 'The link between a voucher and its document cannot change.'); END;
