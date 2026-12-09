@@ -105,7 +105,7 @@ public sealed class BookkeepingFileTests : IDisposable
                 INSERT INTO voucher VALUES (1, 2, '2026-05-01', 'Sent', NULL, '2026-05-01');
                 COMMIT;
                 """));
-            Assert.Throws<SqliteException>(() => RawExecute(raw, $"INSERT INTO voucher_attachment VALUES ({receiptId}, 1, 1)"));
+            Assert.Throws<SqliteException>(() => RawExecute(raw, $"INSERT INTO voucher_attachment (fiscal_year_id, voucher_number, attachment_id) VALUES (1, 1, {receiptId})"));
         }
 
         using var reopened = BookkeepingFile.Open(path);
@@ -118,16 +118,11 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void AFileCanOnlyBeOpenInOnePlaceAtATime()
     {
-        string path;
-        using (var created = CreateFile(_folder))
-        {
-            path = created.Path;
-            Assert.Equal(BookkeepingFileErrorKind.InUse, Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path)).Kind);
-        }
+        var path = CreateAndClose(created => Assert.Equal(BookkeepingFileErrorKind.InUse, ErrorKindOf(() => BookkeepingFile.Open(created.Path))));
 
-        using var file = BookkeepingFile.Open(path);
+        using var opened = BookkeepingFile.Open(path);
 
-        Assert.Equal(BookkeepingFileErrorKind.InUse, Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path)).Kind);
+        Assert.Equal(BookkeepingFileErrorKind.InUse, ErrorKindOf(() => BookkeepingFile.Open(path)));
     }
 
     [Fact]
@@ -137,9 +132,7 @@ public sealed class BookkeepingFileTests : IDisposable
         using var otherProgram = RawConnection(path);
         RawExecute(otherProgram, "BEGIN; SELECT count(*) FROM account;");
 
-        var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path));
-
-        Assert.Equal(BookkeepingFileErrorKind.InUse, error.Kind);
+        Assert.Equal(BookkeepingFileErrorKind.InUse, ErrorKindOf(() => BookkeepingFile.Open(path)));
     }
 
     [Fact]
@@ -153,8 +146,8 @@ public sealed class BookkeepingFileTests : IDisposable
             RawExecute(raw, "PRAGMA journal_mode = WAL; CREATE TABLE t (x INTEGER);");
         }
 
-        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(text)).Kind);
-        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(otherDatabase)).Kind);
+        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Open(text)));
+        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Open(otherDatabase)));
 
         Assert.Equal("Det här är ingen bokföring.", File.ReadAllText(text));
         using var check = RawConnection(otherDatabase);
@@ -176,9 +169,7 @@ public sealed class BookkeepingFileTests : IDisposable
             RawExecute(raw, damage);
         }
 
-        var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path));
-
-        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, error.Kind);
+        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Open(path)));
     }
 
     [Fact]
@@ -190,9 +181,7 @@ public sealed class BookkeepingFileTests : IDisposable
         {
             Assert.SkipWhen(CanWrite(path), "This user can write to write-protected files, as root can on Linux, so the case cannot be made here.");
 
-            var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path));
-
-            Assert.Equal(BookkeepingFileErrorKind.NoAccess, error.Kind);
+            Assert.Equal(BookkeepingFileErrorKind.NoAccess, ErrorKindOf(() => BookkeepingFile.Open(path)));
         }
         finally
         {
@@ -231,11 +220,9 @@ public sealed class BookkeepingFileTests : IDisposable
         File.WriteAllText(existing, "viktigt");
         using var file = CreateFile(_folder);
 
-        Assert.Equal(
-            BookkeepingFileErrorKind.AlreadyExists,
-            Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Create(existing, Settings(), Accounts(), Year2026())).Kind);
-        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, Assert.Throws<BookkeepingFileException>(() => file.BackupTo(existing)).Kind);
-        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, Assert.Throws<BookkeepingFileException>(() => file.BackupTo(file.Path)).Kind);
+        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => CreateFile(existing)));
+        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => file.BackupTo(existing)));
+        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => file.BackupTo(file.Path)));
 
         Assert.Equal("viktigt", File.ReadAllText(existing));
     }
@@ -245,17 +232,31 @@ public sealed class BookkeepingFileTests : IDisposable
     {
         var path = System.IO.Path.Combine(_folder.Path, "saknas", "bolaget" + BookkeepingFile.Extension);
 
-        var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Create(path, Settings(), Accounts(), Year2026()));
+        Assert.Equal(BookkeepingFileErrorKind.NoAccess, ErrorKindOf(() => CreateFile(path)));
+    }
 
-        Assert.Equal(BookkeepingFileErrorKind.NoAccess, error.Kind);
+    [Fact]
+    public void ReportsAFileThatCannotBeWrittenAndLeavesNoHalfMadeFile()
+    {
+        // A folder where SQLite keeps the journal stops the writing after the file is made. Unlike a
+        // write-protected file, it stops root too.
+        var path = _folder.File("ny" + BookkeepingFile.Extension);
+        var backup = _folder.File("backup" + BookkeepingFile.Extension);
+        Directory.CreateDirectory(path + "-journal");
+        Directory.CreateDirectory(backup + "-journal");
+        using var file = CreateFile(_folder);
+
+        Assert.Equal(BookkeepingFileErrorKind.NoAccess, ErrorKindOf(() => CreateFile(path)));
+        Assert.Equal(BookkeepingFileErrorKind.NoAccess, ErrorKindOf(() => file.BackupTo(backup)));
+
+        Assert.False(File.Exists(path));
+        Assert.False(File.Exists(backup));
     }
 
     [Fact]
     public void ReportsAMissingFile()
     {
-        var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(_folder.File("saknas" + BookkeepingFile.Extension)));
-
-        Assert.Equal(BookkeepingFileErrorKind.NotFound, error.Kind);
+        Assert.Equal(BookkeepingFileErrorKind.NotFound, ErrorKindOf(() => BookkeepingFile.Open(_folder.File("saknas" + BookkeepingFile.Extension))));
     }
 
     [Fact]

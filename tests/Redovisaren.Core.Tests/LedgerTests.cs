@@ -133,7 +133,7 @@ public class LedgerTests
     }
 
     [Fact]
-    public void KeepsOldVouchersOnAnAccountThatHasSinceBeenMadeInactive()
+    public void OldVouchersOnAnAccountMadeInactiveSinceStayAndCanBeCorrected()
     {
         var old = new[] { Voucher.Restore(1, new(2026, 1, 5), "Gammalt", [Line(RetiredAccount, 1m), Line(OwnerLoan, -1m)], null) };
 
@@ -142,19 +142,8 @@ public class LedgerTests
         Assert.Equal(Euros(1m), ledger.Balance(RetiredAccount));
         Assert.Contains(ledger.Book(new VoucherDraft(new(2026, 2, 1), "Nytt", [Line(RetiredAccount, 1m), Line(OwnerLoan, -1m)])).Errors,
             e => e.Kind == VoucherErrorKind.InactiveAccount);
-    }
-
-    [Fact]
-    public void ACorrectionCanReverseAVoucherOnAnAccountMadeInactiveSince()
-    {
-        var first = NewLedger();
-        var original = BookOrFail(first, Purchase(5m));
-        var chart = new ChartOfAccounts(Accounts().Select(a => a.Number == OfficeSupplies ? a with { IsActive = false } : a));
-
-        var later = new Ledger(Year2026(), chart, first.Vouchers);
-
-        Assert.True(later.BookCorrection(original.Number, new(2026, 4, 1), "Rättelse").Succeeded);
-        Assert.Contains(later.Book(Purchase(5m)).Errors, e => e is { Kind: VoucherErrorKind.InactiveAccount, AccountNumber: OfficeSupplies });
+        Assert.True(ledger.BookCorrection(1, new(2026, 4, 1), "Rättelse").Succeeded);
+        Assert.Equal(Money.Zero, ledger.Balance(RetiredAccount));
     }
 
     [Fact]

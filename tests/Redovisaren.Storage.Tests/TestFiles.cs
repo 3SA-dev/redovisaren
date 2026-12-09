@@ -31,8 +31,12 @@ internal static class TestFiles
         VatBooking,
         [new PaymentMethod("Bolagets bankkonto", Bank), new PaymentMethod("Betalt privat", OwnerLoan)]);
 
-    public static BookkeepingFile CreateFile(TempFolder folder) =>
-        BookkeepingFile.Create(folder.File("bolaget" + BookkeepingFile.Extension), Settings(), Accounts(), Year2026());
+    public static BookkeepingFile CreateFile(TempFolder folder) => CreateFile(folder.File("bolaget" + BookkeepingFile.Extension));
+
+    public static BookkeepingFile CreateFile(string path) => BookkeepingFile.Create(path, Settings(), Accounts(), Year2026());
+
+    /// <summary>The kind of file error that <paramref name="action"/> throws.</summary>
+    public static BookkeepingFileErrorKind ErrorKindOf(Action action) => Assert.Throws<BookkeepingFileException>(action).Kind;
 
     /// <summary>12,55 € of office supplies with VAT, paid privately.</summary>
     public static VoucherDraft PurchaseWithVat() =>
@@ -51,10 +55,6 @@ internal static class TestFiles
     {
         using var command = connection.CreateCommand();
         command.CommandText = sql;
-        using var reader = command.ExecuteReader();
-        while (reader.NextResult())
-        {
-            // Each call runs the next statement.
-        }
+        command.RunAll();
     }
 }

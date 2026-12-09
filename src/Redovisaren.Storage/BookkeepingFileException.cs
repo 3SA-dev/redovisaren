@@ -20,14 +20,14 @@ public enum BookkeepingFileErrorKind
 
     /// <summary>
     /// The program cannot both read and write the file: it is write-protected, access to it is
-    /// denied, or the drive it is on cannot be read.
+    /// denied, or the drive it is on cannot be read or is full.
     /// </summary>
     NoAccess,
 
     /// <summary>
     /// The books in the file break a bookkeeping rule, for example a voucher that does not balance.
-    /// When the core rules found it, the inner exception is an
-    /// <see cref="Core.Accounting.InvalidBooksException"/> that says which voucher and rule.
+    /// The inner exception is an <see cref="Core.Accounting.InvalidBooksException"/> that says which
+    /// voucher, or the opening balances, and which rule.
     /// </summary>
     InvalidBooks,
 }

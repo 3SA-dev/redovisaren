@@ -32,3 +32,10 @@ Efter en andra buggranskning av själva rättelserna:
 - Låset på filen kunde misslyckas utan att något sades, om ett annat program läste filen just då. SQLite-biblioteket rapporterar inte fel i en sats som kommer efter en sats som returnerar rader. Nu körs varje sats för sig och varje fel rapporteras.
 - En ny fil hålls låst från början, och om något går fel när en ny fil eller en backup skrivs döljer städningen aldrig det första felet.
 - När filen öppnas prövar programmet att skriva (och ångrar det direkt), så att en skrivskyddad fil eller mapp upptäcks innan något bokförs.
+
+Efter en andra granskning med `/simplify`, av rättelserna:
+
+- Om en ny fil eller en backup inte kan skrivas klart, till exempel för att disken är full, säger programmet det med samma fel som när en fil inte kan öppnas, och den halvfärdiga filen tas bort.
+- Ett värde i filen som programmet inte kan läsa, till exempel ett datum som inte finns, ger alltid felet "skadad fil", var i filen det än står.
+- Kopplingen mellan underlag och verifikationer går snabbt att slå upp åt båda hållen.
+- Testerna har färre upprepningar: en hjälpmetod för felens typ och en för att skapa en fil på en viss plats.

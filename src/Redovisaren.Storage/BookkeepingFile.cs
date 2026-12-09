@@ -28,6 +28,7 @@ public sealed class BookkeepingFile : IDisposable
     private const int SqliteLocked = 6;
     private const int SqliteReadOnly = 8;
     private const int SqliteIoError = 10;
+    private const int SqliteFull = 13;
     private const int SqliteCantOpen = 14;
 
     private readonly SqliteConnection _connection;
@@ -59,20 +60,11 @@ public sealed class BookkeepingFile : IDisposable
             throw new ArgumentException($"The settings cannot be used: {errors[0].Kind}.", nameof(settings));
         }
 
-        ClaimNewFile(path);
-        try
+        return WriteNewFile(path, () => OpenWith(path, file =>
         {
-            return OpenWith(path, file =>
-            {
-                file.Lock();
-                file.WriteNewBooks(settings, chart, firstYear);
-            });
-        }
-        catch
-        {
-            RemoveHalfMadeFile(path);
-            throw;
-        }
+            file.Lock();
+            file.WriteNewBooks(settings, chart, firstYear);
+        }));
     }
 
     /// <summary>Opens a bookkeeping file, reads the settings and checks every rule on the books in it.</summary>
@@ -94,28 +86,23 @@ public sealed class BookkeepingFile : IDisposable
                 // Checked first and with reads only, so that a SQLite file from another program keeps its journal mode.
                 file.CheckFormat();
                 file.Lock();
-                file.Settings();
 
-                // Reading the books of a fiscal year checks every bookkeeping rule on them.
+                // Reading the settings and the books checks that they can be read, and the books of each
+                // fiscal year are checked against every bookkeeping rule.
+                _ = file.Settings();
                 foreach (var year in file.FiscalYears())
                 {
                     file.ReadBooks(year);
                 }
             });
         }
-        catch (SqliteException e) when (e.SqliteErrorCode is SqliteBusy or SqliteLocked)
+        catch (SqliteException e) when (FileErrorKind(e) is { } kind)
         {
-            throw new BookkeepingFileException(BookkeepingFileErrorKind.InUse, $"{path} is open in another program.", e);
+            throw new BookkeepingFileException(kind, $"{path} cannot be opened.", e);
         }
-        catch (SqliteException e) when (e.SqliteErrorCode is SqlitePermission or SqliteReadOnly or SqliteIoError or SqliteCantOpen)
+        catch (SqliteException e)
         {
-            throw new BookkeepingFileException(BookkeepingFileErrorKind.NoAccess, $"{path} cannot be read and written.", e);
-        }
-        catch (Exception e) when (e is SqliteException or FormatException or InvalidCastException or OverflowException
-            or ArgumentException or InvalidOperationException)
-        {
-            // Whatever else cannot be read: not a SQLite file, a damaged one, or values a bookkeeping file
-            // never has, which the core library's types refuse.
+            // Any other SQLite error: not a SQLite file, a damaged one, or one without a bookkeeping file's tables.
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{path} is not a bookkeeping file, or it is damaged.", e);
         }
     }
@@ -261,7 +248,8 @@ public sealed class BookkeepingFile : IDisposable
 
         // Built by the core library, so that the same rules apply as to a new account.
         var updated = new Account(number, name, existing.Type, isActive);
-        var errors = CompanySettingsValidator.Validate(Settings(), new ChartOfAccounts(chart.Accounts.Select(a => a.Number == number ? updated : a)));
+        var chartAfterChange = new ChartOfAccounts(chart.Accounts.Select(a => a.Number == number ? updated : a));
+        var errors = CompanySettingsValidator.Validate(Settings(), chartAfterChange);
         if (errors.Count == 0)
         {
             Write(transaction => Execute(
@@ -325,7 +313,7 @@ public sealed class BookkeepingFile : IDisposable
     }
 
     /// <summary>Documents that do not belong to any voucher yet, oldest first.</summary>
-    public IReadOnlyList<AttachmentInfo> Inbox() => QueryAttachments("va.attachment_id IS NULL");
+    public IReadOnlyList<AttachmentInfo> Inbox() => QueryAttachments("a.id NOT IN (SELECT attachment_id FROM voucher_attachment)");
 
     /// <summary>The documents of a booked voucher.</summary>
     public IReadOnlyList<AttachmentInfo> AttachmentsOf(FiscalYear year, int voucherNumber) =>
@@ -361,25 +349,48 @@ public sealed class BookkeepingFile : IDisposable
     public void BackupTo(string destinationPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        ClaimNewFile(destinationPath);
-        try
+        WriteNewFile(destinationPath, () =>
         {
             using var destination = Connect(destinationPath);
             _connection.BackupDatabase(destination);
-        }
-        catch
-        {
-            RemoveHalfMadeFile(destinationPath);
-            throw;
-        }
+        });
     }
 
     public void Dispose() => _connection.Dispose();
 
     /// <summary>
-    /// Makes an empty file where nothing is. A file that is already there, or that appears after the
-    /// path was chosen, is never overwritten, and only a file claimed here is removed if writing fails.
+    /// Makes a new file where nothing is and lets <paramref name="write"/> write it. A file that is
+    /// already there, or that appears after the path was chosen, is never overwritten. If writing
+    /// fails, the half-made file is removed, and a problem with the drive is reported as such.
     /// </summary>
+    /// <param name="write">Writes the file, and closes what it opened if it fails.</param>
+    private static T WriteNewFile<T>(string path, Func<T> write)
+    {
+        ClaimNewFile(path);
+        try
+        {
+            return write();
+        }
+        catch (SqliteException e) when (FileErrorKind(e) is { } kind)
+        {
+            RemoveHalfMadeFile(path);
+            throw new BookkeepingFileException(kind, $"{path} could not be written.", e);
+        }
+        catch
+        {
+            RemoveHalfMadeFile(path);
+            throw;
+        }
+    }
+
+    /// <inheritdoc cref="WriteNewFile{T}"/>
+    private static void WriteNewFile(string path, Action write) => WriteNewFile<object?>(path, () =>
+    {
+        write();
+        return null;
+    });
+
+    /// <summary>Makes an empty file, so that nothing else can appear at the path while it is written.</summary>
     private static void ClaimNewFile(string path)
     {
         try
@@ -396,7 +407,7 @@ public sealed class BookkeepingFile : IDisposable
         }
     }
 
-    /// <summary>Removes a file claimed with <see cref="ClaimNewFile"/> after writing it failed.</summary>
+    /// <summary>Removes a file made by <see cref="ClaimNewFile"/> after writing it failed.</summary>
     private static void RemoveHalfMadeFile(string path)
     {
         try
@@ -426,6 +437,14 @@ public sealed class BookkeepingFile : IDisposable
         }
     }
 
+    /// <summary>What a SQLite error says about the file itself, or null when it is not about the file.</summary>
+    private static BookkeepingFileErrorKind? FileErrorKind(SqliteException e) => e.SqliteErrorCode switch
+    {
+        SqliteBusy or SqliteLocked => BookkeepingFileErrorKind.InUse,
+        SqlitePermission or SqliteReadOnly or SqliteIoError or SqliteFull or SqliteCantOpen => BookkeepingFileErrorKind.NoAccess,
+        _ => null,
+    };
+
     /// <summary>Opens a file that exists. SQLite reads an empty file as a new, empty database.</summary>
     private static SqliteConnection Connect(string path)
     {
@@ -441,12 +460,15 @@ public sealed class BookkeepingFile : IDisposable
         return connection;
     }
 
-    /// <summary>Reads a value that the file stores by its name. An unknown name means the file is damaged.</summary>
+    /// <summary>
+    /// Reads a value that the file stores by its name. Used in the read function of
+    /// <see cref="Query{T}"/>, which reports an unknown name as a damaged file.
+    /// </summary>
     private static TEnum ParseEnum<TEnum>(string text)
         where TEnum : struct, Enum =>
         Enum.TryParse<TEnum>(text, ignoreCase: false, out var value) && Enum.IsDefined(value)
             ? value
-            : throw new BookkeepingFileException(BookkeepingFileErrorKind.InvalidBooks, $"Unknown value '{text}' for {typeof(TEnum).Name}.");
+            : throw new FormatException($"Unknown value '{text}' for {typeof(TEnum).Name}.");
 
     private static VoucherLine ReadLine(SqliteDataReader row)
     {
@@ -487,7 +509,8 @@ public sealed class BookkeepingFile : IDisposable
         // The change that is rolled back checks that the file can be written, and its folder too, where
         // SQLite keeps the journal. Otherwise a write-protected file would open for reading only, and
         // SQLite would say so only at the first booking.
-        using var command = Command(
+        Execute(
+            transaction: null,
             $"""
             PRAGMA locking_mode = EXCLUSIVE;
             PRAGMA journal_mode = DELETE;
@@ -495,10 +518,7 @@ public sealed class BookkeepingFile : IDisposable
             BEGIN EXCLUSIVE;
             PRAGMA user_version = {Schema.Version};
             ROLLBACK;
-            """,
-            transaction: null,
-            []);
-        RunAll(command);
+            """);
     }
 
     private void WriteNewBooks(CompanySettings settings, ChartOfAccounts chart, FiscalYear firstYear) => Write(transaction =>
@@ -583,33 +603,37 @@ public sealed class BookkeepingFile : IDisposable
         QueryAttachments("a.sha256 = $sha", ("$sha", sha256)).SingleOrDefault();
 
     /// <summary>The documents that meet a condition, oldest first, each with the vouchers it belongs to.</summary>
+    /// <param name="condition">A condition on the documents, which the queries call <c>a</c>.</param>
     private List<AttachmentInfo> QueryAttachments(string condition, params (string Name, object? Value)[] parameters)
     {
-        var rows = Query(
+        var vouchers = Query(
             $"""
-            SELECT a.id, a.file_name, a.content_type, a.sha256, length(a.data), a.added_at, fy.start_date, va.voucher_number
-            FROM attachment a
-            LEFT JOIN voucher_attachment va ON va.attachment_id = a.id
-            LEFT JOIN fiscal_year fy ON fy.id = va.fiscal_year_id
-            WHERE {condition}
-            ORDER BY a.id, fy.start_date, va.voucher_number
+            SELECT va.attachment_id, fy.start_date, va.voucher_number
+            FROM voucher_attachment va
+            JOIN fiscal_year fy ON fy.id = va.fiscal_year_id
+            WHERE va.attachment_id IN (SELECT a.id FROM attachment a WHERE {condition})
+            ORDER BY fy.start_date, va.voucher_number
             """,
-            row => (
-                Document: new AttachmentInfo(
-                    row.GetInt64(0),
-                    row.GetString(1),
-                    row.GetString(2),
-                    row.GetString(3),
-                    row.GetInt64(4),
-                    row.GetDateTimeOffset(5),
-                    Vouchers: []),
-                Voucher: row.IsDBNull(6) ? null : new VoucherReference(row.GetFieldValue<DateOnly>(6), row.GetInt32(7))),
-            parameters);
+            row => (DocumentId: row.GetInt64(0), Voucher: new VoucherReference(row.GetFieldValue<DateOnly>(1), row.GetInt32(2))),
+            parameters)
+            .ToLookup(link => link.DocumentId, link => link.Voucher);
 
-        // A document comes once for each voucher it belongs to, and once with no voucher while it is in the inbox.
-        return [.. rows.GroupBy(
-            r => r.Document.Id,
-            (_, same) => same.First().Document with { Vouchers = [.. same.Select(r => r.Voucher).OfType<VoucherReference>()] })];
+        return Query(
+            $"""
+            SELECT a.id, a.file_name, a.content_type, a.sha256, length(a.data), a.added_at
+            FROM attachment a
+            WHERE {condition}
+            ORDER BY a.id
+            """,
+            row => new AttachmentInfo(
+                row.GetInt64(0),
+                row.GetString(1),
+                row.GetString(2),
+                row.GetString(3),
+                row.GetInt64(4),
+                row.GetDateTimeOffset(5),
+                [.. vouchers[row.GetInt64(0)]]),
+            parameters);
     }
 
     private AttachmentInfo RequireDocument(long id, string parameterName) =>
@@ -670,10 +694,10 @@ public sealed class BookkeepingFile : IDisposable
 
     private void LinkDocument(SqliteTransaction transaction, long yearId, int voucherNumber, long attachmentId) => Execute(
         transaction,
-        "INSERT INTO voucher_attachment (attachment_id, fiscal_year_id, voucher_number) VALUES ($id, $year, $number)",
-        ("$id", attachmentId),
+        "INSERT INTO voucher_attachment (fiscal_year_id, voucher_number, attachment_id) VALUES ($year, $number, $id)",
         ("$year", yearId),
-        ("$number", voucherNumber));
+        ("$number", voucherNumber),
+        ("$id", attachmentId));
 
     private void InsertAccount(SqliteTransaction transaction, Account account) => Execute(
         transaction,
@@ -711,23 +735,10 @@ public sealed class BookkeepingFile : IDisposable
         transaction.Commit();
     }
 
-    private void Execute(SqliteTransaction transaction, string sql, params (string Name, object? Value)[] parameters)
+    private void Execute(SqliteTransaction? transaction, string sql, params (string Name, object? Value)[] parameters)
     {
         using var command = Command(sql, transaction, parameters);
-        RunAll(command);
-    }
-
-    /// <summary>
-    /// Runs every statement in a command and reports the first error. ExecuteNonQuery would not report
-    /// an error in a statement that comes after one that returns rows, such as PRAGMA locking_mode.
-    /// </summary>
-    private static void RunAll(SqliteCommand command)
-    {
-        using var reader = command.ExecuteReader();
-        while (reader.NextResult())
-        {
-            // Each call runs the next statement.
-        }
+        command.RunAll();
     }
 
     /// <summary>Runs a query and turns each row into a value.</summary>
@@ -738,10 +749,27 @@ public sealed class BookkeepingFile : IDisposable
         var rows = new List<T>();
         while (reader.Read())
         {
-            rows.Add(read(reader));
+            rows.Add(ReadRow(reader, read));
         }
 
         return rows;
+    }
+
+    /// <summary>
+    /// Turns a row into a value. A value that a bookkeeping file never has, which SQLite or the core
+    /// library's types refuse, means that the file is damaged or was changed by another program.
+    /// </summary>
+    private T ReadRow<T>(SqliteDataReader row, Func<SqliteDataReader, T> read)
+    {
+        try
+        {
+            return read(row);
+        }
+        catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException
+            or ArgumentException or InvalidOperationException)
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{Path} holds a value that cannot be read.", e);
+        }
     }
 
     private SqliteCommand Command(string sql, SqliteTransaction? transaction, (string Name, object? Value)[] parameters)

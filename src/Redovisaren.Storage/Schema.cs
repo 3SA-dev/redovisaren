@@ -84,7 +84,8 @@ internal static class Schema
                 DEFERRABLE INITIALLY DEFERRED
         );
 
-        -- The content is the last column, so that reading the other columns never reads the document.
+        -- The document is the last column, so that reading the other columns, or its length, reads at
+        -- most the start of it and never the whole document.
         CREATE TABLE attachment (
             id           INTEGER PRIMARY KEY,
             file_name    TEXT NOT NULL,
@@ -97,12 +98,15 @@ internal static class Schema
         -- A document can support several vouchers, for example a receipt that is booked again after a
         -- correction, or a bank statement behind several bank fees.
         CREATE TABLE voucher_attachment (
-            attachment_id  INTEGER NOT NULL REFERENCES attachment (id),
             fiscal_year_id INTEGER NOT NULL,
             voucher_number INTEGER NOT NULL,
-            PRIMARY KEY (attachment_id, fiscal_year_id, voucher_number),
+            attachment_id  INTEGER NOT NULL REFERENCES attachment (id),
+            PRIMARY KEY (fiscal_year_id, voucher_number, attachment_id),
             FOREIGN KEY (fiscal_year_id, voucher_number) REFERENCES voucher (fiscal_year_id, number)
         );
+
+        -- The key finds the documents of a voucher, and this index the vouchers of a document.
+        CREATE INDEX voucher_attachment_by_attachment ON voucher_attachment (attachment_id);
 
         -- Account numbers never change; to renumber, add a new account and make the old one inactive.
         CREATE TRIGGER account_number_is_fixed BEFORE UPDATE OF number ON account
