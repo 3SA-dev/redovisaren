@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Redovisaren.Storage</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Redovisaren.Core\Redovisaren.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SQLite: one file per company, readable by any SQLite tool. MIT licence. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Redovisaren.Storage.Tests" />
+  </ItemGroup>
+
+</Project>

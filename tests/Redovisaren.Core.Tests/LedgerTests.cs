@@ -151,3 +151,55 @@ public class LedgerTests
         Assert.False(reopened.Book(Purchase(2m)).Succeeded);
     }
 }
+
+public class OpeningBalanceTests
+{
+    private static Dictionary<string, Money> Balances(params (string Account, decimal Euros)[] lines) =>
+        lines.ToDictionary(l => l.Account, l => Euros(l.Euros));
+
+    [Fact]
+    public void BalancesStartFromTheOpeningBalances()
+    {
+        var ledger = new Ledger(Year2026(), Chart(), openingBalances: Balances((Bank, 500m), (OwnerLoan, -500m)));
+        ledger.Book(new VoucherDraft(new(2026, 2, 1), "Bankavgift", [Line(OfficeSupplies, 5m), Line(Bank, -5m)]));
+
+        Assert.Equal(Euros(495m), ledger.Balance(Bank));
+        Assert.Equal(Euros(-500m), ledger.Balance(OwnerLoan));
+        Assert.True(Money.Sum(ledger.Balances().Values).IsZero);
+    }
+
+    [Fact]
+    public void RefusesOpeningBalancesThatDoNotAddUpToZero()
+    {
+        var ledger = new Ledger(Year2026(), Chart());
+
+        var errors = ledger.SetOpeningBalances(Balances((Bank, 500m), (OwnerLoan, -400m)));
+
+        Assert.Contains(errors, e => e.Kind == OpeningBalanceErrorKind.Unbalanced && e.Difference == Euros(100m));
+        Assert.Empty(ledger.OpeningBalances);
+    }
+
+    [Fact]
+    public void OnlyBalanceSheetAccountsCarryOver()
+    {
+        var errors = new Ledger(Year2026(), Chart()).SetOpeningBalances(Balances((Sales, -50m), (Bank, 50m)));
+
+        Assert.Contains(errors, e => e is { Kind: OpeningBalanceErrorKind.NotABalanceSheetAccount, AccountNumber: Sales });
+    }
+
+    [Fact]
+    public void OpeningBalancesCannotChangeInALockedYear()
+    {
+        var ledger = new Ledger(Year2026(), Chart());
+        ledger.Lock();
+
+        Assert.Contains(ledger.SetOpeningBalances(Balances((Bank, 1m), (OwnerLoan, -1m))), e => e.Kind == OpeningBalanceErrorKind.FiscalYearLocked);
+        Assert.Empty(ledger.OpeningBalances);
+    }
+
+    [Fact]
+    public void RefusesToOpenBooksWithUnbalancedOpeningBalances()
+    {
+        Assert.Throws<InvalidOperationException>(() => new Ledger(Year2026(), Chart(), openingBalances: Balances((Bank, 1m))));
+    }
+}

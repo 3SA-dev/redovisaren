@@ -2,11 +2,13 @@
   <Folder Name="/src/">
     <Project Path="src/Redovisaren.App/Redovisaren.App.csproj" />
     <Project Path="src/Redovisaren.Core/Redovisaren.Core.csproj" />
+    <Project Path="src/Redovisaren.Storage/Redovisaren.Storage.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Redovisaren.Screenshots/Redovisaren.Screenshots.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Redovisaren.Core.Tests/Redovisaren.Core.Tests.csproj" />
+    <Project Path="tests/Redovisaren.Storage.Tests/Redovisaren.Storage.Tests.csproj" />
   </Folder>
 </Solution>

@@ -10,15 +10,17 @@ permissions:
 
 jobs:
   core:
-    name: Bokföringskärnan (Linux)
+    name: Kärnan och bokföringsfilen (Linux)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      - name: Test
+      - name: Test the core
         run: dotnet test --project tests/Redovisaren.Core.Tests -c Release
+      - name: Test the bookkeeping file
+        run: dotnet test --project tests/Redovisaren.Storage.Tests -c Release
 
   windows:
     name: Hela programmet (Windows)
@@ -31,7 +33,9 @@ jobs:
       - name: Build
         run: dotnet build Redovisaren.slnx -c Release
       - name: Test
-        run: dotnet test --project tests/Redovisaren.Core.Tests -c Release --no-build
+        run: |
+          dotnet test --project tests/Redovisaren.Core.Tests -c Release --no-build
+          dotnet test --project tests/Redovisaren.Storage.Tests -c Release --no-build
       - name: Screenshots
         run: dotnet run --project tools/Redovisaren.Screenshots -c Release --no-build -- screenshots
       - uses: actions/upload-artifact@v7

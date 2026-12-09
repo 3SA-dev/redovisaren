@@ -28,19 +28,35 @@ public sealed class Ledger
 {
     private readonly List<Voucher> _vouchers = [];
     private readonly HashSet<int> _correctedNumbers = [];
+    private SortedDictionary<string, Money> _openingBalances;
 
     /// <param name="fiscalYear">The fiscal year the books cover.</param>
     /// <param name="chart">The company's accounts.</param>
     /// <param name="bookedVouchers">Vouchers booked earlier, for example read from disk.</param>
+    /// <param name="openingBalances">Ingående balanser: balance sheet accounts at the start of the year.</param>
     /// <exception cref="InvalidOperationException">
-    /// The earlier vouchers break a rule: numbers with gaps, an unbalanced voucher, and so on.
-    /// Books like that must not be used silently.
+    /// The earlier vouchers or opening balances break a rule: numbers with gaps, an unbalanced
+    /// voucher, and so on. Books like that must not be used silently.
     /// </exception>
-    public Ledger(FiscalYear fiscalYear, ChartOfAccounts chart, IEnumerable<Voucher>? bookedVouchers = null)
+    public Ledger(
+        FiscalYear fiscalYear,
+        ChartOfAccounts chart,
+        IEnumerable<Voucher>? bookedVouchers = null,
+        IReadOnlyDictionary<string, Money>? openingBalances = null)
     {
         ArgumentNullException.ThrowIfNull(fiscalYear);
         ArgumentNullException.ThrowIfNull(chart);
         Chart = chart;
+
+        var openingErrors = ValidateOpeningBalances(openingBalances ?? new Dictionary<string, Money>(), chart, lockedYear: false)
+            .Where(e => e.Kind != OpeningBalanceErrorKind.InactiveAccount)
+            .ToList();
+        if (openingErrors.Count > 0)
+        {
+            throw new InvalidOperationException($"The opening balances break a bookkeeping rule: {openingErrors[0].Kind}.");
+        }
+
+        _openingBalances = Copy(openingBalances);
 
         // Earlier vouchers are checked against an unlocked year, since a locked year still holds
         // the vouchers it was locked with.
@@ -76,6 +92,9 @@ public sealed class Ledger
 
     /// <summary>The booked vouchers, ordered by number.</summary>
     public IReadOnlyList<Voucher> Vouchers => _vouchers;
+
+    /// <summary>Ingående balanser, ordered by account number. Accounts without a balance are left out.</summary>
+    public IReadOnlyDictionary<string, Money> OpeningBalances => _openingBalances;
 
     /// <summary>Books a draft. On success it gets the next number in sequence.</summary>
     public BookingResult Book(VoucherDraft draft)
@@ -118,26 +137,93 @@ public sealed class Ledger
         return BookingResult.Booked(voucher);
     }
 
+    /// <summary>
+    /// Replaces the opening balances, for example once the previous year's bokslut is final. Not
+    /// allowed in a locked year. On errors nothing changes.
+    /// </summary>
+    public IReadOnlyList<OpeningBalanceError> SetOpeningBalances(IReadOnlyDictionary<string, Money> balances)
+    {
+        ArgumentNullException.ThrowIfNull(balances);
+        var errors = ValidateOpeningBalances(balances, Chart, FiscalYear.IsLocked);
+        if (errors.Count == 0)
+        {
+            _openingBalances = Copy(balances);
+        }
+
+        return errors;
+    }
+
     /// <summary>Locks the fiscal year. After this no vouchers can be booked in it (CLAUDE.md rule 9).</summary>
     public void Lock() => FiscalYear = FiscalYear with { IsLocked = true };
 
-    /// <summary>The balance of an account: debits minus credits of all booked vouchers.</summary>
+    /// <summary>The balance of an account: its opening balance plus debits minus credits of all booked vouchers.</summary>
     public Money Balance(string accountNumber)
     {
         ArgumentNullException.ThrowIfNull(accountNumber);
-        return Money.Sum(_vouchers.SelectMany(v => v.Lines).Where(l => l.AccountNumber == accountNumber).Select(l => l.Amount));
+        var movements = _vouchers.SelectMany(v => v.Lines).Where(l => l.AccountNumber == accountNumber).Select(l => l.Amount);
+        return _openingBalances.GetValueOrDefault(accountNumber) + Money.Sum(movements);
     }
 
-    /// <summary>The balance of every account that has been used, ordered by account number.</summary>
+    /// <summary>The balance of every account that has an opening balance or has been used, ordered by account number.</summary>
     public IReadOnlyDictionary<string, Money> Balances()
     {
-        var balances = new SortedDictionary<string, Money>(StringComparer.Ordinal);
+        var balances = new SortedDictionary<string, Money>(_openingBalances, StringComparer.Ordinal);
         foreach (var line in _vouchers.SelectMany(v => v.Lines))
         {
             balances[line.AccountNumber] = balances.GetValueOrDefault(line.AccountNumber) + line.Amount;
         }
 
         return balances;
+    }
+
+    private static List<OpeningBalanceError> ValidateOpeningBalances(
+        IReadOnlyDictionary<string, Money> balances,
+        ChartOfAccounts chart,
+        bool lockedYear)
+    {
+        var errors = new List<OpeningBalanceError>();
+        if (lockedYear)
+        {
+            errors.Add(new OpeningBalanceError(OpeningBalanceErrorKind.FiscalYearLocked));
+        }
+
+        foreach (var (number, _) in balances)
+        {
+            if (!chart.TryGet(number, out var account))
+            {
+                errors.Add(new OpeningBalanceError(OpeningBalanceErrorKind.UnknownAccount, number));
+            }
+            else if (!account.IsBalanceSheetAccount)
+            {
+                errors.Add(new OpeningBalanceError(OpeningBalanceErrorKind.NotABalanceSheetAccount, number));
+            }
+            else if (!account.IsActive)
+            {
+                errors.Add(new OpeningBalanceError(OpeningBalanceErrorKind.InactiveAccount, number));
+            }
+        }
+
+        var difference = Money.Sum(balances.Values);
+        if (!difference.IsZero)
+        {
+            errors.Add(new OpeningBalanceError(OpeningBalanceErrorKind.Unbalanced, Difference: difference));
+        }
+
+        return errors;
+    }
+
+    private static SortedDictionary<string, Money> Copy(IReadOnlyDictionary<string, Money>? balances)
+    {
+        var copy = new SortedDictionary<string, Money>(StringComparer.Ordinal);
+        foreach (var (number, amount) in balances ?? new Dictionary<string, Money>())
+        {
+            if (!amount.IsZero)
+            {
+                copy[number] = amount;
+            }
+        }
+
+        return copy;
     }
 
     private List<VoucherError> Validate(VoucherDraft draft, int? correctsNumber)
