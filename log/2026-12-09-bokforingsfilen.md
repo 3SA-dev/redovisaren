@@ -3,7 +3,7 @@
 - Ingående balanser i bokföringskärnan: bara balanskonton, måste gå jämnt ut, kan inte ändras i en låst period.
 - Bolagsinställningar: bolagets namn, FO-nummer, momskonton och betalsätt (till exempel "Bolagets bankkonto" och "Betalt privat"), som alla kan ändras.
 - Bokföringsfilen: en SQLite-fil per bolag med konton, räkenskapsperioder, verifikationer, ingående balanser och kvitton. Filen själv vägrar ändra eller ta bort bokförda verifikationer, låsa upp en låst period eller ta bort ett kvitto som hör till en verifikation. Allt kontrolleras igen när filen öppnas, och en fil kan bara vara öppen på ett ställe i taget.
-- Kvitton väntar i en inkorg tills de bokförs. Samma kvitto sparas bara en gång, och programmet vet vilken verifikation det redan hör till.
+- Kvitton väntar i en inkorg tills de bokförs. Samma kvitto sparas bara en gång, och programmet vet vilka verifikationer det redan hör till.
 - Backup: en komplett kopia av filen kan skrivas medan den är öppen.
 - CLAUDE.md: nya regler om läsbar kod, att inte upprepa kod och att granska varje ändring före en PR.
 
@@ -16,3 +16,13 @@ Efter granskningen med `/simplify` (fyra granskare: återanvändning, förenklin
 - Kvittots innehåll ligger sist i tabellen, så att listan över kvitton inte läser in själva bilderna.
 - CI körs bara på Windows, där allt testas, och en körning avbryts när en nyare push till samma PR kommer.
 - Testkonton och testhändelser finns på ett ställe för båda testprojekten.
+
+Efter buggranskningen med `/code-review` (tio fynd, alla rättade):
+
+- En rättelse gick inte att bokföra om ett av verifikationens konton hade gjorts inaktivt efteråt. Nu går det, eftersom rättelsen bara vänder på rader som redan är bokförda.
+- Ett underlag kunde kopplas till en verifikation i en låst period. Nu vägrar både programmet och filen.
+- Ett underlag kan höra till flera verifikationer, till exempel ett kvitto som bokförs på nytt efter en rättelse, eller ett kontoutdrag bakom flera bankavgifter.
+- Ett konto som inställningarna använder som momskonto eller betalsätt kan inte göras inaktivt, och inställningarna tar inte emot inaktiva konton.
+- När bokföringen i en fil bryter mot en regel säger felet vilken verifikation och vilken regel det gäller, som typade värden, så att programmet kan förklara det på svenska.
+- En skrivskyddad fil gick att öppna, och felet kom först vid första bokföringen. Nu säger programmet det direkt. En skadad fil eller en fil från ett annat program ger ett begripligt fel, och filen från det andra programmet lämnas orörd.
+- En backup skrev över det som redan fanns på målet, till exempel ett annat bolags fil. Nu skriver varken en ny fil eller en backup över något, och bara en fil som programmet själv har börjat skriva tas bort om något går fel.
