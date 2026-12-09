@@ -5,16 +5,11 @@ public static class VoucherValidator
 {
     /// <summary>
     /// The rules a new voucher must meet before it is booked: the rules in
-    /// <see cref="ValidateRestored"/>, plus an open fiscal year and active accounts.
+    /// <see cref="ValidateCorrection"/>, plus active accounts.
     /// </summary>
     public static IReadOnlyList<VoucherError> Validate(VoucherDraft draft, ChartOfAccounts chart, FiscalYear fiscalYear)
     {
-        var errors = ValidateRestored(draft, chart, fiscalYear);
-        if (fiscalYear.IsLocked)
-        {
-            errors.Add(new VoucherError(VoucherErrorKind.FiscalYearLocked));
-        }
-
+        var errors = ValidateCorrection(draft, chart, fiscalYear);
         for (var i = 0; i < draft.Lines.Count; i++)
         {
             var number = draft.Lines[i].AccountNumber;
@@ -22,6 +17,22 @@ public static class VoucherValidator
             {
                 errors.Add(new VoucherError(VoucherErrorKind.InactiveAccount, LineIndex: i, AccountNumber: number));
             }
+        }
+
+        return errors;
+    }
+
+    /// <summary>
+    /// The rules a correction must meet: the rules in <see cref="ValidateRestored"/>, plus an open
+    /// fiscal year. A correction reverses lines that are already booked, so it may use accounts that
+    /// have been made inactive since.
+    /// </summary>
+    internal static List<VoucherError> ValidateCorrection(VoucherDraft draft, ChartOfAccounts chart, FiscalYear fiscalYear)
+    {
+        var errors = ValidateRestored(draft, chart, fiscalYear);
+        if (fiscalYear.IsLocked)
+        {
+            errors.Add(new VoucherError(VoucherErrorKind.FiscalYearLocked));
         }
 
         return errors;

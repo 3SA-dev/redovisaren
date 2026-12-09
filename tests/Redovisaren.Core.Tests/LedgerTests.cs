@@ -136,6 +136,19 @@ public class LedgerTests
     }
 
     [Fact]
+    public void ACorrectionCanReverseAVoucherOnAnAccountMadeInactiveSince()
+    {
+        var first = NewLedger();
+        var original = BookOrFail(first, Purchase(5m));
+        var chart = new ChartOfAccounts(Accounts().Select(a => a.Number == OfficeSupplies ? a with { IsActive = false } : a));
+
+        var later = new Ledger(Year2026(), chart, first.Vouchers);
+
+        Assert.True(later.BookCorrection(original.Number, new(2026, 4, 1), "Rättelse").Succeeded);
+        Assert.Contains(later.Book(Purchase(5m)).Errors, e => e is { Kind: VoucherErrorKind.InactiveAccount, AccountNumber: OfficeSupplies });
+    }
+
+    [Fact]
     public void ALockedYearKeepsItsVouchersButTakesNoNewOnesOrCorrections()
     {
         var first = NewLedger();

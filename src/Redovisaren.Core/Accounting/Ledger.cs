@@ -94,12 +94,13 @@ public sealed class Ledger : IReadOnlyLedger
     public BookingResult Book(VoucherDraft draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        return BookChecked(draft, correctsNumber: null);
+        return BookChecked(draft, VoucherValidator.Validate(draft, _chart, FiscalYear), correctsNumber: null);
     }
 
     /// <summary>
     /// Books a correction: a new voucher that reverses every line of an earlier one. The earlier
-    /// voucher stays as it was. A voucher can be corrected once.
+    /// voucher stays as it was. A voucher can be corrected once, also when one of its accounts has
+    /// been made inactive since.
     /// </summary>
     public BookingResult BookCorrection(int originalNumber, DateOnly date, string description)
     {
@@ -110,8 +111,8 @@ public sealed class Ledger : IReadOnlyLedger
             return BookingResult.Refused([new VoucherError(VoucherErrorKind.CorrectedVoucherNotFound)]);
         }
 
-        var reversed = original.Lines.Select(l => new VoucherLine(l.AccountNumber, -l.Amount, l.Vat));
-        return BookChecked(new VoucherDraft(date, description, reversed), originalNumber);
+        var reversed = new VoucherDraft(date, description, original.Lines.Select(l => new VoucherLine(l.AccountNumber, -l.Amount, l.Vat)));
+        return BookChecked(reversed, VoucherValidator.ValidateCorrection(reversed, _chart, FiscalYear), originalNumber);
     }
 
     /// <summary>
@@ -153,10 +154,13 @@ public sealed class Ledger : IReadOnlyLedger
     private static SortedDictionary<string, Money> WithoutZeros(IReadOnlyDictionary<string, Money> balances) =>
         new(balances.Where(b => !b.Value.IsZero).ToDictionary(), StringComparer.Ordinal);
 
-    /// <summary>Checks the rules for a new voucher and, if it passes, books it with the next number.</summary>
-    private BookingResult BookChecked(VoucherDraft draft, int? correctsNumber)
+    /// <summary>Books a draft with the next number, unless it breaks a rule.</summary>
+    /// <param name="draft">The voucher to book.</param>
+    /// <param name="ruleErrors">The rules the draft breaks, from <see cref="VoucherValidator"/>.</param>
+    /// <param name="correctsNumber">The voucher it corrects, if it is a correction.</param>
+    private BookingResult BookChecked(VoucherDraft draft, IEnumerable<VoucherError> ruleErrors, int? correctsNumber)
     {
-        var errors = VoucherValidator.Validate(draft, _chart, FiscalYear).Concat(CorrectionErrors(correctsNumber)).ToList();
+        var errors = ruleErrors.Concat(CorrectionErrors(correctsNumber)).ToList();
         if (errors.Count > 0)
         {
             return BookingResult.Refused(errors);
