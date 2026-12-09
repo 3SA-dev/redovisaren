@@ -1,12 +1,10 @@
 using Redovisaren.Core.Accounting;
-using static Redovisaren.Core.Tests.TestBooks;
+using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
 
 public class LedgerTests
 {
-    private static Ledger NewLedger() => new(Year2026(), Chart());
-
     private static Voucher BookOrFail(Ledger ledger, VoucherDraft draft)
     {
         var result = ledger.Book(draft);
@@ -70,18 +68,6 @@ public class LedgerTests
     }
 
     [Fact]
-    public void ALockedYearAcceptsNoVouchersAndNoCorrections()
-    {
-        var ledger = NewLedger();
-        var booked = BookOrFail(ledger, Purchase(5m));
-        ledger.Lock();
-
-        Assert.Contains(ledger.Book(Purchase(1m)).Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
-        Assert.Contains(ledger.BookCorrection(booked.Number, new(2026, 5, 1), "Rättelse").Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
-        Assert.Single(ledger.Vouchers);
-    }
-
-    [Fact]
     public void DebitsAndCreditsOfAllAccountsAlwaysAddUpToZero()
     {
         var ledger = NewLedger();
@@ -115,7 +101,7 @@ public class LedgerTests
             Voucher.Restore(3, new(2026, 1, 6), "Tre", Purchase(1m).Lines, null),
         };
 
-        Assert.Throws<InvalidOperationException>(() => new Ledger(Year2026(), Chart(), gap));
+        Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), gap));
     }
 
     [Fact]
@@ -123,7 +109,18 @@ public class LedgerTests
     {
         var unbalanced = new[] { Voucher.Restore(1, new(2026, 1, 5), "Obalans", [Line(OfficeSupplies, 1m), Line(OwnerLoan, -2m)], null) };
 
-        Assert.Throws<InvalidOperationException>(() => new Ledger(Year2026(), Chart(), unbalanced));
+        Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), unbalanced));
+    }
+
+    [Fact]
+    public void RefusesBooksWhereAVoucherIsCorrectedTwice()
+    {
+        var first = NewLedger();
+        var original = BookOrFail(first, Purchase(5m));
+        var correction = first.BookCorrection(original.Number, new(2026, 4, 1), "Rättelse").Voucher!;
+        var secondCorrection = Voucher.Restore(3, new(2026, 4, 2), "Rättelse igen", correction.Lines, original.Number);
+
+        Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), [original, correction, secondCorrection]));
     }
 
     [Fact]
@@ -139,16 +136,17 @@ public class LedgerTests
     }
 
     [Fact]
-    public void ReopensALockedYearWithItsVouchersButStaysLocked()
+    public void ALockedYearKeepsItsVouchersButTakesNoNewOnesOrCorrections()
     {
         var first = NewLedger();
-        BookOrFail(first, Purchase(1m));
+        var booked = BookOrFail(first, Purchase(5m));
 
-        var reopened = new Ledger(Year2026(locked: true), Chart(), first.Vouchers);
+        var locked = new Ledger(Year2026(locked: true), Chart(), first.Vouchers);
 
-        Assert.Single(reopened.Vouchers);
-        Assert.True(reopened.FiscalYear.IsLocked);
-        Assert.False(reopened.Book(Purchase(2m)).Succeeded);
+        Assert.Same(booked, Assert.Single(locked.Vouchers));
+        Assert.Contains(locked.Book(Purchase(1m)).Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
+        Assert.Contains(locked.BookCorrection(booked.Number, new(2026, 5, 1), "Rättelse").Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
+        Assert.Single(locked.Vouchers);
     }
 }
 
@@ -171,7 +169,7 @@ public class OpeningBalanceTests
     [Fact]
     public void RefusesOpeningBalancesThatDoNotAddUpToZero()
     {
-        var ledger = new Ledger(Year2026(), Chart());
+        var ledger = NewLedger();
 
         var errors = ledger.SetOpeningBalances(Balances((Bank, 500m), (OwnerLoan, -400m)));
 
@@ -182,7 +180,7 @@ public class OpeningBalanceTests
     [Fact]
     public void OnlyBalanceSheetAccountsCarryOver()
     {
-        var errors = new Ledger(Year2026(), Chart()).SetOpeningBalances(Balances((Sales, -50m), (Bank, 50m)));
+        var errors = NewLedger().SetOpeningBalances(Balances((Sales, -50m), (Bank, 50m)));
 
         Assert.Contains(errors, e => e is { Kind: OpeningBalanceErrorKind.NotABalanceSheetAccount, AccountNumber: Sales });
     }
@@ -190,8 +188,7 @@ public class OpeningBalanceTests
     [Fact]
     public void OpeningBalancesCannotChangeInALockedYear()
     {
-        var ledger = new Ledger(Year2026(), Chart());
-        ledger.Lock();
+        var ledger = new Ledger(Year2026(locked: true), Chart());
 
         Assert.Contains(ledger.SetOpeningBalances(Balances((Bank, 1m), (OwnerLoan, -1m))), e => e.Kind == OpeningBalanceErrorKind.FiscalYearLocked);
         Assert.Empty(ledger.OpeningBalances);
@@ -200,6 +197,6 @@ public class OpeningBalanceTests
     [Fact]
     public void RefusesToOpenBooksWithUnbalancedOpeningBalances()
     {
-        Assert.Throws<InvalidOperationException>(() => new Ledger(Year2026(), Chart(), openingBalances: Balances((Bank, 1m))));
+        Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), openingBalances: Balances((Bank, 1m))));
     }
 }

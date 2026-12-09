@@ -18,7 +18,7 @@ Från kommandoraden på Windows: `dotnet run --project src/Redovisaren.App`.
 ## Testa
 
 ```sh
-dotnet test --project tests/Redovisaren.Core.Tests
+dotnet test --solution Redovisaren.slnx
 ```
 
-Testerna för bokföringskärnan går även på Linux och Mac.
+Testerna går även på Linux och Mac.

@@ -21,8 +21,4 @@ public sealed record VoucherLine
     public Money Amount { get; }
 
     public VatTag? Vat { get; }
-
-    public Money Debit => Amount.IsPositive ? Amount : Money.Zero;
-
-    public Money Credit => Amount.IsNegative ? Amount.Negate() : Money.Zero;
 }

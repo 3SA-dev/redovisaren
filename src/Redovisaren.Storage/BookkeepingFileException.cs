@@ -24,20 +24,6 @@ public enum BookkeepingFileErrorKind
 
 public sealed class BookkeepingFileException : Exception
 {
-    public BookkeepingFileException()
-    {
-    }
-
-    public BookkeepingFileException(string message)
-        : base(message)
-    {
-    }
-
-    public BookkeepingFileException(string message, Exception innerException)
-        : base(message, innerException)
-    {
-    }
-
     public BookkeepingFileException(BookkeepingFileErrorKind kind, string message, Exception? innerException = null)
         : base(message, innerException)
     {

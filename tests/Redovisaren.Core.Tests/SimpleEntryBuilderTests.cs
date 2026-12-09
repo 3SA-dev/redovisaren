@@ -1,7 +1,7 @@
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
 using Redovisaren.Core.Vat;
-using static Redovisaren.Core.Tests.TestBooks;
+using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
 
@@ -16,8 +16,8 @@ public class SimpleEntryBuilderTests
         return result.Draft!;
     }
 
-    private static SimpleEntry Purchase(decimal euros, VatCode code = VatCode.DomesticPurchase, VatRateKind kind = VatRateKind.General, DateOnly? date = null) =>
-        new(date ?? March2026, "Kontorsmaterial", EntryDirection.Expense, Euros(euros), OfficeSupplies, OwnerLoan, code, kind);
+    private static EntryErrorKind? ErrorOf(SimpleEntry entry) =>
+        SimpleEntryBuilder.Build(entry, VatBooking, VatRateTable.Finland).Error;
 
     private static Money AmountOn(VoucherDraft draft, string account) =>
         Money.Sum(draft.Lines.Where(l => l.AccountNumber == account).Select(l => l.Amount));
@@ -25,7 +25,7 @@ public class SimpleEntryBuilderTests
     [Fact]
     public void DomesticPurchaseSplitsTheVatOutOfThePaidAmount()
     {
-        var draft = Build(Purchase(12.55m));
+        var draft = Build(PurchaseEntry(12.55m));
 
         Assert.Equal(Euros(10.00m), AmountOn(draft, OfficeSupplies));
         Assert.Equal(Euros(2.55m), AmountOn(draft, InputVat));
@@ -41,7 +41,7 @@ public class SimpleEntryBuilderTests
         Assert.True(VatRateTable.Finland.TryGetPercent(kind, March2026, out var percent));
         for (var cents = 1L; cents <= 20_000L; cents += 7)
         {
-            var draft = Build(Purchase(cents / 100m, kind: kind));
+            var draft = Build(PurchaseEntry(cents / 100m, kind: kind));
             var cost = AmountOn(draft, OfficeSupplies);
             var vat = AmountOn(draft, InputVat);
 
@@ -68,7 +68,7 @@ public class SimpleEntryBuilderTests
     [Fact]
     public void ForeignServiceIsTaxedByTheBuyerAndTheVatCancelsOut()
     {
-        var draft = Build(Purchase(20.00m, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices });
+        var draft = Build(PurchaseEntry(20.00m, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices });
 
         Assert.Equal(Euros(20.00m), AmountOn(draft, ItServices));
         Assert.Equal(Euros(-20.00m), AmountOn(draft, OwnerLoan));
@@ -83,8 +83,8 @@ public class SimpleEntryBuilderTests
     [Fact]
     public void CreditNoteMirrorsThePurchase()
     {
-        var purchase = Build(Purchase(12.55m));
-        var credit = Build(Purchase(-12.55m));
+        var purchase = Build(PurchaseEntry(12.55m));
+        var credit = Build(PurchaseEntry(-12.55m));
 
         Assert.Equal(purchase.Lines.Count, credit.Lines.Count);
         foreach (var account in new[] { OfficeSupplies, InputVat, OwnerLoan })
@@ -96,8 +96,8 @@ public class SimpleEntryBuilderTests
     [Fact]
     public void UsesTheRateThatAppliedOnTheDateOfTheEntry()
     {
-        var before = Build(Purchase(11.40m, kind: VatRateKind.Reduced, date: new DateOnly(2025, 12, 31)));
-        var after = Build(Purchase(11.40m, kind: VatRateKind.Reduced, date: new DateOnly(2026, 1, 1)));
+        var before = Build(PurchaseEntry(11.40m, kind: VatRateKind.Reduced, date: new DateOnly(2025, 12, 31)));
+        var after = Build(PurchaseEntry(11.40m, kind: VatRateKind.Reduced, date: new DateOnly(2026, 1, 1)));
 
         Assert.All(before.Lines.Where(l => l.Vat is not null), l => Assert.Equal(14m, l.Vat!.Percent));
         Assert.All(after.Lines.Where(l => l.Vat is not null), l => Assert.Equal(13.5m, l.Vat!.Percent));
@@ -107,7 +107,7 @@ public class SimpleEntryBuilderTests
     [Fact]
     public void NoVatMovesTheAmountWithoutVatLines()
     {
-        var draft = Build(Purchase(3.00m, VatCode.None));
+        var draft = Build(PurchaseEntry(3.00m, VatCode.None));
 
         Assert.Equal(2, draft.Lines.Count);
         Assert.Equal(Euros(3.00m), AmountOn(draft, OfficeSupplies));
@@ -117,7 +117,7 @@ public class SimpleEntryBuilderTests
     [Fact]
     public void VatThatRoundsToZeroGivesNoEmptyLine()
     {
-        var draft = Build(Purchase(0.01m, kind: VatRateKind.Reduced));
+        var draft = Build(PurchaseEntry(0.01m, kind: VatRateKind.Reduced));
 
         Assert.DoesNotContain(draft.Lines, l => l.Amount.IsZero);
         Assert.Empty(VoucherValidator.Validate(draft, Chart(), Year2026()));
@@ -126,27 +126,26 @@ public class SimpleEntryBuilderTests
     [Fact]
     public void UsesTheVatPrintedOnTheReceiptWhenGiven()
     {
-        var draft = Build(Purchase(10.00m) with { VatAmount = Euros(2.04m) });
+        var draft = Build(PurchaseEntry(10.00m) with { VatAmount = Euros(2.04m) });
 
         Assert.Equal(Euros(2.04m), AmountOn(draft, InputVat));
         Assert.Equal(Euros(7.96m), AmountOn(draft, OfficeSupplies));
     }
 
     [Theory]
-    [InlineData(VatCode.DomesticSale, EntryDirection.Expense, EntryErrorKind.VatCodeDoesNotMatchDirection)]
-    [InlineData(VatCode.DomesticPurchase, EntryDirection.Income, EntryErrorKind.VatCodeDoesNotMatchDirection)]
-    [InlineData(VatCode.ForeignServicePurchase, EntryDirection.Income, EntryErrorKind.VatCodeDoesNotMatchDirection)]
-    public void RefusesAVatCodeThatDoesNotFitTheDirection(VatCode code, EntryDirection direction, EntryErrorKind expected)
+    [InlineData(VatCode.DomesticSale, EntryDirection.Expense)]
+    [InlineData(VatCode.DomesticPurchase, EntryDirection.Income)]
+    [InlineData(VatCode.ForeignServicePurchase, EntryDirection.Income)]
+    public void RefusesAVatCodeThatDoesNotFitTheDirection(VatCode code, EntryDirection direction)
     {
         var entry = new SimpleEntry(March2026, "Fel", direction, Euros(10m), OfficeSupplies, OwnerLoan, code);
-        Assert.Equal(expected, SimpleEntryBuilder.Build(entry, VatBooking, VatRateTable.Finland).Error);
+        Assert.Equal(EntryErrorKind.VatCodeDoesNotMatchDirection, ErrorOf(entry));
     }
 
     [Fact]
     public void RefusesADateWithoutAKnownVatRate()
     {
-        var result = SimpleEntryBuilder.Build(Purchase(10m, date: new DateOnly(2023, 6, 1)), VatBooking, VatRateTable.Finland);
-        Assert.Equal(EntryErrorKind.NoVatRateForDate, result.Error);
+        Assert.Equal(EntryErrorKind.NoVatRateForDate, ErrorOf(PurchaseEntry(10m, date: new DateOnly(2023, 6, 1))));
     }
 
     [Theory]
@@ -155,20 +154,20 @@ public class SimpleEntryBuilderTests
     [InlineData(10.00, 12.00)]
     public void RefusesAPrintedVatThatCannotBeRight(double amount, double vat)
     {
-        var entry = Purchase((decimal)amount) with { VatAmount = Euros((decimal)vat) };
-        Assert.Equal(EntryErrorKind.VatAmountOutOfRange, SimpleEntryBuilder.Build(entry, VatBooking, VatRateTable.Finland).Error);
+        var entry = PurchaseEntry((decimal)amount) with { VatAmount = Euros((decimal)vat) };
+        Assert.Equal(EntryErrorKind.VatAmountOutOfRange, ErrorOf(entry));
     }
 
     [Fact]
     public void RefusesAPrintedVatForAForeignService()
     {
-        var entry = Purchase(20m, VatCode.ForeignServicePurchase) with { VatAmount = Euros(5.10m) };
-        Assert.Equal(EntryErrorKind.VatAmountNotAllowed, SimpleEntryBuilder.Build(entry, VatBooking, VatRateTable.Finland).Error);
+        var entry = PurchaseEntry(20m, VatCode.ForeignServicePurchase) with { VatAmount = Euros(5.10m) };
+        Assert.Equal(EntryErrorKind.VatAmountNotAllowed, ErrorOf(entry));
     }
 
     [Fact]
     public void RefusesAZeroAmount()
     {
-        Assert.Equal(EntryErrorKind.ZeroAmount, SimpleEntryBuilder.Build(Purchase(0m), VatBooking, VatRateTable.Finland).Error);
+        Assert.Equal(EntryErrorKind.ZeroAmount, ErrorOf(PurchaseEntry(0m)));
     }
 }

@@ -21,4 +21,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The made-up accounts and events that both test projects use. -->
+    <Compile Include="..\Shared\TestBooks.cs" Link="TestBooks.cs" />
+  </ItemGroup>
+
 </Project>

@@ -20,8 +20,8 @@ internal static class Schema
         );
 
         CREATE TABLE account (
-            number    TEXT PRIMARY KEY,
-            name      TEXT NOT NULL,
+            number    TEXT PRIMARY KEY CHECK (number <> '' AND number NOT GLOB '*[^0-9]*'),
+            name      TEXT NOT NULL CHECK (trim(name) <> ''),
             type      TEXT NOT NULL CHECK (type IN ('Asset', 'Liability', 'Equity', 'Revenue', 'Expense')),
             is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
         );
@@ -61,11 +61,12 @@ internal static class Schema
             date            TEXT NOT NULL,
             description     TEXT NOT NULL,
             corrects_number INTEGER,
-            line_count      INTEGER NOT NULL CHECK (line_count >= 2),
             booked_at       TEXT NOT NULL,
             PRIMARY KEY (fiscal_year_id, number)
         );
 
+        -- The lines of a voucher are written before the voucher itself (see the triggers below), so
+        -- the link from a line to its voucher is checked when the transaction ends.
         CREATE TABLE voucher_line (
             fiscal_year_id INTEGER NOT NULL,
             voucher_number INTEGER NOT NULL,
@@ -77,22 +78,24 @@ internal static class Schema
             vat_role       TEXT,
             PRIMARY KEY (fiscal_year_id, voucher_number, line_number),
             FOREIGN KEY (fiscal_year_id, voucher_number) REFERENCES voucher (fiscal_year_id, number)
+                DEFERRABLE INITIALLY DEFERRED
         );
 
+        -- The content is the last column, so that reading the other columns never reads the document.
         CREATE TABLE attachment (
             id           INTEGER PRIMARY KEY,
             file_name    TEXT NOT NULL,
             content_type TEXT NOT NULL,
             sha256       TEXT NOT NULL UNIQUE,
-            data         BLOB NOT NULL,
-            added_at     TEXT NOT NULL
+            added_at     TEXT NOT NULL,
+            data         BLOB NOT NULL
         );
 
+        -- A document belongs to at most one voucher.
         CREATE TABLE voucher_attachment (
+            attachment_id  INTEGER PRIMARY KEY REFERENCES attachment (id),
             fiscal_year_id INTEGER NOT NULL,
             voucher_number INTEGER NOT NULL,
-            attachment_id  INTEGER NOT NULL UNIQUE REFERENCES attachment (id),
-            PRIMARY KEY (fiscal_year_id, voucher_number, attachment_id),
             FOREIGN KEY (fiscal_year_id, voucher_number) REFERENCES voucher (fiscal_year_id, number)
         );
 
@@ -125,7 +128,14 @@ internal static class Schema
         WHEN (SELECT is_locked FROM fiscal_year WHERE id = OLD.fiscal_year_id) = 1
         BEGIN SELECT RAISE(ABORT, 'The fiscal year is locked.'); END;
 
-        -- Vouchers: added in number order, never in a locked year, never changed or removed.
+        -- Vouchers: added in number order, never in a locked year, never changed or removed. A voucher
+        -- is written after its lines and only if they balance (CLAUDE.md rule 5); after that it is
+        -- sealed and gets no more lines.
+        CREATE TRIGGER voucher_lines_balance BEFORE INSERT ON voucher
+        WHEN (SELECT COUNT(*) < 2 OR SUM(amount_cents) <> 0 FROM voucher_line
+              WHERE fiscal_year_id = NEW.fiscal_year_id AND voucher_number = NEW.number)
+        BEGIN SELECT RAISE(ABORT, 'A voucher needs at least two lines that balance.'); END;
+
         CREATE TRIGGER voucher_in_sequence BEFORE INSERT ON voucher
         WHEN NEW.number <> (SELECT COALESCE(MAX(number), 0) + 1 FROM voucher WHERE fiscal_year_id = NEW.fiscal_year_id)
         BEGIN SELECT RAISE(ABORT, 'Voucher numbers must run without gaps.'); END;
@@ -140,10 +150,8 @@ internal static class Schema
         CREATE TRIGGER voucher_never_removed BEFORE DELETE ON voucher
         BEGIN SELECT RAISE(ABORT, 'A booked voucher cannot be removed.'); END;
 
-        -- A voucher is sealed once it has the number of lines it was booked with.
-        CREATE TRIGGER voucher_line_only_while_booking BEFORE INSERT ON voucher_line
-        WHEN (SELECT COUNT(*) FROM voucher_line WHERE fiscal_year_id = NEW.fiscal_year_id AND voucher_number = NEW.voucher_number)
-             >= (SELECT line_count FROM voucher WHERE fiscal_year_id = NEW.fiscal_year_id AND number = NEW.voucher_number)
+        CREATE TRIGGER voucher_line_only_before_voucher BEFORE INSERT ON voucher_line
+        WHEN EXISTS (SELECT 1 FROM voucher WHERE fiscal_year_id = NEW.fiscal_year_id AND number = NEW.voucher_number)
         BEGIN SELECT RAISE(ABORT, 'A booked voucher cannot get more lines.'); END;
 
         CREATE TRIGGER voucher_line_never_changes BEFORE UPDATE ON voucher_line

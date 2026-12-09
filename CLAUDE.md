@@ -85,9 +85,9 @@ Redovisaren är ett skrivbordsprogram för Windows i C# (.NET 10) med WPF. Kod, 
 Struktur:
 
 - `src/Redovisaren.Core`: bokföringslogiken (belopp, konton, räkenskapsperiod, verifikationer, moms). Inga paketberoenden, inget användargränssnitt, inga filer och inget nätverk. Fel returneras som typade värden (enum), aldrig som text.
-- `src/Redovisaren.Storage`: bokföringsfilen, en SQLite-fil per bolag (`*.redovisaren`) med inställningar, konton, räkenskapsperioder, verifikationer och kvitton. Triggers i filen upprepar reglerna om att bokförda verifikationer aldrig ändras.
+- `src/Redovisaren.Storage`: bokföringsfilen, en SQLite-fil per bolag (`*.redovisaren`) med inställningar, konton, räkenskapsperioder, verifikationer och kvitton. Filen är den enda kopian av bokföringen: allt läses från filen när det behövs, och varje ändring skrivs i en transaktion. Triggers i filen upprepar reglerna om att verifikationer balanserar och att bokförda verifikationer aldrig ändras.
 - `src/Redovisaren.App`: WPF-programmet (bara Windows). All text användaren ser ligger i `Resources/Strings.resx`.
-- `tests/Redovisaren.Core.Tests` och `tests/Redovisaren.Storage.Tests`: tester (xUnit v3, Microsoft Testing Platform).
+- `tests/Redovisaren.Core.Tests` och `tests/Redovisaren.Storage.Tests`: tester (xUnit v3, Microsoft Testing Platform). `tests/Shared/TestBooks.cs` har de påhittade konton och händelser som båda använder.
 - `tools/Redovisaren.Screenshots`: ritar programmets fönster till PNG-filer utan att visa dem (bara Windows).
 - `docs/plan.md`: planen. `docs/regler.md`: kontrollerade lagregler med källor.
 - `log/`: utvecklingslogg, en ny fil per ändring (`log/ÅÅÅÅ-MM-DD-kort-namn.md`), så att parallella ändringar inte krockar.
@@ -96,12 +96,11 @@ Kontroller att köra för det du ändrat:
 
 ```sh
 dotnet build Redovisaren.slnx                                        # analysatorer på, varningar räknas som fel
-dotnet test --project tests/Redovisaren.Core.Tests                   # går även på Linux
-dotnet test --project tests/Redovisaren.Storage.Tests                # går även på Linux
+dotnet test --solution Redovisaren.slnx                              # alla tester, går även på Linux
 dotnet run --project tools/Redovisaren.Screenshots -- screenshots    # bara på Windows
 ```
 
-CI (`.github/workflows/ci.yml`) kör testerna för kärnan och bokföringsfilen på Linux, och bygger allt, kör testerna och tar skärmbilder på Windows. Skärmbilderna laddas upp som artefakten `screenshots` och skrivs dessutom som base64 i Windows-jobbets logg, mellan raderna `BEGIN-SCREENSHOT <fil>` och `END-SCREENSHOT <fil>`. På Linux går hela lösningen att bygga men inte att köra.
+CI (`.github/workflows/ci.yml`) bygger allt, kör alla tester och tar skärmbilder på Windows. En körning som en nyare push till samma PR gör onödig avbryts. Skärmbilderna laddas upp som artefakten `screenshots` och skrivs dessutom som base64 i Windows-jobbets logg, mellan raderna `BEGIN-SCREENSHOT <fil>` och `END-SCREENSHOT <fil>`. På Linux går hela lösningen att bygga men inte att köra.
 
 Konventioner:
 

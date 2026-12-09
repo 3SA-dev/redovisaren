@@ -7,9 +7,17 @@ namespace Redovisaren.Core;
 /// An amount in euros, stored as a whole number of cents. Money never passes through
 /// floating point (CLAUDE.md rule 6).
 /// </summary>
-public readonly record struct Money(long Cents) : IComparable<Money>
+public readonly record struct Money(long Cents)
 {
-    private const char NoBreakSpace = ' ';
+    /// <summary>
+    /// The Finnish-Swedish way to write numbers: a decimal comma, and a no-break space between
+    /// thousands so that an amount never wraps.
+    /// </summary>
+    private static readonly NumberFormatInfo DisplayFormat = new()
+    {
+        NumberDecimalSeparator = ",",
+        NumberGroupSeparator = "\u00A0",
+    };
 
     public static Money Zero => default;
 
@@ -39,10 +47,6 @@ public readonly record struct Money(long Cents) : IComparable<Money>
 
     public Money Abs() => IsNegative ? Negate() : this;
 
-    public static Money Add(Money left, Money right) => new(checked(left.Cents + right.Cents));
-
-    public static Money Subtract(Money left, Money right) => new(checked(left.Cents - right.Cents));
-
     public static Money Sum(IEnumerable<Money> amounts)
     {
         ArgumentNullException.ThrowIfNull(amounts);
@@ -55,9 +59,9 @@ public readonly record struct Money(long Cents) : IComparable<Money>
         return total;
     }
 
-    public static Money operator +(Money left, Money right) => Add(left, right);
+    public static Money operator +(Money left, Money right) => new(checked(left.Cents + right.Cents));
 
-    public static Money operator -(Money left, Money right) => Subtract(left, right);
+    public static Money operator -(Money left, Money right) => new(checked(left.Cents - right.Cents));
 
     public static Money operator -(Money value) => value.Negate();
 
@@ -69,37 +73,8 @@ public readonly record struct Money(long Cents) : IComparable<Money>
 
     public static bool operator >=(Money left, Money right) => left.Cents >= right.Cents;
 
-    public int CompareTo(Money other) => Cents.CompareTo(other.Cents);
-
-    /// <summary>
-    /// Formats the amount the Finnish-Swedish way, without the currency sign: "-1 234,56".
-    /// The thousands separator is a no-break space so that an amount never wraps.
-    /// </summary>
-    public override string ToString()
-    {
-        var negative = Cents < 0;
-        var magnitude = negative ? (ulong)(-(Cents + 1)) + 1 : (ulong)Cents;
-        var euros = (magnitude / 100).ToString(CultureInfo.InvariantCulture);
-        var cents = (magnitude % 100).ToString("00", CultureInfo.InvariantCulture);
-
-        var builder = new StringBuilder(euros.Length + 8);
-        if (negative)
-        {
-            builder.Append('-');
-        }
-
-        for (var i = 0; i < euros.Length; i++)
-        {
-            if (i > 0 && (euros.Length - i) % 3 == 0)
-            {
-                builder.Append(NoBreakSpace);
-            }
-
-            builder.Append(euros[i]);
-        }
-
-        return builder.Append(',').Append(cents).ToString();
-    }
+    /// <summary>Formats the amount the Finnish-Swedish way, without the currency sign: "-1 234,56".</summary>
+    public override string ToString() => ToEuros().ToString("N2", DisplayFormat);
 
     /// <summary>
     /// Reads an amount typed by a person, such as "1 234,56", "1234.5", "-12" or "12,00 €".
@@ -117,7 +92,7 @@ public readonly record struct Money(long Cents) : IComparable<Money>
         foreach (var c in text.Trim())
         {
             // Spaces of any kind are thousands separators; a trailing euro sign is allowed.
-            if (char.IsWhiteSpace(c) || c == ' ')
+            if (char.IsWhiteSpace(c))
             {
                 continue;
             }
