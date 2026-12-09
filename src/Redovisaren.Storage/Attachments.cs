@@ -10,7 +10,7 @@ public sealed record VoucherReference(DateOnly FiscalYearStart, int Number);
 /// <param name="Sha256">A fingerprint of the content, used to notice the same document twice.</param>
 /// <param name="Size">Size in bytes.</param>
 /// <param name="AddedAt">When it was added.</param>
-/// <param name="Voucher">The voucher it belongs to, or null while it waits in the inbox.</param>
+/// <param name="Vouchers">The vouchers it belongs to, oldest first. Empty while it waits in the inbox.</param>
 public sealed record AttachmentInfo(
     long Id,
     string FileName,
@@ -18,7 +18,7 @@ public sealed record AttachmentInfo(
     string Sha256,
     long Size,
     DateTimeOffset AddedAt,
-    VoucherReference? Voucher);
+    IReadOnlyList<VoucherReference> Vouchers);
 
 /// <param name="Attachment">The stored document.</param>
 /// <param name="AlreadyExisted">True when exactly the same document was already in the file; nothing new was stored.</param>

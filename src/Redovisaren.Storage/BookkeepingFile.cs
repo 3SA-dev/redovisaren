@@ -148,16 +148,17 @@ public sealed class BookkeepingFile : IDisposable
     public IReadOnlyLedger Ledger(FiscalYear year) => ReadBooks(year).Ledger;
 
     /// <summary>
-    /// Books a voucher and links documents from the inbox to it. On refusal nothing is written.
+    /// Books a voucher and links documents to it, from the inbox or ones that already belong to
+    /// other vouchers. On refusal nothing is written.
     /// </summary>
-    /// <exception cref="ArgumentException">A document is unknown or already belongs to a voucher.</exception>
+    /// <exception cref="ArgumentException">A document is unknown.</exception>
     public BookingResult Book(FiscalYear year, VoucherDraft draft, IEnumerable<long>? attachmentIds = null)
     {
         ArgumentNullException.ThrowIfNull(draft);
         List<long> documents = [.. (attachmentIds ?? []).Distinct()];
         foreach (var id in documents)
         {
-            RequireInInbox(id, nameof(attachmentIds));
+            RequireDocument(id, nameof(attachmentIds));
         }
 
         var (yearId, ledger) = ReadBooks(year);
@@ -172,10 +173,10 @@ public sealed class BookkeepingFile : IDisposable
     }
 
     /// <summary>
-    /// Links a document from the inbox to a voucher that is already booked, for example a receipt
-    /// found later. A voucher in a locked year gets no new documents (CLAUDE.md rule 9).
+    /// Links a document to a voucher that is already booked, for example a receipt found later. A
+    /// voucher in a locked year gets no new documents (CLAUDE.md rule 9).
     /// </summary>
-    /// <exception cref="ArgumentException">The voucher or the document is unknown, or the document already belongs to a voucher.</exception>
+    /// <exception cref="ArgumentException">The voucher or the document is unknown, or the document already belongs to the voucher.</exception>
     /// <exception cref="InvalidOperationException">The fiscal year is locked.</exception>
     public void AttachToVoucher(FiscalYear year, int voucherNumber, long attachmentId)
     {
@@ -190,7 +191,12 @@ public sealed class BookkeepingFile : IDisposable
             throw new ArgumentException($"There is no voucher {voucherNumber}.", nameof(voucherNumber));
         }
 
-        RequireInInbox(attachmentId, nameof(attachmentId));
+        var document = RequireDocument(attachmentId, nameof(attachmentId));
+        if (document.Vouchers.Contains(new VoucherReference(ledger.FiscalYear.Start, voucherNumber)))
+        {
+            throw new ArgumentException($"Document {attachmentId} already belongs to voucher {voucherNumber}.", nameof(attachmentId));
+        }
+
         Write(transaction => LinkDocument(transaction, yearId, voucherNumber, attachmentId));
     }
 
@@ -286,7 +292,7 @@ public sealed class BookkeepingFile : IDisposable
 
     /// <summary>
     /// Stores a document in the inbox. Exactly the same document is stored only once; then the
-    /// existing one is returned, with the voucher it belongs to if any.
+    /// existing one is returned, with the vouchers it belongs to.
     /// </summary>
     public AddAttachmentResult AddAttachment(string fileName, string contentType, byte[] data)
     {
@@ -317,12 +323,13 @@ public sealed class BookkeepingFile : IDisposable
     }
 
     /// <summary>Documents that do not belong to any voucher yet, oldest first.</summary>
-    public IReadOnlyList<AttachmentInfo> Inbox() => QueryAttachments("WHERE va.attachment_id IS NULL ORDER BY a.id");
+    public IReadOnlyList<AttachmentInfo> Inbox() =>
+        QueryAttachments("WHERE NOT EXISTS (SELECT 1 FROM voucher_attachment va WHERE va.attachment_id = a.id) ORDER BY a.id");
 
     /// <summary>The documents of a booked voucher.</summary>
     public IReadOnlyList<AttachmentInfo> AttachmentsOf(FiscalYear year, int voucherNumber) =>
         QueryAttachments(
-            "WHERE va.fiscal_year_id = $year AND va.voucher_number = $number ORDER BY a.id",
+            "WHERE a.id IN (SELECT attachment_id FROM voucher_attachment WHERE fiscal_year_id = $year AND voucher_number = $number) ORDER BY a.id",
             ("$year", StoredYear(year).Id),
             ("$number", voucherNumber));
 
@@ -337,7 +344,11 @@ public sealed class BookkeepingFile : IDisposable
     /// <exception cref="ArgumentException">The document is unknown or belongs to a voucher.</exception>
     public void RemoveFromInbox(long id)
     {
-        RequireInInbox(id, nameof(id));
+        if (RequireDocument(id, nameof(id)).Vouchers.Count > 0)
+        {
+            throw new ArgumentException($"Document {id} belongs to a voucher.", nameof(id));
+        }
+
         Write(transaction => Execute(transaction, "DELETE FROM attachment WHERE id = $id", ("$id", id)));
     }
 
@@ -504,33 +515,33 @@ public sealed class BookkeepingFile : IDisposable
     private AttachmentInfo? DocumentWithHash(string sha256) =>
         QueryAttachments("WHERE a.sha256 = $sha", ("$sha", sha256)).SingleOrDefault();
 
-    private List<AttachmentInfo> QueryAttachments(string where, params (string Name, object? Value)[] parameters) => Query(
-        $"""
-        SELECT a.id, a.file_name, a.content_type, a.sha256, length(a.data), a.added_at, fy.start_date, va.voucher_number
-        FROM attachment a
-        LEFT JOIN voucher_attachment va ON va.attachment_id = a.id
-        LEFT JOIN fiscal_year fy ON fy.id = va.fiscal_year_id
-        {where}
-        """,
-        row => new AttachmentInfo(
-            row.GetInt64(0),
-            row.GetString(1),
-            row.GetString(2),
-            row.GetString(3),
-            row.GetInt64(4),
-            row.GetDateTimeOffset(5),
-            row.IsDBNull(6) ? null : new VoucherReference(row.GetFieldValue<DateOnly>(6), row.GetInt32(7))),
-        parameters);
-
-    /// <summary>Checks that a document exists and does not belong to a voucher yet.</summary>
-    private void RequireInInbox(long id, string parameterName)
+    private List<AttachmentInfo> QueryAttachments(string where, params (string Name, object? Value)[] parameters)
     {
-        var document = FindAttachment(id) ?? throw new ArgumentException($"There is no document {id}.", parameterName);
-        if (document.Voucher is not null)
-        {
-            throw new ArgumentException($"Document {id} already belongs to a voucher.", parameterName);
-        }
+        // All links are read, since a file has only a few per voucher and this is simpler than grouping them in SQL.
+        var links = Query(
+            """
+            SELECT va.attachment_id, fy.start_date, va.voucher_number
+            FROM voucher_attachment va JOIN fiscal_year fy ON fy.id = va.fiscal_year_id
+            ORDER BY fy.start_date, va.voucher_number
+            """,
+            row => (Id: row.GetInt64(0), Voucher: new VoucherReference(row.GetFieldValue<DateOnly>(1), row.GetInt32(2))))
+            .ToLookup(l => l.Id, l => l.Voucher);
+
+        return Query(
+            $"SELECT a.id, a.file_name, a.content_type, a.sha256, length(a.data), a.added_at FROM attachment a {where}",
+            row => new AttachmentInfo(
+                row.GetInt64(0),
+                row.GetString(1),
+                row.GetString(2),
+                row.GetString(3),
+                row.GetInt64(4),
+                row.GetDateTimeOffset(5),
+                [.. links[row.GetInt64(0)]]),
+            parameters);
     }
+
+    private AttachmentInfo RequireDocument(long id, string parameterName) =>
+        FindAttachment(id) ?? throw new ArgumentException($"There is no document {id}.", parameterName);
 
     /// <summary>Writes the voucher if the core rules accepted it. Returns the result either way.</summary>
     private BookingResult SaveIfBooked(long yearId, BookingResult result, IEnumerable<long> documentIds)

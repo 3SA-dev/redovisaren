@@ -91,11 +91,13 @@ internal static class Schema
             data         BLOB NOT NULL
         );
 
-        -- A document belongs to at most one voucher.
+        -- A document can support several vouchers, for example a receipt that is booked again after a
+        -- correction, or a bank statement behind several bank fees.
         CREATE TABLE voucher_attachment (
-            attachment_id  INTEGER PRIMARY KEY REFERENCES attachment (id),
+            attachment_id  INTEGER NOT NULL REFERENCES attachment (id),
             fiscal_year_id INTEGER NOT NULL,
             voucher_number INTEGER NOT NULL,
+            PRIMARY KEY (attachment_id, fiscal_year_id, voucher_number),
             FOREIGN KEY (fiscal_year_id, voucher_number) REFERENCES voucher (fiscal_year_id, number)
         );
 

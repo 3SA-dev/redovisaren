@@ -207,7 +207,7 @@ public sealed class BookkeepingFileTests : IDisposable
 
         Assert.Empty(file.Inbox());
         var attached = Assert.Single(file.AttachmentsOf(Year2026(), 1));
-        Assert.Equal(new VoucherReference(Year2026().Start, 1), attached.Voucher);
+        Assert.Equal([new VoucherReference(Year2026().Start, 1)], attached.Vouchers);
         Assert.Equal([10, 20, 30], file.ReadAttachment(attached.Id));
     }
 
@@ -226,7 +226,7 @@ public sealed class BookkeepingFileTests : IDisposable
     }
 
     [Fact]
-    public void TheSameReceiptIsStoredOnlyOnceAndPointsToItsVoucher()
+    public void TheSameReceiptIsStoredOnlyOnceAndPointsToItsVouchers()
     {
         using var file = CreateFile(_folder);
         var first = file.AddAttachment("kvitto.jpg", "image/jpeg", [1, 2, 3]);
@@ -236,7 +236,22 @@ public sealed class BookkeepingFileTests : IDisposable
 
         Assert.True(again.AlreadyExisted);
         Assert.Equal(first.Attachment.Id, again.Attachment.Id);
-        Assert.Equal(new VoucherReference(Year2026().Start, 1), again.Attachment.Voucher);
+        Assert.Equal([new VoucherReference(Year2026().Start, 1)], again.Attachment.Vouchers);
+    }
+
+    [Fact]
+    public void AReceiptCanBeBookedAgainAfterACorrection()
+    {
+        using var file = CreateFile(_folder);
+        var receipt = file.AddAttachment("kvitto.jpg", "image/jpeg", [1, 2, 3]).Attachment;
+        file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]);
+        file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 20), "Rättelse av ver. 1: fel belopp");
+
+        Assert.True(file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]).Succeeded);
+
+        Assert.Equal(receipt.Id, Assert.Single(file.AttachmentsOf(Year2026(), 3)).Id);
+        Assert.Equal([1, 3], file.FindAttachment(receipt.Id)!.Vouchers.Select(v => v.Number));
+        Assert.Empty(file.AttachmentsOf(Year2026(), 2));
     }
 
     [Fact]
