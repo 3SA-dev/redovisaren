@@ -39,3 +39,7 @@ Efter en andra granskning med `/simplify`, av rättelserna:
 - Ett värde i filen som programmet inte kan läsa, till exempel ett datum som inte finns, ger alltid felet "skadad fil", var i filen det än står.
 - Kopplingen mellan underlag och verifikationer går snabbt att slå upp åt båda hållen.
 - Testerna har färre upprepningar: en hjälpmetod för felens typ och en för att skapa en fil på en viss plats.
+
+Efter en sista buggranskning av städningen:
+
+- Städningen hade gjort att en fil med belopp som inte går att summera, något som bara ett annat program kan skriva, gav ett okontrollerat fel när den öppnades. Nu säger programmet att filen är skadad, och ett test skyddar fallet.

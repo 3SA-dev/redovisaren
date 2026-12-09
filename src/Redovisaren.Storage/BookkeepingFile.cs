@@ -100,9 +100,11 @@ public sealed class BookkeepingFile : IDisposable
         {
             throw new BookkeepingFileException(kind, $"{path} cannot be opened.", e);
         }
-        catch (SqliteException e)
+        catch (Exception e) when (e is SqliteException || IsUnreadable(e))
         {
-            // Any other SQLite error: not a SQLite file, a damaged one, or one without a bookkeeping file's tables.
+            // Any other SQLite error: not a SQLite file, a damaged one, or one without a bookkeeping file's
+            // tables. Or values that can each be read but not built into books, such as amounts too large
+            // to add up, which only a file changed by another program can have.
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{path} is not a bookkeeping file, or it is damaged.", e);
         }
     }
@@ -755,22 +757,25 @@ public sealed class BookkeepingFile : IDisposable
         return rows;
     }
 
-    /// <summary>
-    /// Turns a row into a value. A value that a bookkeeping file never has, which SQLite or the core
-    /// library's types refuse, means that the file is damaged or was changed by another program.
-    /// </summary>
+    /// <summary>Turns a row into a value, whenever the file is read.</summary>
     private T ReadRow<T>(SqliteDataReader row, Func<SqliteDataReader, T> read)
     {
         try
         {
             return read(row);
         }
-        catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException
-            or ArgumentException or InvalidOperationException)
+        catch (Exception e) when (IsUnreadable(e))
         {
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{Path} holds a value that cannot be read.", e);
         }
     }
+
+    /// <summary>
+    /// Whether SQLite or the core library's types refused a value from the file. A bookkeeping file
+    /// never has such values, so the file is damaged or was changed by another program.
+    /// </summary>
+    private static bool IsUnreadable(Exception e) =>
+        e is FormatException or InvalidCastException or OverflowException or ArgumentException or InvalidOperationException;
 
     private SqliteCommand Command(string sql, SqliteTransaction? transaction, (string Name, object? Value)[] parameters)
     {

@@ -141,7 +141,7 @@ public class LedgerTests
 
         Assert.Equal(Euros(1m), ledger.Balance(RetiredAccount));
         Assert.Contains(ledger.Book(new VoucherDraft(new(2026, 2, 1), "Nytt", [Line(RetiredAccount, 1m), Line(OwnerLoan, -1m)])).Errors,
-            e => e.Kind == VoucherErrorKind.InactiveAccount);
+            e => e is { Kind: VoucherErrorKind.InactiveAccount, AccountNumber: RetiredAccount });
         Assert.True(ledger.BookCorrection(1, new(2026, 4, 1), "Rättelse").Succeeded);
         Assert.Equal(Money.Zero, ledger.Balance(RetiredAccount));
     }

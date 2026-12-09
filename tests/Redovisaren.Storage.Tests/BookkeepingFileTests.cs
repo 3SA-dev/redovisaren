@@ -161,6 +161,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [InlineData("UPDATE fiscal_year SET start_date = '2026-02-30'")]
     [InlineData("UPDATE account SET name = char(9) WHERE number = '7600'")]
     [InlineData("PRAGMA user_version = 0")]
+    [InlineData("INSERT INTO opening_balance VALUES (1, '1910', 9223372036854775807), (1, '2330', 1)")]
     public void RefusesADamagedFile(string damage)
     {
         var path = CreateAndClose(_ => { });
