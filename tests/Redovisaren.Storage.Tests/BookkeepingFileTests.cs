@@ -208,15 +208,29 @@ public sealed class BookkeepingFileTests : IDisposable
     }
 
     [Fact]
-    public void NeverOverwritesAnExistingFile()
+    public void NeitherANewFileNorABackupOverwritesAFile()
     {
-        var path = _folder.File("finns" + BookkeepingFile.Extension);
-        File.WriteAllText(path, "viktigt");
+        var existing = _folder.File("finns" + BookkeepingFile.Extension);
+        File.WriteAllText(existing, "viktigt");
+        using var file = CreateFile(_folder);
+
+        Assert.Equal(
+            BookkeepingFileErrorKind.AlreadyExists,
+            Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Create(existing, Settings(), Accounts(), Year2026())).Kind);
+        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, Assert.Throws<BookkeepingFileException>(() => file.BackupTo(existing)).Kind);
+        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, Assert.Throws<BookkeepingFileException>(() => file.BackupTo(file.Path)).Kind);
+
+        Assert.Equal("viktigt", File.ReadAllText(existing));
+    }
+
+    [Fact]
+    public void ReportsAFolderWhereNoFileCanBeMade()
+    {
+        var path = System.IO.Path.Combine(_folder.Path, "saknas", "bolaget" + BookkeepingFile.Extension);
 
         var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Create(path, Settings(), Accounts(), Year2026()));
 
-        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, error.Kind);
-        Assert.Equal("viktigt", File.ReadAllText(path));
+        Assert.Equal(BookkeepingFileErrorKind.NoAccess, error.Kind);
     }
 
     [Fact]

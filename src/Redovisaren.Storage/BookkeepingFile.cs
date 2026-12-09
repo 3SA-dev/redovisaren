@@ -40,8 +40,8 @@ public sealed class BookkeepingFile : IDisposable
 
     public string Path { get; }
 
-    /// <summary>Creates a new bookkeeping file. Never overwrites an existing file.</summary>
-    /// <exception cref="BookkeepingFileException">A file already exists at the path.</exception>
+    /// <summary>Creates a new bookkeeping file and opens it. Never overwrites an existing file.</summary>
+    /// <exception cref="BookkeepingFileException">A file already exists at the path, or no file can be made there.</exception>
     /// <exception cref="ArgumentException">
     /// The settings break a rule. Check them first with <see cref="CompanySettingsValidator"/>.
     /// </exception>
@@ -59,26 +59,13 @@ public sealed class BookkeepingFile : IDisposable
             throw new ArgumentException($"The settings cannot be used: {errors[0].Kind}.", nameof(settings));
         }
 
-        if (File.Exists(path))
+        WriteNewFile(path, () =>
         {
-            throw new BookkeepingFileException(BookkeepingFileErrorKind.AlreadyExists, $"A file already exists at {path}.");
-        }
-
-        BookkeepingFile? file = null;
-        try
-        {
-            file = new BookkeepingFile(path, Connect(path, create: true));
+            using var file = new BookkeepingFile(path, Connect(path));
             file.Lock();
             file.WriteNewBooks(settings, chart, firstYear);
-            return file;
-        }
-        catch
-        {
-            // Nothing was at the path before, so whatever is there now is this half-made file.
-            file?.Dispose();
-            File.Delete(path);
-            throw;
-        }
+        });
+        return Open(path);
     }
 
     /// <summary>
@@ -99,7 +86,7 @@ public sealed class BookkeepingFile : IDisposable
         BookkeepingFile? file = null;
         try
         {
-            file = new BookkeepingFile(path, Connect(path, create: false));
+            file = new BookkeepingFile(path, Connect(path));
             file.CheckFormat();
             file.Lock();
             file.Settings();
@@ -372,31 +359,64 @@ public sealed class BookkeepingFile : IDisposable
     /// Writes a complete copy of the file to another path, without closing it. The copy is itself a
     /// bookkeeping file that can be opened.
     /// </summary>
+    /// <exception cref="BookkeepingFileException">A file already exists at the path, or no file can be made there.</exception>
     public void BackupTo(string destinationPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        using var destination = new SqliteConnection(ConnectionString(destinationPath, create: true));
-        destination.Open();
-        _connection.BackupDatabase(destination);
+        WriteNewFile(destinationPath, () =>
+        {
+            using var destination = Connect(destinationPath);
+            _connection.BackupDatabase(destination);
+        });
     }
 
     public void Dispose() => _connection.Dispose();
 
-    private static SqliteConnection Connect(string path, bool create)
+    /// <summary>
+    /// Makes a new file where nothing is, and lets <paramref name="write"/> write it and close what it
+    /// opens. A file that is already there, or that appears meanwhile, is never overwritten or removed.
+    /// If writing fails, the half-made file is removed.
+    /// </summary>
+    private static void WriteNewFile(string path, Action write)
     {
-        var connection = new SqliteConnection(ConnectionString(path, create));
+        try
+        {
+            File.Open(path, FileMode.CreateNew).Dispose();
+        }
+        catch (IOException) when (File.Exists(path))
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.AlreadyExists, $"A file already exists at {path}.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NoAccess, $"No file can be made at {path}.", e);
+        }
+
+        try
+        {
+            write();
+        }
+        catch
+        {
+            File.Delete(path);
+            throw;
+        }
+    }
+
+    /// <summary>Opens a file that exists. SQLite reads an empty file as a new, empty database.</summary>
+    private static SqliteConnection Connect(string path)
+    {
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadWrite,
+            Pooling = false,
+            ForeignKeys = true,
+            DefaultTimeout = 2,
+        }.ToString());
         connection.Open();
         return connection;
     }
-
-    private static string ConnectionString(string path, bool create) => new SqliteConnectionStringBuilder
-    {
-        DataSource = path,
-        Mode = create ? SqliteOpenMode.ReadWriteCreate : SqliteOpenMode.ReadWrite,
-        Pooling = false,
-        ForeignKeys = true,
-        DefaultTimeout = 2,
-    }.ToString();
 
     /// <summary>Reads a value that the file stores by its name. An unknown name means the file is damaged.</summary>
     private static TEnum ParseEnum<TEnum>(string text)
