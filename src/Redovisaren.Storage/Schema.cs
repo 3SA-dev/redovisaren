@@ -10,7 +10,10 @@ internal static class Schema
     /// <summary>"RDVR": marks a SQLite file as a bookkeeping file.</summary>
     public const int ApplicationId = 0x52445652;
 
-    /// <summary>Raised when the tables change; older files are then upgraded when opened.</summary>
+    /// <summary>
+    /// The version of the tables. When they change, raise it and add code that upgrades files with
+    /// an older version when they are opened. Until then a file must have exactly this version.
+    /// </summary>
     public const int Version = 1;
 
     public const string CreateTables = """

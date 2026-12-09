@@ -127,18 +127,60 @@ public sealed class BookkeepingFileTests : IDisposable
     }
 
     [Fact]
-    public void RefusesAFileThatIsNotABookkeepingFile()
+    public void RefusesAFileThatIsNotABookkeepingFileAndLeavesItAsItWas()
     {
         var text = _folder.File("anteckningar" + BookkeepingFile.Extension);
         File.WriteAllText(text, "Det här är ingen bokföring.");
         var otherDatabase = _folder.File("annan.db");
         using (var raw = RawConnection(otherDatabase))
         {
-            RawExecute(raw, "CREATE TABLE t (x INTEGER)");
+            RawExecute(raw, "PRAGMA journal_mode = WAL; CREATE TABLE t (x INTEGER);");
         }
 
         Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(text)).Kind);
         Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(otherDatabase)).Kind);
+
+        Assert.Equal("Det här är ingen bokföring.", File.ReadAllText(text));
+        using var check = RawConnection(otherDatabase);
+        using var journalMode = check.CreateCommand();
+        journalMode.CommandText = "PRAGMA journal_mode";
+        Assert.Equal("wal", journalMode.ExecuteScalar());
+    }
+
+    [Theory]
+    [InlineData("DROP TABLE payment_method")]
+    [InlineData("UPDATE fiscal_year SET start_date = '2026-02-30'")]
+    [InlineData("PRAGMA user_version = 0")]
+    public void RefusesADamagedFile(string damage)
+    {
+        var path = CreateAndClose(_ => { });
+        using (var raw = RawConnection(path))
+        {
+            RawExecute(raw, damage);
+        }
+
+        var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path));
+
+        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, error.Kind);
+    }
+
+    [Fact]
+    public void RefusesAWriteProtectedFileBeforeAnythingIsBooked()
+    {
+        var path = CreateAndClose(_ => { });
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        try
+        {
+            Assert.SkipWhen(CanWrite(path), "This user can write to write-protected files, as root can on Linux, so the case cannot be made here.");
+
+            var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path));
+
+            Assert.Equal(BookkeepingFileErrorKind.NoAccess, error.Kind);
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
     }
 
     [Fact]
@@ -343,6 +385,19 @@ public sealed class BookkeepingFileTests : IDisposable
         Assert.Equal(["Asset", "Liability", "Equity", "Revenue", "Expense"], Enum.GetNames<AccountType>());
         Assert.Equal(["None", "DomesticPurchase", "DomesticSale", "ForeignServicePurchase"], Enum.GetNames<VatCode>());
         Assert.Equal(["Base", "InputVat", "OutputVat"], Enum.GetNames<VatLineRole>());
+    }
+
+    private static bool CanWrite(string path)
+    {
+        try
+        {
+            File.Open(path, FileMode.Open, FileAccess.Write).Dispose();
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Creates a file, lets the test write to it, closes it and returns its path.</summary>

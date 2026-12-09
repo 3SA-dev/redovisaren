@@ -22,10 +22,13 @@ public sealed class BookkeepingFile : IDisposable
     /// <summary>The file name extension of bookkeeping files.</summary>
     public const string Extension = ".redovisaren";
 
+    // SQLite's result codes, from https://sqlite.org/rescode.html.
+    private const int SqlitePermission = 3;
     private const int SqliteBusy = 5;
     private const int SqliteLocked = 6;
-    private const int SqliteCorrupt = 11;
-    private const int SqliteNotADatabase = 26;
+    private const int SqliteReadOnly = 8;
+    private const int SqliteIoError = 10;
+    private const int SqliteCantOpen = 14;
 
     private readonly SqliteConnection _connection;
 
@@ -65,6 +68,7 @@ public sealed class BookkeepingFile : IDisposable
         try
         {
             file = new BookkeepingFile(path, Connect(path, create: true));
+            file.Lock();
             file.WriteNewBooks(settings, chart, firstYear);
             return file;
         }
@@ -77,8 +81,13 @@ public sealed class BookkeepingFile : IDisposable
         }
     }
 
-    /// <summary>Opens a bookkeeping file and checks every rule on the books in it.</summary>
-    /// <exception cref="BookkeepingFileException">The file is missing, in use, not a bookkeeping file, too new or breaks a rule.</exception>
+    /// <summary>
+    /// Opens a bookkeeping file, reads the settings and checks every rule on the books in it. Nothing
+    /// in a file that turns out not to be a bookkeeping file is changed.
+    /// </summary>
+    /// <exception cref="BookkeepingFileException">
+    /// The file is missing, in use, write-protected, not a bookkeeping file, damaged, too new or breaks a rule.
+    /// </exception>
     public static BookkeepingFile Open(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -92,6 +101,8 @@ public sealed class BookkeepingFile : IDisposable
         {
             file = new BookkeepingFile(path, Connect(path, create: false));
             file.CheckFormat();
+            file.Lock();
+            file.Settings();
 
             // Reading the books of a fiscal year checks every bookkeeping rule on them.
             foreach (var year in file.FiscalYears())
@@ -107,9 +118,14 @@ public sealed class BookkeepingFile : IDisposable
         {
             throw new BookkeepingFileException(BookkeepingFileErrorKind.InUse, $"{path} is open in another program.", e);
         }
-        catch (SqliteException e) when (e.SqliteErrorCode is SqliteNotADatabase or SqliteCorrupt)
+        catch (SqliteException e) when (e.SqliteErrorCode is SqlitePermission or SqliteReadOnly or SqliteIoError or SqliteCantOpen)
         {
-            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{path} is not a bookkeeping file.", e);
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NoAccess, $"{path} cannot be read and written.", e);
+        }
+        catch (Exception e) when (e is SqliteException or FormatException or InvalidCastException or OverflowException)
+        {
+            // Whatever else cannot be read: not a SQLite file, a damaged one, or values a bookkeeping file never has.
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{path} is not a bookkeeping file, or it is damaged.", e);
         }
         finally
         {
@@ -366,32 +382,11 @@ public sealed class BookkeepingFile : IDisposable
 
     public void Dispose() => _connection.Dispose();
 
-    /// <summary>
-    /// Opens the file and takes its lock, which the connection keeps until it is closed, so that no
-    /// other program can read or change the file in the meantime.
-    /// </summary>
     private static SqliteConnection Connect(string path, bool create)
     {
         var connection = new SqliteConnection(ConnectionString(path, create));
-        try
-        {
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = """
-                PRAGMA locking_mode = EXCLUSIVE;
-                PRAGMA journal_mode = DELETE;
-                PRAGMA synchronous = FULL;
-                BEGIN EXCLUSIVE;
-                COMMIT;
-                """;
-            command.ExecuteNonQuery();
-            return connection;
-        }
-        catch
-        {
-            connection.Dispose();
-            throw;
-        }
+        connection.Open();
+        return connection;
     }
 
     private static string ConnectionString(string path, bool create) => new SqliteConnectionStringBuilder
@@ -418,6 +413,7 @@ public sealed class BookkeepingFile : IDisposable
         return new VoucherLine(row.GetString(1), new Money(row.GetInt64(2)), vat);
     }
 
+    /// <summary>Checks that the file is a bookkeeping file that this version of the program can read. Only reads.</summary>
     private void CheckFormat()
     {
         if (Query("PRAGMA application_id", row => row.GetInt64(0)).Single() != Schema.ApplicationId)
@@ -432,6 +428,36 @@ public sealed class BookkeepingFile : IDisposable
                 BookkeepingFileErrorKind.NewerVersion,
                 $"{Path} was written by a newer version of the program (file version {version}).");
         }
+
+        if (version < Schema.Version)
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{Path} has an unknown file version {version}.");
+        }
+    }
+
+    /// <summary>
+    /// Takes the file's lock, which the connection keeps until it is closed, so that no other program
+    /// can read or change the file in the meantime.
+    /// </summary>
+    private void Lock()
+    {
+        // SQLite opens a write-protected file for reading only, and would say so only at the first change.
+        if (SQLitePCL.raw.sqlite3_db_readonly(_connection.Handle, "main") == 1)
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NoAccess, $"{Path} is write-protected.");
+        }
+
+        using var command = Command(
+            """
+            PRAGMA locking_mode = EXCLUSIVE;
+            PRAGMA journal_mode = DELETE;
+            PRAGMA synchronous = FULL;
+            BEGIN EXCLUSIVE;
+            COMMIT;
+            """,
+            transaction: null,
+            []);
+        command.ExecuteNonQuery();
     }
 
     private void WriteNewBooks(CompanySettings settings, ChartOfAccounts chart, FiscalYear firstYear) => Write(transaction =>
