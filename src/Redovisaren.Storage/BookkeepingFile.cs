@@ -59,19 +59,23 @@ public sealed class BookkeepingFile : IDisposable
             throw new ArgumentException($"The settings cannot be used: {errors[0].Kind}.", nameof(settings));
         }
 
-        WriteNewFile(path, () =>
+        ClaimNewFile(path);
+        try
         {
-            using var file = new BookkeepingFile(path, Connect(path));
-            file.Lock();
-            file.WriteNewBooks(settings, chart, firstYear);
-        });
-        return Open(path);
+            return OpenWith(path, file =>
+            {
+                file.Lock();
+                file.WriteNewBooks(settings, chart, firstYear);
+            });
+        }
+        catch
+        {
+            RemoveHalfMadeFile(path);
+            throw;
+        }
     }
 
-    /// <summary>
-    /// Opens a bookkeeping file, reads the settings and checks every rule on the books in it. Nothing
-    /// in a file that turns out not to be a bookkeeping file is changed.
-    /// </summary>
+    /// <summary>Opens a bookkeeping file, reads the settings and checks every rule on the books in it.</summary>
     /// <exception cref="BookkeepingFileException">
     /// The file is missing, in use, write-protected, not a bookkeeping file, damaged, too new or breaks a rule.
     /// </exception>
@@ -83,23 +87,21 @@ public sealed class BookkeepingFile : IDisposable
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NotFound, $"There is no file at {path}.");
         }
 
-        BookkeepingFile? file = null;
         try
         {
-            file = new BookkeepingFile(path, Connect(path));
-            file.CheckFormat();
-            file.Lock();
-            file.Settings();
-
-            // Reading the books of a fiscal year checks every bookkeeping rule on them.
-            foreach (var year in file.FiscalYears())
+            return OpenWith(path, file =>
             {
-                file.ReadBooks(year);
-            }
+                // Checked first and with reads only, so that a SQLite file from another program keeps its journal mode.
+                file.CheckFormat();
+                file.Lock();
+                file.Settings();
 
-            var opened = file;
-            file = null;
-            return opened;
+                // Reading the books of a fiscal year checks every bookkeeping rule on them.
+                foreach (var year in file.FiscalYears())
+                {
+                    file.ReadBooks(year);
+                }
+            });
         }
         catch (SqliteException e) when (e.SqliteErrorCode is SqliteBusy or SqliteLocked)
         {
@@ -109,15 +111,12 @@ public sealed class BookkeepingFile : IDisposable
         {
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NoAccess, $"{path} cannot be read and written.", e);
         }
-        catch (Exception e) when (e is SqliteException or FormatException or InvalidCastException or OverflowException)
+        catch (Exception e) when (e is SqliteException or FormatException or InvalidCastException or OverflowException
+            or ArgumentException or InvalidOperationException)
         {
-            // Whatever else cannot be read: not a SQLite file, a damaged one, or values a bookkeeping file never has.
+            // Whatever else cannot be read: not a SQLite file, a damaged one, or values a bookkeeping file
+            // never has, which the core library's types refuse.
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{path} is not a bookkeeping file, or it is damaged.", e);
-        }
-        finally
-        {
-            // Set only when opening failed; a file that opened belongs to the caller.
-            file?.Dispose();
         }
     }
 
@@ -326,17 +325,16 @@ public sealed class BookkeepingFile : IDisposable
     }
 
     /// <summary>Documents that do not belong to any voucher yet, oldest first.</summary>
-    public IReadOnlyList<AttachmentInfo> Inbox() =>
-        QueryAttachments("WHERE NOT EXISTS (SELECT 1 FROM voucher_attachment va WHERE va.attachment_id = a.id) ORDER BY a.id");
+    public IReadOnlyList<AttachmentInfo> Inbox() => QueryAttachments("va.attachment_id IS NULL");
 
     /// <summary>The documents of a booked voucher.</summary>
     public IReadOnlyList<AttachmentInfo> AttachmentsOf(FiscalYear year, int voucherNumber) =>
         QueryAttachments(
-            "WHERE a.id IN (SELECT attachment_id FROM voucher_attachment WHERE fiscal_year_id = $year AND voucher_number = $number) ORDER BY a.id",
+            "a.id IN (SELECT attachment_id FROM voucher_attachment WHERE fiscal_year_id = $year AND voucher_number = $number)",
             ("$year", StoredYear(year).Id),
             ("$number", voucherNumber));
 
-    public AttachmentInfo? FindAttachment(long id) => QueryAttachments("WHERE a.id = $id", ("$id", id)).SingleOrDefault();
+    public AttachmentInfo? FindAttachment(long id) => QueryAttachments("a.id = $id", ("$id", id)).SingleOrDefault();
 
     /// <summary>The content of a stored document.</summary>
     public byte[] ReadAttachment(long id) =>
@@ -363,21 +361,26 @@ public sealed class BookkeepingFile : IDisposable
     public void BackupTo(string destinationPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        WriteNewFile(destinationPath, () =>
+        ClaimNewFile(destinationPath);
+        try
         {
             using var destination = Connect(destinationPath);
             _connection.BackupDatabase(destination);
-        });
+        }
+        catch
+        {
+            RemoveHalfMadeFile(destinationPath);
+            throw;
+        }
     }
 
     public void Dispose() => _connection.Dispose();
 
     /// <summary>
-    /// Makes a new file where nothing is, and lets <paramref name="write"/> write it and close what it
-    /// opens. A file that is already there, or that appears meanwhile, is never overwritten or removed.
-    /// If writing fails, the half-made file is removed.
+    /// Makes an empty file where nothing is. A file that is already there, or that appears after the
+    /// path was chosen, is never overwritten, and only a file claimed here is removed if writing fails.
     /// </summary>
-    private static void WriteNewFile(string path, Action write)
+    private static void ClaimNewFile(string path)
     {
         try
         {
@@ -391,14 +394,34 @@ public sealed class BookkeepingFile : IDisposable
         {
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NoAccess, $"No file can be made at {path}.", e);
         }
+    }
 
+    /// <summary>Removes a file claimed with <see cref="ClaimNewFile"/> after writing it failed.</summary>
+    private static void RemoveHalfMadeFile(string path)
+    {
         try
         {
-            write();
+            File.Delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The half-made file stays, for example on a drive that was removed. The error that made
+            // writing fail is the one to report, so this one is left out.
+        }
+    }
+
+    /// <summary>Opens the file at a path and prepares it; if preparing fails, the file is closed again.</summary>
+    private static BookkeepingFile OpenWith(string path, Action<BookkeepingFile> prepare)
+    {
+        var file = new BookkeepingFile(path, Connect(path));
+        try
+        {
+            prepare(file);
+            return file;
         }
         catch
         {
-            File.Delete(path);
+            file.Dispose();
             throw;
         }
     }
@@ -461,19 +484,17 @@ public sealed class BookkeepingFile : IDisposable
     /// </summary>
     private void Lock()
     {
-        // SQLite opens a write-protected file for reading only, and would say so only at the first change.
-        if (SQLitePCL.raw.sqlite3_db_readonly(_connection.Handle, "main") == 1)
-        {
-            throw new BookkeepingFileException(BookkeepingFileErrorKind.NoAccess, $"{Path} is write-protected.");
-        }
-
+        // The change that is rolled back checks that the file can be written, and its folder too, where
+        // SQLite keeps the journal. Otherwise a write-protected file would open for reading only, and
+        // SQLite would say so only at the first booking.
         using var command = Command(
-            """
+            $"""
             PRAGMA locking_mode = EXCLUSIVE;
             PRAGMA journal_mode = DELETE;
             PRAGMA synchronous = FULL;
             BEGIN EXCLUSIVE;
-            COMMIT;
+            PRAGMA user_version = {Schema.Version};
+            ROLLBACK;
             """,
             transaction: null,
             []);
@@ -559,31 +580,36 @@ public sealed class BookkeepingFile : IDisposable
         .ToDictionary(b => b.Account, b => b.Amount);
 
     private AttachmentInfo? DocumentWithHash(string sha256) =>
-        QueryAttachments("WHERE a.sha256 = $sha", ("$sha", sha256)).SingleOrDefault();
+        QueryAttachments("a.sha256 = $sha", ("$sha", sha256)).SingleOrDefault();
 
-    private List<AttachmentInfo> QueryAttachments(string where, params (string Name, object? Value)[] parameters)
+    /// <summary>The documents that meet a condition, oldest first, each with the vouchers it belongs to.</summary>
+    private List<AttachmentInfo> QueryAttachments(string condition, params (string Name, object? Value)[] parameters)
     {
-        // All links are read, since a file has only a few per voucher and this is simpler than grouping them in SQL.
-        var links = Query(
-            """
-            SELECT va.attachment_id, fy.start_date, va.voucher_number
-            FROM voucher_attachment va JOIN fiscal_year fy ON fy.id = va.fiscal_year_id
-            ORDER BY fy.start_date, va.voucher_number
+        var rows = Query(
+            $"""
+            SELECT a.id, a.file_name, a.content_type, a.sha256, length(a.data), a.added_at, fy.start_date, va.voucher_number
+            FROM attachment a
+            LEFT JOIN voucher_attachment va ON va.attachment_id = a.id
+            LEFT JOIN fiscal_year fy ON fy.id = va.fiscal_year_id
+            WHERE {condition}
+            ORDER BY a.id, fy.start_date, va.voucher_number
             """,
-            row => (Id: row.GetInt64(0), Voucher: new VoucherReference(row.GetFieldValue<DateOnly>(1), row.GetInt32(2))))
-            .ToLookup(l => l.Id, l => l.Voucher);
-
-        return Query(
-            $"SELECT a.id, a.file_name, a.content_type, a.sha256, length(a.data), a.added_at FROM attachment a {where}",
-            row => new AttachmentInfo(
-                row.GetInt64(0),
-                row.GetString(1),
-                row.GetString(2),
-                row.GetString(3),
-                row.GetInt64(4),
-                row.GetDateTimeOffset(5),
-                [.. links[row.GetInt64(0)]]),
+            row => (
+                Document: new AttachmentInfo(
+                    row.GetInt64(0),
+                    row.GetString(1),
+                    row.GetString(2),
+                    row.GetString(3),
+                    row.GetInt64(4),
+                    row.GetDateTimeOffset(5),
+                    Vouchers: []),
+                Voucher: row.IsDBNull(6) ? null : new VoucherReference(row.GetFieldValue<DateOnly>(6), row.GetInt32(7))),
             parameters);
+
+        // A document comes once for each voucher it belongs to, and once with no voucher while it is in the inbox.
+        return [.. rows.GroupBy(
+            r => r.Document.Id,
+            (_, same) => same.First().Document with { Vouchers = [.. same.Select(r => r.Voucher).OfType<VoucherReference>()] })];
     }
 
     private AttachmentInfo RequireDocument(long id, string parameterName) =>

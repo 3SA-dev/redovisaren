@@ -118,12 +118,16 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void AFileCanOnlyBeOpenInOnePlaceAtATime()
     {
-        var path = CreateAndClose(_ => { });
+        string path;
+        using (var created = CreateFile(_folder))
+        {
+            path = created.Path;
+            Assert.Equal(BookkeepingFileErrorKind.InUse, Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path)).Kind);
+        }
+
         using var file = BookkeepingFile.Open(path);
 
-        var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path));
-
-        Assert.Equal(BookkeepingFileErrorKind.InUse, error.Kind);
+        Assert.Equal(BookkeepingFileErrorKind.InUse, Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path)).Kind);
     }
 
     [Fact]
@@ -162,6 +166,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Theory]
     [InlineData("DROP TABLE payment_method")]
     [InlineData("UPDATE fiscal_year SET start_date = '2026-02-30'")]
+    [InlineData("UPDATE account SET name = char(9) WHERE number = '7600'")]
     [InlineData("PRAGMA user_version = 0")]
     public void RefusesADamagedFile(string damage)
     {
