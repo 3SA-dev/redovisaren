@@ -1,0 +1,153 @@
+using Redovisaren.Core.Accounting;
+using static Redovisaren.Core.Tests.TestBooks;
+
+namespace Redovisaren.Core.Tests;
+
+public class LedgerTests
+{
+    private static Ledger NewLedger() => new(Year2026(), Chart());
+
+    private static Voucher BookOrFail(Ledger ledger, VoucherDraft draft)
+    {
+        var result = ledger.Book(draft);
+        Assert.True(result.Succeeded, $"Booking was refused: {string.Join(", ", result.Errors.Select(e => e.Kind))}.");
+        return result.Voucher!;
+    }
+
+    [Fact]
+    public void NumbersVouchersInBookingOrderWithoutGaps()
+    {
+        var ledger = NewLedger();
+        var numbers = Enumerable.Range(1, 3).Select(i => BookOrFail(ledger, Purchase(i)).Number).ToList();
+
+        Assert.Equal([1, 2, 3], numbers);
+    }
+
+    [Fact]
+    public void ARefusedVoucherDoesNotUseUpANumber()
+    {
+        var ledger = NewLedger();
+        BookOrFail(ledger, Purchase(1m));
+        Assert.False(ledger.Book(new VoucherDraft(new(2026, 3, 1), "Obalans", [Line(OfficeSupplies, 1m), Line(OwnerLoan, -2m)])).Succeeded);
+        var next = BookOrFail(ledger, Purchase(2m));
+
+        Assert.Equal(2, next.Number);
+        Assert.Equal(2, ledger.Vouchers.Count);
+    }
+
+    [Fact]
+    public void CorrectionReversesTheVoucherAndLeavesTheOriginalAsItWas()
+    {
+        var ledger = NewLedger();
+        var original = BookOrFail(ledger, Purchase(12.55m));
+
+        var result = ledger.BookCorrection(original.Number, new DateOnly(2026, 3, 20), "Rättelse av ver. 1");
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(original.Number, result.Voucher!.CorrectsNumber);
+        Assert.Same(original, ledger.Vouchers[0]);
+        Assert.All(ledger.Balances().Values, balance => Assert.True(balance.IsZero));
+    }
+
+    [Fact]
+    public void AVoucherCanOnlyBeCorrectedOnce()
+    {
+        var ledger = NewLedger();
+        var original = BookOrFail(ledger, Purchase(5m));
+        Assert.True(ledger.BookCorrection(original.Number, new(2026, 4, 1), "Rättelse").Succeeded);
+
+        var again = ledger.BookCorrection(original.Number, new(2026, 4, 2), "Rättelse igen");
+
+        Assert.Contains(again.Errors, e => e.Kind == VoucherErrorKind.VoucherAlreadyCorrected);
+        Assert.Equal(2, ledger.Vouchers.Count);
+    }
+
+    [Fact]
+    public void CannotCorrectAVoucherThatDoesNotExist()
+    {
+        var result = NewLedger().BookCorrection(7, new(2026, 4, 1), "Rättelse");
+        Assert.Contains(result.Errors, e => e.Kind == VoucherErrorKind.CorrectedVoucherNotFound);
+    }
+
+    [Fact]
+    public void ALockedYearAcceptsNoVouchersAndNoCorrections()
+    {
+        var ledger = NewLedger();
+        var booked = BookOrFail(ledger, Purchase(5m));
+        ledger.Lock();
+
+        Assert.Contains(ledger.Book(Purchase(1m)).Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
+        Assert.Contains(ledger.BookCorrection(booked.Number, new(2026, 5, 1), "Rättelse").Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
+        Assert.Single(ledger.Vouchers);
+    }
+
+    [Fact]
+    public void DebitsAndCreditsOfAllAccountsAlwaysAddUpToZero()
+    {
+        var ledger = NewLedger();
+        BookOrFail(ledger, Purchase(12.55m));
+        BookOrFail(ledger, new VoucherDraft(new(2026, 6, 1), "Försäljning", [Line(Bank, 125.50m), Line(Sales, -100m), Line(OutputVat, -25.50m)]));
+        BookOrFail(ledger, Purchase(3.20m));
+
+        Assert.True(Money.Sum(ledger.Balances().Values).IsZero);
+        Assert.Equal(Euros(-15.75m), ledger.Balance(OwnerLoan));
+    }
+
+    [Fact]
+    public void ContinuesNumberingAfterVouchersReadFromDisk()
+    {
+        var first = NewLedger();
+        BookOrFail(first, Purchase(1m));
+        BookOrFail(first, Purchase(2m));
+
+        var reopened = new Ledger(Year2026(), Chart(), first.Vouchers);
+        var next = BookOrFail(reopened, Purchase(3m));
+
+        Assert.Equal(3, next.Number);
+    }
+
+    [Fact]
+    public void RefusesBooksWithAGapInTheNumbers()
+    {
+        var gap = new[]
+        {
+            Voucher.Restore(1, new(2026, 1, 5), "Ett", Purchase(1m).Lines, null),
+            Voucher.Restore(3, new(2026, 1, 6), "Tre", Purchase(1m).Lines, null),
+        };
+
+        Assert.Throws<InvalidOperationException>(() => new Ledger(Year2026(), Chart(), gap));
+    }
+
+    [Fact]
+    public void RefusesBooksWithAnUnbalancedVoucher()
+    {
+        var unbalanced = new[] { Voucher.Restore(1, new(2026, 1, 5), "Obalans", [Line(OfficeSupplies, 1m), Line(OwnerLoan, -2m)], null) };
+
+        Assert.Throws<InvalidOperationException>(() => new Ledger(Year2026(), Chart(), unbalanced));
+    }
+
+    [Fact]
+    public void KeepsOldVouchersOnAnAccountThatHasSinceBeenMadeInactive()
+    {
+        var old = new[] { Voucher.Restore(1, new(2026, 1, 5), "Gammalt", [Line(RetiredAccount, 1m), Line(OwnerLoan, -1m)], null) };
+
+        var ledger = new Ledger(Year2026(), Chart(), old);
+
+        Assert.Equal(Euros(1m), ledger.Balance(RetiredAccount));
+        Assert.Contains(ledger.Book(new VoucherDraft(new(2026, 2, 1), "Nytt", [Line(RetiredAccount, 1m), Line(OwnerLoan, -1m)])).Errors,
+            e => e.Kind == VoucherErrorKind.InactiveAccount);
+    }
+
+    [Fact]
+    public void ReopensALockedYearWithItsVouchersButStaysLocked()
+    {
+        var first = NewLedger();
+        BookOrFail(first, Purchase(1m));
+
+        var reopened = new Ledger(Year2026(locked: true), Chart(), first.Vouchers);
+
+        Assert.Single(reopened.Vouchers);
+        Assert.True(reopened.FiscalYear.IsLocked);
+        Assert.False(reopened.Book(Purchase(2m)).Succeeded);
+    }
+}

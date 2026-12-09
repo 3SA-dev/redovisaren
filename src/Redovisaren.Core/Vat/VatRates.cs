@@ -1,0 +1,83 @@
+namespace Redovisaren.Core.Vat;
+
+/// <summary>The kinds of VAT rate in Finland. The percentage of each kind changes over time.</summary>
+public enum VatRateKind
+{
+    /// <summary>Allmän skattesats.</summary>
+    General,
+
+    /// <summary>Nedsatt skattesats, for example food and restaurant services.</summary>
+    Reduced,
+
+    /// <summary>Den lägsta skattesatsen, for example newspapers and magazines.</summary>
+    Lowest,
+}
+
+/// <summary>A VAT percentage of one kind, valid between two dates (both included).</summary>
+public sealed record VatRate(VatRateKind Kind, decimal Percent, DateOnly ValidFrom, DateOnly? ValidTo)
+{
+    public bool IsValidOn(DateOnly date) => date >= ValidFrom && (ValidTo is null || date <= ValidTo);
+}
+
+/// <summary>
+/// VAT percentages with the dates they apply, so that every entry is computed with the rate
+/// that applied on its date (CLAUDE.md rule 12).
+/// </summary>
+public sealed class VatRateTable
+{
+    private readonly VatRate[] _rates;
+
+    /// <exception cref="ArgumentException">A rate ends before it starts, or two rates of the same kind overlap in time.</exception>
+    public VatRateTable(IEnumerable<VatRate> rates)
+    {
+        ArgumentNullException.ThrowIfNull(rates);
+        _rates = [.. rates];
+        if (_rates.Any(r => r.ValidTo < r.ValidFrom))
+        {
+            throw new ArgumentException("A VAT rate cannot end before it starts.", nameof(rates));
+        }
+
+        foreach (var group in _rates.GroupBy(r => r.Kind))
+        {
+            var ordered = group.OrderBy(r => r.ValidFrom).ToArray();
+            for (var i = 1; i < ordered.Length; i++)
+            {
+                var previous = ordered[i - 1];
+                if (previous.ValidTo is null || previous.ValidTo >= ordered[i].ValidFrom)
+                {
+                    throw new ArgumentException($"Two {group.Key} VAT rates overlap.", nameof(rates));
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Finnish VAT rates from 1.1.2024. Earlier dates are not supported.
+    /// Source: vero.fi, "Arvonlisäveroprosentit" (page updated 1.1.2026), checked 9.12.2026.
+    /// See docs/regler.md.
+    /// </summary>
+    public static VatRateTable Finland { get; } = new(
+    [
+        new(VatRateKind.General, 24m, new(2024, 1, 1), new(2024, 8, 31)),
+        new(VatRateKind.General, 25.5m, new(2024, 9, 1), null),
+        new(VatRateKind.Reduced, 14m, new(2024, 1, 1), new(2025, 12, 31)),
+        new(VatRateKind.Reduced, 13.5m, new(2026, 1, 1), null),
+        new(VatRateKind.Lowest, 10m, new(2024, 1, 1), null),
+    ]);
+
+    /// <summary>Finds the percentage of a kind on a date. False when the table has no rate for that date.</summary>
+    public bool TryGetPercent(VatRateKind kind, DateOnly date, out decimal percent)
+    {
+        foreach (var rate in _rates)
+        {
+            if (rate.Kind == kind && rate.IsValidOn(date))
+            {
+                percent = rate.Percent;
+                return true;
+            }
+        }
+
+        percent = 0m;
+        return false;
+    }
+}
