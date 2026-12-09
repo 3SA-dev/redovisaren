@@ -270,7 +270,7 @@ public sealed class BookkeepingFileTests : IDisposable
             file.AddAccount(new Account("7700", "Programvara", AccountType.Expense));
             Assert.True(file.Book(Year2026(), draft).Succeeded);
 
-            file.UpdateAccount("7700", "Programvara (gammalt)", isActive: false);
+            Assert.Empty(file.UpdateAccount("7700", "Programvara (gammalt)", isActive: false));
 
             Assert.Contains(file.Book(Year2026(), draft).Errors, e => e.Kind == VoucherErrorKind.InactiveAccount);
         });
@@ -278,6 +278,25 @@ public sealed class BookkeepingFileTests : IDisposable
         using var reopened = BookkeepingFile.Open(path);
 
         Assert.Equal(Euros(5.00m), reopened.Ledger(Year2026()).Balance("7700"));
+    }
+
+    [Fact]
+    public void TheAccountsTheSettingsUseStayActive()
+    {
+        var path = CreateAndClose(file =>
+        {
+            Assert.Contains(
+                file.UpdateAccount(InputVat, "Ingående moms", isActive: false),
+                e => e is { Kind: SettingsErrorKind.InactiveAccount, AccountNumber: InputVat });
+            Assert.Contains(
+                file.UpdateSettings(Settings() with { PaymentMethods = [new PaymentMethod("Gammal kassa", RetiredAccount)] }),
+                e => e is { Kind: SettingsErrorKind.InactiveAccount, PaymentMethodIndex: 0 });
+        });
+
+        using var reopened = BookkeepingFile.Open(path);
+
+        Assert.True(reopened.Chart().TryGet(InputVat, out var inputVat) && inputVat.IsActive);
+        Assert.Equivalent(Settings(), reopened.Settings(), strict: true);
     }
 
     [Fact]

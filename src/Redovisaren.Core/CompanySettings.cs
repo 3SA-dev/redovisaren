@@ -30,6 +30,9 @@ public enum SettingsErrorKind
     /// <summary>A VAT account or a payment method points to an account that does not exist.</summary>
     UnknownAccount,
 
+    /// <summary>A VAT account or a payment method points to an inactive account, which new vouchers cannot use.</summary>
+    InactiveAccount,
+
     /// <summary>At least one payment method is needed to book anything.</summary>
     NoPaymentMethods,
 
@@ -57,9 +60,9 @@ public static class CompanySettingsValidator
 
         foreach (var account in new[] { settings.Vat.InputVatAccount, settings.Vat.OutputVatAccount })
         {
-            if (!chart.TryGet(account, out _))
+            if (AccountError(chart, account, paymentMethodIndex: null) is { } error)
             {
-                errors.Add(new SettingsError(SettingsErrorKind.UnknownAccount, AccountNumber: account));
+                errors.Add(error);
             }
         }
 
@@ -81,12 +84,23 @@ public static class CompanySettingsValidator
                 errors.Add(new SettingsError(SettingsErrorKind.DuplicatePaymentMethodName, PaymentMethodIndex: i));
             }
 
-            if (!chart.TryGet(method.AccountNumber, out _))
+            if (AccountError(chart, method.AccountNumber, paymentMethodIndex: i) is { } error)
             {
-                errors.Add(new SettingsError(SettingsErrorKind.UnknownAccount, AccountNumber: method.AccountNumber, PaymentMethodIndex: i));
+                errors.Add(error);
             }
         }
 
         return errors;
+    }
+
+    /// <summary>An account in the settings must exist and be active, since new vouchers are booked on it.</summary>
+    private static SettingsError? AccountError(Accounting.ChartOfAccounts chart, string number, int? paymentMethodIndex)
+    {
+        if (!chart.TryGet(number, out var account))
+        {
+            return new SettingsError(SettingsErrorKind.UnknownAccount, number, paymentMethodIndex);
+        }
+
+        return account.IsActive ? null : new SettingsError(SettingsErrorKind.InactiveAccount, number, paymentMethodIndex);
     }
 }

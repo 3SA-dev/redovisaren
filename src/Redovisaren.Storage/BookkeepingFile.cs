@@ -230,24 +230,32 @@ public sealed class BookkeepingFile : IDisposable
         Write(transaction => InsertAccount(transaction, account));
     }
 
-    /// <summary>Renames an account, or makes it inactive or active again.</summary>
+    /// <summary>Renames an account, or makes it inactive or active again. On errors nothing is written.</summary>
+    /// <returns>What the change would break in the company settings: an account they use stays active.</returns>
     /// <exception cref="ArgumentException">There is no such account, or the name is empty.</exception>
-    public void UpdateAccount(string number, string name, bool isActive)
+    public IReadOnlyList<SettingsError> UpdateAccount(string number, string name, bool isActive)
     {
         ArgumentNullException.ThrowIfNull(number);
-        if (!Chart().TryGet(number, out var existing))
+        var chart = Chart();
+        if (!chart.TryGet(number, out var existing))
         {
             throw new ArgumentException($"There is no account {number}.", nameof(number));
         }
 
         // Built by the core library, so that the same rules apply as to a new account.
         var updated = new Account(number, name, existing.Type, isActive);
-        Write(transaction => Execute(
-            transaction,
-            "UPDATE account SET name = $name, is_active = $active WHERE number = $number",
-            ("$name", updated.Name),
-            ("$active", updated.IsActive),
-            ("$number", number)));
+        var errors = CompanySettingsValidator.Validate(Settings(), new ChartOfAccounts(chart.Accounts.Select(a => a.Number == number ? updated : a)));
+        if (errors.Count == 0)
+        {
+            Write(transaction => Execute(
+                transaction,
+                "UPDATE account SET name = $name, is_active = $active WHERE number = $number",
+                ("$name", updated.Name),
+                ("$active", updated.IsActive),
+                ("$number", number)));
+        }
+
+        return errors;
     }
 
     /// <summary>Replaces the company settings. On errors nothing is written.</summary>
