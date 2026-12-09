@@ -46,10 +46,15 @@ internal static class TestFiles
         return connection;
     }
 
+    /// <summary>Runs every statement and reports the first error, also one after a statement that returns rows.</summary>
     public static void RawExecute(SqliteConnection connection, string sql)
     {
         using var command = connection.CreateCommand();
         command.CommandText = sql;
-        command.ExecuteNonQuery();
+        using var reader = command.ExecuteReader();
+        while (reader.NextResult())
+        {
+            // Each call runs the next statement.
+        }
     }
 }

@@ -127,6 +127,18 @@ public sealed class BookkeepingFileTests : IDisposable
     }
 
     [Fact]
+    public void AFileThatAnotherProgramIsReadingCannotBeOpened()
+    {
+        var path = CreateAndClose(_ => { });
+        using var otherProgram = RawConnection(path);
+        RawExecute(otherProgram, "BEGIN; SELECT count(*) FROM account;");
+
+        var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path));
+
+        Assert.Equal(BookkeepingFileErrorKind.InUse, error.Kind);
+    }
+
+    [Fact]
     public void RefusesAFileThatIsNotABookkeepingFileAndLeavesItAsItWas()
     {
         var text = _folder.File("anteckningar" + BookkeepingFile.Extension);

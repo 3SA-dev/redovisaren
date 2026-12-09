@@ -477,7 +477,7 @@ public sealed class BookkeepingFile : IDisposable
             """,
             transaction: null,
             []);
-        command.ExecuteNonQuery();
+        RunAll(command);
     }
 
     private void WriteNewBooks(CompanySettings settings, ChartOfAccounts chart, FiscalYear firstYear) => Write(transaction =>
@@ -688,7 +688,20 @@ public sealed class BookkeepingFile : IDisposable
     private void Execute(SqliteTransaction transaction, string sql, params (string Name, object? Value)[] parameters)
     {
         using var command = Command(sql, transaction, parameters);
-        command.ExecuteNonQuery();
+        RunAll(command);
+    }
+
+    /// <summary>
+    /// Runs every statement in a command and reports the first error. ExecuteNonQuery would not report
+    /// an error in a statement that comes after one that returns rows, such as PRAGMA locking_mode.
+    /// </summary>
+    private static void RunAll(SqliteCommand command)
+    {
+        using var reader = command.ExecuteReader();
+        while (reader.NextResult())
+        {
+            // Each call runs the next statement.
+        }
     }
 
     /// <summary>Runs a query and turns each row into a value.</summary>
