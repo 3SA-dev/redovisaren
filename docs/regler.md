@@ -1,0 +1,72 @@
+# Kontrollerade lag- och skatteregler
+
+Här samlas de regler som programmet bygger på, med källa och datum då de kontrollerades. Enligt CLAUDE.md får ingen regel kodas utan att stå här med källa. Status är antingen **kontrollerad** (läst i officiell källa) eller **att kontrollera** (känd men inte läst i aktuell källa än).
+
+Senast genomgången: 9.12.2026.
+
+## Mervärdesskatt (moms)
+
+### Skattesatser (lagras med giltighetsdatum i programmet)
+
+| Typ | Sats | Gäller | Status |
+|---|---|---|---|
+| Allmän | 24 % | till 31.8.2024 | kontrollerad |
+| Allmän | 25,5 % | från 1.9.2024 | kontrollerad |
+| Nedsatt (livsmedel, restaurang och catering, från 2025 även böcker, läkemedel, idrottstjänster, persontransport, inkvartering m.m.) | 14 % | till 31.12.2025 | kontrollerad |
+| Nedsatt, samma varor och tjänster | 13,5 % | från 1.1.2026 | kontrollerad |
+| Tidningar och tidskrifter | 10 % | gäller | kontrollerad |
+| Nollskattesats (t.ex. export utanför EU) | 0 % | gäller | kontrollerad |
+
+Inga ändringar för 2027 nämns på sidan. Källa: [vero.fi, Arvonlisäveroprosentit](https://vero.fi/yritykset-ja-yhteisot/verot-ja-maksut/arvonlisaverotus/arvonlisaveroprosentit/) (uppdaterad 1.1.2026).
+
+### Skatteperiod kalenderår
+
+- Deklaration och betalning senast sista dagen i februari året efter. Infaller dagen på en lördag, söndag eller helgdag flyttas den till nästa vardag. Förlängd tid beviljas inte. Momsen för 2026 ska alltså deklareras och betalas senast **1.3.2027**. **Kontrollerad.** Källa: [vero.fi, Deklarera och betala moms](https://vero.fi/sv/foretag-och-samfund/skatter-och-avgifter/momsbeskattning/deklarera-och-betala-moms/) (uppdaterad 1.1.2026).
+- Omsättningsgräns för kalenderår: högst 30 000 euro. **Att kontrollera** i aktuell källa (uppgiften kommer från en äldre deklarationsanvisning).
+
+### Lättnad vid nedre gränsen (alarajahuojennus)
+
+- Avskaffad från 1.1.2025. Gäller inte räkenskapsperioder som börjar 1.1.2025 eller senare. Programmet behöver alltså inte räkna ut den. **Kontrollerad.** Källa: [vero.fi, Alarajahuojennus](https://vero.fi/yritykset-ja-yhteisot/verot-ja-maksut/arvonlisaverotus/alarajahuojennus/) (uppdaterad 15.4.2026).
+
+### Åland: köp av tjänster från utlandet
+
+- Köper ett momsskyldigt åländskt företag en tjänst av en säljare som är etablerad utanför Finland, och tjänsten anses såld i Finland, betalar köparen momsen (omvänd skattskyldighet, MomsL 9 §). Det gäller inte om säljaren har ett fast driftställe i Finland som deltar i försäljningen eller är momsregistrerad i Finland. I praktiken: står det finsk moms på fakturan är det ett vanligt inhemskt köp. **Kontrollerad.**
+- Ett företag som bara är etablerat på Åland redovisar **inte** köp av tjänster från EU-länder i EU-fälten ("Inköp av tjänster från andra EU-länder"). Köpen redovisas på samma sätt som köp från länder utanför EU. Företaget får inte heller använda sitt FI-momsnummer mot säljare i andra EU-länder. **Kontrollerad.**
+- Köp från länder utanför EU (och alltså även EU-köp för ett åländskt företag): den omvända momsen redovisas i fältet **Skatt på inhemsk försäljning enligt skattesatserna** och, om köpet är avdragsgillt, samma belopp i **Moms som ska dras av för skatteperioden**. Nettoeffekten blir noll vid full avdragsrätt, men båda beloppen måste deklareras. **Kontrollerad.**
+
+Källor: [anvisning 48654, Den åländska skattegränsen i mervärdesbeskattningen](https://vero.fi/sv/Detaljerade_skatteanvisningar/anvisningar/48654/) (VH/1343/00.01.00/2023, gäller från 26.9.2024, avsnitt 4.2 och 4.4) och [anvisning 48679, Momsbeskattningen av tjänster vid utrikeshandel](https://vero.fi/sv/Detaljerade_skatteanvisningar/anvisningar/48679/) (VH/4150/00.01.00/2021, gäller från 15.11.2021).
+
+### Fälten i momsdeklarationen
+
+Skatt på inhemsk försäljning enligt skattesatserna; Moms på varuinköp från andra EU-länder; Moms på inköp av tjänster från andra EU-länder; Moms på import av varor från områden utanför EU; Moms på inköp av byggtjänster och metallskrot; Moms som ska dras av för skatteperioden; Moms att betala / Moms som berättigar till återbäring; Omsättning enligt 0-skattesats; Varuförsäljningar till andra EU-länder; Försäljningar av tjänster till andra EU-länder; Varuinköp från andra EU-länder; Inköp av tjänster från andra EU-länder; Import av varor från områden utanför EU; Försäljningar och inköp av byggtjänster och metallskrot.
+
+**Att kontrollera** mot den aktuella deklarationen i MinSkatt innan momsrapporten byggs (listan kommer från en äldre anvisning).
+
+## Inkomstskatt för aktiebolaget
+
+- Skattedeklarationen lämnas i MinSkatt ("Lämna en inkomstskattedeklaration för samfund") inom 4 månader från utgången av räkenskapsperiodens sista kalendermånad. Bokslutsuppgifterna bifogas. För kalenderåret 2026: senast **30.4.2027**. **Kontrollerad.** Källa: [vero.fi, Aktiebolag: skattedeklaration](https://vero.fi/sv/foretag-och-samfund/skatter-och-avgifter/aktiebolag-och-andelslag/skattedeklaration/) (uppdaterad 1.1.2026).
+- Samfundsskattesats och hur länge förluster kan dras av mot senare vinster: **att kontrollera.**
+
+## Bokslut och handelsregistret
+
+- Aktiebolaget ska registrera bokslutet hos handelsregistret (PRH) inom 8 månader från räkenskapsperiodens slut, efter att bolagsstämman fastställt det. Det kan göras på ytj.fi eller tillsammans med skattedeklarationen. Det gäller även om bolaget inte haft verksamhet. **Kontrollerad.** Källor: [PRH, Filing financial statements](https://prh.fi/en/financial_statements.html) och vero.fi (ovan).
+- Vilka uppgifter ett mikroföretags bokslut ska innehålla: förordning 1753/2015. **Att kontrollera** innan bokslutsrapporten byggs.
+
+## Bokföring
+
+- Företag ska normalt föra dubbel bokföring enligt prestationsprincipen. **Kontrollerad.**
+- Bokslut, verksamhetsberättelse, bokföringar, kontoplan och förteckning sparas minst 10 år efter räkenskapsperiodens utgång. Verifikationer, korrespondens och annat bokföringsmaterial sparas minst 6 år från utgången av det år då räkenskapsperioden upphörde. **Kontrollerad.** Källa: [vero.fi, Bokföring, räkenskapsperiod och skatteperiod](https://www.vero.fi/sv/foretag-och-samfund/foretagsverksamhet/etablering/bokforing-rakenskapsperiod-och-skatteperiod/) (uppdaterad 16.5.2025). Lagtexten i bokföringslagen 2 kap. 10 § ska läsas innan arkiveringen byggs.
+
+## Resekostnader (ägarens privata bil)
+
+- Ett aktiebolag får betala skattefria resekostnadsersättningar, till exempel kilometerersättning, till en delägare som arbetar i bolaget utan lön, för arbetsresor som delägaren gjort för bolaget. **Kontrollerad.** Källor: [anvisning 48013, Ersättningar för arbetsresekostnader i beskattningen](https://vero.fi/sv/Detaljerade_skatteanvisningar/anvisningar/48013/) (VH/630/00.01.00/2026, gäller från 5.3.2026) och inkomstregistrets sida nedan.
+- Resor mellan bostaden och den egentliga arbetsplatsen ger inte rätt till skattefria resekostnadsersättningar. **Kontrollerad.** Källa: anvisning 48013, avsnitt 3.8.1.
+- Kilometerersättningens belopp fastställs i Skatteförvaltningens årliga beslut. Beloppen för 2026 och 2027: **att kontrollera.**
+- Skattefria kilometerersättningar ska anmälas till inkomstregistret (inkomstslag 311, Kilometerersättning (skattefri)), senast den femte dagen i månaden efter betalningsmånaden. Det gäller även en delägare utan lön. **Kontrollerad.** Källa: [Inkomstregistret, Kostnadsersättningar](https://vero.fi/sv/inkomstregistret/f%C3%B6retag-och-organisationer/prestationsbetalare/l%C3%B6neuppgifter/kostnadsers%C3%A4ttningar/) (uppdaterad 18.5.2026).
+- Vilken dag som räknas som betalningsdag när ersättningen läggs till bolagets skuld till delägaren i stället för att betalas ut: **att kontrollera.**
+- Avdrag för delägarens resor mellan bostad och arbetsplats kräver enligt en äldre anvisning att delägaren fått lön ([anvisning 48858](https://www.vero.fi/sv/Detaljerade_skatteanvisningar/anvisningar/48858/avdrag_av_delagarforetagares_kostnader_/), från 2010).
+
+## Frågor för ägaren att reda ut (påverkar konton, inte programmets logik)
+
+- **Hyra av arbetsrum i egen bostad:** krav på marknadsmässig hyra och avtal, och hur hyran beskattas hos ägaren. Uthyrning av bostadsutrymme är normalt momsfri, så hyran har ingen avdragsgill moms. **Att kontrollera.**
+- **Fika och representation:** särskilda regler för avdrag i inkomstskatten och momsen. **Att kontrollera.**
