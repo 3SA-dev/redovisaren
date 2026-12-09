@@ -29,7 +29,7 @@ dotnet test --project tests/Redovisaren.Core.Tests                   # går äve
 dotnet run --project tools/Redovisaren.Screenshots -- screenshots    # bara på Windows
 ```
 
-CI (`.github/workflows/ci.yml`) kör kärnans tester på Linux, och bygger allt, kör testerna och tar skärmbilder på Windows. Skärmbilderna laddas upp som artefakten `screenshots`. På Linux går hela lösningen att bygga men inte att köra.
+CI (`.github/workflows/ci.yml`) kör kärnans tester på Linux, och bygger allt, kör testerna och tar skärmbilder på Windows. Skärmbilderna laddas upp som artefakten `screenshots` och skrivs dessutom som base64 i Windows-jobbets logg, mellan raderna `BEGIN-SCREENSHOT <fil>` och `END-SCREENSHOT <fil>`. På Linux går hela lösningen att bygga men inte att köra.
 
 Konventioner:
 
