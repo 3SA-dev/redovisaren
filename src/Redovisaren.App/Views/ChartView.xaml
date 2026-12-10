@@ -4,16 +4,24 @@
              xmlns:res="clr-namespace:Redovisaren.App.Resources"
              xmlns:vm="clr-namespace:Redovisaren.App.ViewModels">
     <UserControl.Resources>
-        <!-- The fields of one account, for a new account and for the chosen one. -->
+        <!--
+            The fields of one account, for a new account and for the chosen one. The number and the name
+            share a row, so that both forms fit next to the list without scrolling at the window's starting size.
+        -->
         <DataTemplate DataType="{x:Type vm:AccountForm}">
             <StackPanel>
-                <Label Content="{x:Static res:Strings.AccountNumberLabel}" Target="{Binding ElementName=Number}" />
-                <TextBox x:Name="Number" Width="120" HorizontalAlignment="Left"
-                         IsEnabled="{Binding CanChangeNumberAndType}"
-                         Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" />
+                <DockPanel>
+                    <StackPanel Width="90" Margin="0,0,10,0">
+                        <Label Content="{x:Static res:Strings.AccountNumberLabel}" Target="{Binding ElementName=Number}" />
+                        <TextBox x:Name="Number" IsEnabled="{Binding CanChangeNumberAndType}"
+                                 Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="{x:Static res:Strings.AccountNameLabel}" Target="{Binding ElementName=Name}" />
+                        <TextBox x:Name="Name" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </DockPanel>
                 <TextBlock Style="{StaticResource Error}" Text="{Binding NumberError}" />
-                <Label Margin="0,10,0,0" Content="{x:Static res:Strings.AccountNameLabel}" Target="{Binding ElementName=Name}" />
-                <TextBox x:Name="Name" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding NameError}" />
                 <Label Margin="0,10,0,0" Content="{x:Static res:Strings.AccountTypeLabel}" Target="{Binding ElementName=Type}" />
                 <ComboBox x:Name="Type" Width="200" HorizontalAlignment="Left"
@@ -73,7 +81,14 @@
                         <KeyBinding Key="Return" Command="{Binding SaveCommand}" />
                     </StackPanel.InputBindings>
                     <ContentControl Content="{Binding Edit}" Focusable="False" />
-                    <CheckBox Margin="0,12,0,0" Content="{x:Static res:Strings.ActiveCheckBox}" IsChecked="{Binding Edit.IsActive}" />
+                    <!-- The text wraps in a narrow panel. The content stays a string, so that a screen reader gets its name. -->
+                    <CheckBox Margin="0,12,0,0" Content="{x:Static res:Strings.ActiveCheckBox}" IsChecked="{Binding Edit.IsActive}">
+                        <CheckBox.ContentTemplate>
+                            <DataTemplate>
+                                <AccessText TextWrapping="Wrap" Text="{Binding}" />
+                            </DataTemplate>
+                        </CheckBox.ContentTemplate>
+                    </CheckBox>
                     <TextBlock Style="{StaticResource Error}" Text="{Binding EditProblem}" />
                     <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
                         <Button Content="{x:Static res:Strings.SaveAccountButton}" Command="{Binding SaveCommand}" />

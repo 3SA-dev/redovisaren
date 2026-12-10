@@ -273,7 +273,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inget är bokfört på kontot än, så du kan ändra allt och ta bort kontot.</value>
   </data>
   <data name="UsedAccountHint" xml:space="preserve">
-    <value>Det finns bokföringar på kontot, så numret och typen ligger fast. Du kan byta namn och göra kontot inaktivt, så att det inte används i nya verifikat.</value>
+    <value>Det finns bokföringar på kontot, så numret och typen ligger fast. Du kan byta namn på det eller göra det inaktivt.</value>
   </data>
   <data name="ActiveCheckBox" xml:space="preserve">
     <value>_Kontot är aktivt och kan användas i nya verifikat</value>
