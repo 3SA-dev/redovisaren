@@ -16,11 +16,22 @@ public static class CloudFolders
     public static bool Contain(string path)
     {
         var fullPath = Path.GetFullPath(path);
-        return OneDriveVariables
-            .Select(Environment.GetEnvironmentVariable)
-            .OfType<string>()
-            .Where(folder => folder.Length > 0)
-            .Select(folder => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar)
-            .Any(folder => fullPath.StartsWith(folder, StringComparison.OrdinalIgnoreCase));
+        foreach (var variable in OneDriveVariables)
+        {
+            var folder = Environment.GetEnvironmentVariable(variable);
+            if (string.IsNullOrEmpty(folder))
+            {
+                continue;
+            }
+
+            // The separator at the end keeps C:\OneDrive2 from counting as inside C:\OneDrive.
+            var inside = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
+            if (fullPath.StartsWith(inside, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -1,14 +1,19 @@
 <UserControl x:Class="Redovisaren.App.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:res="clr-namespace:Redovisaren.App.Resources">
+             xmlns:res="clr-namespace:Redovisaren.App.Resources"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <UserControl.Resources>
+        <!-- The width of a payment method's name, shared by the heading and the rows. -->
+        <sys:Double x:Key="PaymentMethodNameWidth">220</sys:Double>
+    </UserControl.Resources>
     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
         <!-- Enter in any of the fields saves the settings. -->
         <StackPanel Margin="24,20" MaxWidth="760" HorizontalAlignment="Left">
             <StackPanel.InputBindings>
                 <KeyBinding Key="Return" Command="{Binding SaveCommand}" />
             </StackPanel.InputBindings>
-            <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.SettingsHeading}" />
+            <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.Settings}" />
 
             <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{x:Static res:Strings.CompanySection}" />
             <ContentControl Content="{Binding Company}" Focusable="False" />
@@ -32,15 +37,15 @@
             <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.PaymentMethodsSection}" />
             <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.PaymentMethodsHint}" />
             <StackPanel Orientation="Horizontal">
-                <TextBlock Width="230" FontWeight="SemiBold" Text="{x:Static res:Strings.NameColumn}" />
-                <TextBlock FontWeight="SemiBold" Text="{x:Static res:Strings.AccountColumn}" />
+                <TextBlock Width="{StaticResource PaymentMethodNameWidth}" FontWeight="SemiBold" Text="{x:Static res:Strings.NameColumn}" />
+                <TextBlock Margin="10,0,0,0" FontWeight="SemiBold" Text="{x:Static res:Strings.AccountColumn}" />
             </StackPanel>
             <ItemsControl Focusable="False" ItemsSource="{Binding PaymentMethods}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Margin="0,6,0,0">
                             <StackPanel Orientation="Horizontal">
-                                <TextBox Width="220" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                <TextBox Width="{StaticResource PaymentMethodNameWidth}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="{x:Static res:Strings.PaymentMethodNameField}" />
                                 <ComboBox Width="320" Margin="10,0,0,0"
                                           ItemsSource="{Binding Accounts}" DisplayMemberPath="Text"

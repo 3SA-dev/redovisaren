@@ -5,13 +5,9 @@ using Redovisaren.Storage;
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>A part of the books that the user chooses on the left, such as the chart of accounts.</summary>
-/// <param name="open">Makes the part's page, read from the file as it is now.</param>
-public sealed class BooksSection(string name, Func<ObservableObject> open) : ObservableObject
-{
-    public string Name { get; } = name;
-
-    public ObservableObject Open() => open();
-}
+/// <param name="Name">The part's name in the list.</param>
+/// <param name="Open">Makes the part's page, read from the file as it is now.</param>
+public sealed record BooksSection(string Name, Func<ObservableObject> Open);
 
 /// <summary>The books in the open file: the parts to choose from on the left, and the chosen part.</summary>
 public sealed class BooksViewModel : ObservableObject
@@ -25,8 +21,8 @@ public sealed class BooksViewModel : ObservableObject
         _file = file;
         Sections =
         [
-            new BooksSection(Strings.ChartSection, () => new ChartViewModel(file)),
-            new BooksSection(Strings.SettingsSection, () => new SettingsViewModel(file, saved: () => OnPropertyChanged(nameof(CompanyName)))),
+            new BooksSection(Strings.ChartOfAccounts, () => new ChartViewModel(file)),
+            new BooksSection(Strings.Settings, () => new SettingsViewModel(file, saved: () => OnPropertyChanged(nameof(CompanyName)))),
         ];
         _selectedSection = Sections[0];
         _section = _selectedSection.Open();

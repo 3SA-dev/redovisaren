@@ -12,7 +12,7 @@ namespace Redovisaren.App.ViewModels;
 /// <param name="hint">A short explanation under the label.</param>
 /// <param name="type">The type, which is given: the bank account is always an asset, and so on.</param>
 /// <param name="name">The name the account gets unless the user writes another.</param>
-public sealed class StartingAccount(string label, string hint, AccountType type, string name) : ObservableObject
+public sealed class StartingAccount(string label, string hint, AccountType type, string name)
 {
     public string Label { get; } = label;
 
@@ -81,6 +81,10 @@ public sealed class NewFileViewModel : ObservableObject
 
     /// <summary>The four accounts, in the order the form shows them.</summary>
     public IReadOnlyList<StartingAccount> StartingAccounts { get; }
+
+    /// <summary>Which payment methods the new file gets.</summary>
+    public string PaymentMethodsHint { get; } =
+        Texts.Format(Strings.StartingPaymentMethodsHint, Strings.BankPaymentMethodName, Strings.PrivatePaymentMethodName);
 
     /// <summary>What stops the file from being made, when it is not about one field.</summary>
     public string? Problem
@@ -159,14 +163,14 @@ public sealed class NewFileViewModel : ObservableObject
                 new PaymentMethod(Strings.PrivatePaymentMethodName, OwnerLoan.Form.TrimmedNumber),
             ]);
         var errors = CompanySettingsValidator.Validate(settings, new ChartOfAccounts(accounts ?? []));
-        Company.ShowErrors(errors);
+        var otherErrors = Company.ShowErrors(errors);
         if (accounts is null)
         {
             // While an account is wrong the settings cannot find it either, which is shown next to the account already.
             return null;
         }
 
-        Problem = errors.Where(e => e.Kind != SettingsErrorKind.MissingCompanyName).Select(Texts.SettingsError).FirstOrDefault();
+        Problem = otherErrors.Select(Texts.SettingsError).FirstOrDefault();
         return errors.Count == 0 ? settings : null;
     }
 }

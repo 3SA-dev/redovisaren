@@ -29,12 +29,11 @@
   </ItemGroup>
 
   <!--
-    Before the real build, WPF compiles a temporary copy of this project so that the windows can use the
-    program's own types. The copy is marked with _TargetAssemblyProjectName and skips resource generation,
-    so it would miss the Strings class. Generate the class in the copy too.
+    Before the real build, WPF compiles a temporary copy of this project (*_wpftmp) so that the windows
+    can use the program's own types. The copy skips resource generation and would miss the Strings
+    class, so the resources are generated before every compile. The real build has done it by then.
   -->
-  <Target Name="GenerateStringsInWpfTemporaryProject"
-          Condition="'$(_TargetAssemblyProjectName)' != ''"
+  <Target Name="GenerateResourcesBeforeCompile"
           BeforeTargets="CoreCompile"
           DependsOnTargets="PrepareResourceNames;CoreResGen" />
 

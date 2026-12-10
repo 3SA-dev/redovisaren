@@ -29,6 +29,12 @@ public sealed class CompanyForm : ObservableObject
         new(Name.Trim(), string.IsNullOrWhiteSpace(BusinessId) ? null : BusinessId.Trim(), vat, paymentMethods);
 
     /// <summary>Shows next to the fields the errors that are about them.</summary>
-    public void ShowErrors(IEnumerable<SettingsError> errors) =>
-        NameError = errors.Where(e => e.Kind == SettingsErrorKind.MissingCompanyName).Select(Texts.SettingsError).FirstOrDefault();
+    /// <returns>The other errors, which the page shows elsewhere.</returns>
+    public IReadOnlyList<SettingsError> ShowErrors(IReadOnlyList<SettingsError> errors)
+    {
+        NameError = errors.Where(IsAboutTheFields).Select(Texts.SettingsError).FirstOrDefault();
+        return [.. errors.Where(e => !IsAboutTheFields(e))];
+    }
+
+    private static bool IsAboutTheFields(SettingsError error) => error.Kind == SettingsErrorKind.MissingCompanyName;
 }

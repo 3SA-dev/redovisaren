@@ -37,14 +37,14 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.ColumnSpan="3" Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.ChartHeading}" />
+        <TextBlock Grid.ColumnSpan="3" Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.ChartOfAccounts}" />
         <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
 
         <DataGrid Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource DividerBrush}"
                   CanUserResizeRows="False" RowHeight="28" KeyboardNavigation.TabNavigation="Once"
                   ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}"
-                  AutomationProperties.Name="{x:Static res:Strings.ChartHeading}">
+                  AutomationProperties.Name="{x:Static res:Strings.ChartOfAccounts}">
             <DataGrid.Columns>
                 <DataGridTextColumn Width="90" Header="{x:Static res:Strings.NumberColumn}" Binding="{Binding Number}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.NameColumn}" Binding="{Binding Name}" />

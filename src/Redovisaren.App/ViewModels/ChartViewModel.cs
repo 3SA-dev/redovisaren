@@ -1,12 +1,13 @@
 using System.Windows.Input;
 using Redovisaren.App.Resources;
+using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>One account in the list, with its type and state in Swedish.</summary>
-public sealed class AccountRow(Account account) : ObservableObject
+public sealed class AccountRow(Account account)
 {
     public Account Account { get; } = account;
 
@@ -127,9 +128,8 @@ public sealed class ChartViewModel : ObservableObject
             return;
         }
 
-        if (_file.UpdateAccount(number, account).Count > 0)
+        if (RefusedBySettings(_file.UpdateAccount(number, account), number))
         {
-            EditProblem = Texts.Format(Strings.AccountNeededBySettings, number);
             return;
         }
 
@@ -140,14 +140,27 @@ public sealed class ChartViewModel : ObservableObject
     private void Remove()
     {
         var account = Selected!.Account;
-        if (_file.RemoveAccount(account.Number).Count > 0)
+        if (RefusedBySettings(_file.RemoveAccount(account.Number), account.Number))
         {
-            EditProblem = Texts.Format(Strings.AccountNeededBySettings, account.Number);
             return;
         }
 
         Reload(selectedNumber: null);
         Status = Texts.Format(Strings.AccountRemoved, account.Number, account.Name);
+    }
+
+    /// <summary>Shows why the settings refused a change to an account, if they did.</summary>
+    /// <param name="errors">What the change would break in the settings.</param>
+    /// <param name="number">The account's number before the change.</param>
+    /// <returns>Whether the settings refused the change.</returns>
+    private bool RefusedBySettings(IReadOnlyList<SettingsError> errors, string number)
+    {
+        if (errors.Count > 0)
+        {
+            EditProblem = Texts.Format(Strings.AccountNeededBySettings, number);
+        }
+
+        return errors.Count > 0;
     }
 
     /// <summary>Reads the accounts from the file again, and chooses the one with a number, if any.</summary>

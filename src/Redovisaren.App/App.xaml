@@ -30,15 +30,15 @@
         <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Paragraph}">
             <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
         </Style>
-        <!-- An error is always a sentence, never only a colour, and it takes no room when there is none. -->
+        <!--
+            An error is always a sentence, never only a colour, and it takes no room when there is none.
+            A TextBlock turns a missing text (null) into "", so one trigger covers both.
+        -->
         <Style x:Key="Error" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,4,0,0" />
             <Style.Triggers>
-                <Trigger Property="Text" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
                 <Trigger Property="Text" Value="">
                     <Setter Property="Visibility" Value="Collapsed" />
                 </Trigger>

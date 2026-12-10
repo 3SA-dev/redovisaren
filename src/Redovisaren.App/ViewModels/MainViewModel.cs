@@ -53,7 +53,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Opens a file, or shows on the start page why it cannot be opened.</summary>
-    public void Open(string path)
+    private void Open(string path)
     {
         try
         {

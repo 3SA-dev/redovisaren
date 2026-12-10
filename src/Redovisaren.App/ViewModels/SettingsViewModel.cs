@@ -147,15 +147,15 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Shows each error next to what it is about.</summary>
     private void ShowErrors(IReadOnlyList<SettingsError> errors)
     {
-        Company.ShowErrors(errors);
-        VatError = errors
+        var otherErrors = Company.ShowErrors(errors);
+        VatError = otherErrors
             .Where(e => e.PaymentMethodIndex is null && e.Kind is SettingsErrorKind.UnknownAccount or SettingsErrorKind.InactiveAccount)
             .Select(Texts.SettingsError)
             .FirstOrDefault();
-        PaymentMethodsError = errors.Where(e => e.Kind == SettingsErrorKind.NoPaymentMethods).Select(Texts.SettingsError).FirstOrDefault();
+        PaymentMethodsError = otherErrors.Where(e => e.Kind == SettingsErrorKind.NoPaymentMethods).Select(Texts.SettingsError).FirstOrDefault();
         for (var i = 0; i < PaymentMethods.Count; i++)
         {
-            PaymentMethods[i].Error = errors.Where(e => e.PaymentMethodIndex == i).Select(Texts.SettingsError).FirstOrDefault();
+            PaymentMethods[i].Error = otherErrors.Where(e => e.PaymentMethodIndex == i).Select(Texts.SettingsError).FirstOrDefault();
         }
     }
 }

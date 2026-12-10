@@ -10,10 +10,11 @@ namespace Redovisaren.App;
 public sealed class RecentFile(string storePath)
 {
     /// <summary>The store of the Windows user who runs the program.</summary>
-    public static RecentFile ForCurrentUser() => new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Redovisaren",
-        "senaste-fil.txt"));
+    public static RecentFile ForCurrentUser() =>
+        In(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Redovisaren"));
+
+    /// <summary>The store in a folder of the program's own.</summary>
+    public static RecentFile In(string folder) => new(Path.Combine(folder, "senaste-fil.txt"));
 
     /// <summary>The path of the file that was open last, or null if there is none.</summary>
     public string? Load()

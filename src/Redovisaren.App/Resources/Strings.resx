@@ -23,8 +23,8 @@ Felet: {0}</value>
   <data name="StartIntro" xml:space="preserve">
     <value>Redovisaren sparar bolagets bokföring i en enda bokföringsfil. Skapa en ny fil för bolaget, eller öppna en fil som du redan har.</value>
   </data>
-  <data name="StartNotYet" xml:space="preserve">
-    <value>I den här versionen kan du skapa filen och lägga in bolagets uppgifter, kontoplan, momskonton och betalsätt. Ingående balanser och verifikat kommer i de närmaste versionerna.</value>
+  <data name="ThisVersionCan" xml:space="preserve">
+    <value>I den här versionen kan du skapa filen och lägga in bolagets uppgifter, kontoplan, momskonton och betalsätt.</value>
   </data>
   <data name="NewFileButton" xml:space="preserve">
     <value>_Ny bokföringsfil…</value>
@@ -165,7 +165,7 @@ Felet: {0}</value>
     <value>{0}, namn</value>
   </data>
   <data name="StartingPaymentMethodsHint" xml:space="preserve">
-    <value>Filen får också två betalsätt: Bolagets bankkonto, när bolaget betalar från banken, och Betalt privat, när du betalar och bolagets skuld till dig växer. Under Inställningar kan du ändra dem och lägga till fler.</value>
+    <value>Filen får också två betalsätt: {0}, när bolaget betalar från banken, och {1}, när du betalar och bolagets skuld till dig växer. Under Inställningar kan du ändra dem och lägga till fler.</value>
   </data>
   <data name="BankPaymentMethodName" xml:space="preserve">
     <value>Bolagets bankkonto</value>
@@ -239,17 +239,14 @@ Felet: {0}</value>
   <data name="SectionsName" xml:space="preserve">
     <value>Delar av bokföringen</value>
   </data>
-  <data name="ChartSection" xml:space="preserve">
+  <data name="ChartOfAccounts" xml:space="preserve">
     <value>Kontoplan</value>
   </data>
-  <data name="SettingsSection" xml:space="preserve">
+  <data name="Settings" xml:space="preserve">
     <value>Inställningar</value>
   </data>
   <data name="ComingLater" xml:space="preserve">
     <value>Ingående balanser och verifikat kommer i de närmaste versionerna.</value>
-  </data>
-  <data name="ChartHeading" xml:space="preserve">
-    <value>Kontoplan</value>
   </data>
   <data name="NewAccountHeading" xml:space="preserve">
     <value>Nytt konto</value>
@@ -298,9 +295,6 @@ Felet: {0}</value>
   </data>
   <data name="AccountNeededBySettings" xml:space="preserve">
     <value>Inställningarna använder konto {0} som momskonto eller betalsätt, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först.</value>
-  </data>
-  <data name="SettingsHeading" xml:space="preserve">
-    <value>Inställningar</value>
   </data>
   <data name="NextFiscalYearHint" xml:space="preserve">
     <value>Nästa räkenskapsperiod kan läggas till i en senare version av programmet.</value>
