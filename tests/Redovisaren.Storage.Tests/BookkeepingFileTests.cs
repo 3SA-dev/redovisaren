@@ -218,7 +218,7 @@ public sealed class BookkeepingFileTests : IDisposable
         var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path));
 
         Assert.Equal(BookkeepingFileErrorKind.InvalidBooks, error.Kind);
-        Assert.Equal(2, Assert.IsType<InvalidBooksException>(error.InnerException).VoucherNumber);
+        Assert.Equal(2, error.BrokenRule?.VoucherNumber);
     }
 
     [Fact]

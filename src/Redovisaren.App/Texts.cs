@@ -69,7 +69,7 @@ public static class Texts
         BookkeepingFileErrorKind.NewerVersion => Strings.FileNewerVersion,
         BookkeepingFileErrorKind.InUse => Strings.FileInUse,
         BookkeepingFileErrorKind.NoAccess => Strings.FileNoAccess,
-        BookkeepingFileErrorKind.InvalidBooks => error.InnerException is InvalidBooksException { VoucherNumber: { } number }
+        BookkeepingFileErrorKind.InvalidBooks => error.BrokenRule?.VoucherNumber is { } number
             ? Format(Strings.FileInvalidVoucher, number)
             : Strings.FileInvalidOpeningBalances,
         _ => throw new ArgumentOutOfRangeException(nameof(error)),

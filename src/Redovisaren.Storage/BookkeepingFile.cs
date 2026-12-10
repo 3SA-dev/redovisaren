@@ -594,7 +594,6 @@ public sealed class BookkeepingFile : IDisposable
         catch (InvalidBooksException e)
         {
             throw new BookkeepingFileException(
-                BookkeepingFileErrorKind.InvalidBooks,
                 $"The books for the fiscal year starting {stored.Start:yyyy-MM-dd} break a bookkeeping rule.",
                 e);
         }

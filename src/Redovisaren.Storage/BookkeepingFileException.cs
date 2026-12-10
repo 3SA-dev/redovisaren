@@ -1,3 +1,5 @@
+using Redovisaren.Core.Accounting;
+
 namespace Redovisaren.Storage;
 
 /// <summary>Why a bookkeeping file cannot be created or opened. The user interface shows Swedish text.</summary>
@@ -26,8 +28,8 @@ public enum BookkeepingFileErrorKind
 
     /// <summary>
     /// The books in the file break a bookkeeping rule, for example a voucher that does not balance.
-    /// The inner exception is an <see cref="Core.Accounting.InvalidBooksException"/> that says which
-    /// voucher, or the opening balances, and which rule.
+    /// <see cref="BookkeepingFileException.BrokenRule"/> says which voucher, or the opening balances,
+    /// and which rule.
     /// </summary>
     InvalidBooks,
 }
@@ -40,5 +42,15 @@ public sealed class BookkeepingFileException : Exception
         Kind = kind;
     }
 
+    /// <summary>The books in the file break a bookkeeping rule (<see cref="BookkeepingFileErrorKind.InvalidBooks"/>).</summary>
+    public BookkeepingFileException(string message, InvalidBooksException brokenRule)
+        : this(BookkeepingFileErrorKind.InvalidBooks, message, brokenRule)
+    {
+        BrokenRule = brokenRule;
+    }
+
     public BookkeepingFileErrorKind Kind { get; }
+
+    /// <summary>For <see cref="BookkeepingFileErrorKind.InvalidBooks"/>: which voucher, or the opening balances, break which rule.</summary>
+    public InvalidBooksException? BrokenRule { get; }
 }
