@@ -42,10 +42,13 @@ internal static class TestFiles
     public static VoucherDraft PurchaseWithVat() =>
         SimpleEntryBuilder.Build(PurchaseEntry(12.55m), VatBooking, VatRateTable.Finland).Draft!;
 
-    /// <summary>Opens the file directly with SQLite, past all the program's checks.</summary>
+    /// <summary>
+    /// Opens the file directly with SQLite, past all the program's checks. Like most SQLite tools it
+    /// does not check foreign keys, so only the file's own triggers stand in the way.
+    /// </summary>
     public static SqliteConnection RawConnection(string path)
     {
-        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false, ForeignKeys = false }.ToString());
         connection.Open();
         return connection;
     }

@@ -108,13 +108,24 @@ internal static class Schema
         -- The key finds the documents of a voucher, and this index the vouchers of a document.
         CREATE INDEX voucher_attachment_by_attachment ON voucher_attachment (attachment_id);
 
-        -- Account numbers never change; to renumber, add a new account and make the old one inactive.
+        -- The accounts that something is booked on: a voucher line or an opening balance. What is booked
+        -- keeps its meaning only if such an account keeps its number and type and stays in the chart.
+        CREATE VIEW used_account AS
+            SELECT account_number FROM voucher_line
+            UNION SELECT account_number FROM opening_balance;
+
+        -- An account number never changes in place. An unused account can be replaced by one with
+        -- another number, which the program does by adding the new account and removing the old one.
         CREATE TRIGGER account_number_is_fixed BEFORE UPDATE OF number ON account
         BEGIN SELECT RAISE(ABORT, 'An account number cannot change.'); END;
 
         CREATE TRIGGER account_type_is_fixed_once_used BEFORE UPDATE OF type ON account
-        WHEN OLD.type <> NEW.type AND EXISTS (SELECT 1 FROM voucher_line WHERE account_number = OLD.number)
+        WHEN OLD.type <> NEW.type AND OLD.number IN (SELECT account_number FROM used_account)
         BEGIN SELECT RAISE(ABORT, 'The type of a used account cannot change.'); END;
+
+        CREATE TRIGGER account_kept_once_used BEFORE DELETE ON account
+        WHEN OLD.number IN (SELECT account_number FROM used_account)
+        BEGIN SELECT RAISE(ABORT, 'A used account cannot be removed.'); END;
 
         -- A locked fiscal year stays locked, and its dates cannot move once it has vouchers.
         CREATE TRIGGER fiscal_year_stays_locked BEFORE UPDATE OF is_locked ON fiscal_year

@@ -20,7 +20,19 @@ public sealed record CompanySettings(
     string CompanyName,
     string? BusinessId,
     VatAccounts Vat,
-    IReadOnlyList<PaymentMethod> PaymentMethods);
+    IReadOnlyList<PaymentMethod> PaymentMethods)
+{
+    /// <summary>The same settings, with account <paramref name="from"/> replaced by <paramref name="to"/> wherever they use it.</summary>
+    public CompanySettings WithAccountRenumbered(string from, string to)
+    {
+        string Renumbered(string number) => number == from ? to : number;
+        return this with
+        {
+            Vat = new VatAccounts(Renumbered(Vat.InputVatAccount), Renumbered(Vat.OutputVatAccount)),
+            PaymentMethods = [.. PaymentMethods.Select(m => m with { AccountNumber = Renumbered(m.AccountNumber) })],
+        };
+    }
+}
 
 /// <summary>Why company settings cannot be used. The user interface turns these into Swedish text.</summary>
 public enum SettingsErrorKind

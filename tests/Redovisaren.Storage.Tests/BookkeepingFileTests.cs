@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
 using Redovisaren.Core.Vat;
 using static Redovisaren.Storage.Tests.TestFiles;
 using static Redovisaren.Tests.TestBooks;
@@ -68,10 +69,16 @@ public sealed class BookkeepingFileTests : IDisposable
     [InlineData("DELETE FROM voucher_attachment")]
     [InlineData("DELETE FROM attachment")]
     [InlineData("UPDATE attachment SET data = x'00'")]
+    [InlineData("UPDATE account SET number = '7601' WHERE number = '7600'")]
+    [InlineData("UPDATE account SET type = 'Revenue' WHERE number = '7600'")]
+    [InlineData("UPDATE account SET type = 'Expense' WHERE number = '1910'")]
+    [InlineData("DELETE FROM account WHERE number = '7600'")]
+    [InlineData("DELETE FROM account WHERE number = '1910'")]
     public void TheFileItselfRefusesChangesThatBreakTheBookkeepingRules(string sql)
     {
         var path = CreateAndClose(file =>
         {
+            Assert.Empty(file.SetOpeningBalances(Year2026(), new Dictionary<string, Money> { [Bank] = new(10_000), [OwnerLoan] = new(-10_000) }));
             var receipt = file.AddAttachment("kvitto.jpg", "image/jpeg", [1, 2, 3]);
             Assert.True(file.Book(Year2026(), PurchaseWithVat(), [receipt.Attachment.Id]).Succeeded);
         });
@@ -366,7 +373,7 @@ public sealed class BookkeepingFileTests : IDisposable
             file.AddAccount(new Account("7700", "Programvara", AccountType.Expense));
             Assert.True(file.Book(Year2026(), draft).Succeeded);
 
-            Assert.Empty(file.UpdateAccount("7700", "Programvara (gammalt)", isActive: false));
+            Assert.Empty(file.UpdateAccount("7700", new Account("7700", "Programvara (gammalt)", AccountType.Expense, isActive: false)));
 
             Assert.Contains(file.Book(Year2026(), draft).Errors, e => e.Kind == VoucherErrorKind.InactiveAccount);
         });
@@ -382,7 +389,7 @@ public sealed class BookkeepingFileTests : IDisposable
         var path = CreateAndClose(file =>
         {
             Assert.Contains(
-                file.UpdateAccount(InputVat, "Ingående moms", isActive: false),
+                file.UpdateAccount(InputVat, new Account(InputVat, "Ingående moms", AccountType.Asset, isActive: false)),
                 e => e is { Kind: SettingsErrorKind.InactiveAccount, AccountNumber: InputVat });
             Assert.Contains(
                 file.UpdateSettings(Settings() with { PaymentMethods = [new PaymentMethod("Gammal kassa", RetiredAccount)] }),
@@ -393,6 +400,76 @@ public sealed class BookkeepingFileTests : IDisposable
 
         Assert.True(reopened.Chart().TryGet(InputVat, out var inputVat) && inputVat.IsActive);
         Assert.Equivalent(Settings(), reopened.Settings(), strict: true);
+    }
+
+    [Fact]
+    public void AnUnusedAccountCanBeChangedCompletelyOrRemoved()
+    {
+        var path = CreateAndClose(file =>
+        {
+            file.AddAccount(new Account("7700", "Programvara", AccountType.Expense));
+            file.AddAccount(new Account("7710", "Felskrivet konto", AccountType.Expense));
+
+            Assert.Empty(file.UpdateAccount("7700", new Account("3100", "Provisioner", AccountType.Revenue)));
+            Assert.Empty(file.RemoveAccount("7710"));
+        });
+
+        using var reopened = BookkeepingFile.Open(path);
+        var chart = reopened.Chart();
+
+        Assert.True(chart.TryGet("3100", out var changed));
+        Assert.Equal(new Account("3100", "Provisioner", AccountType.Revenue), changed);
+        Assert.False(chart.TryGet("7700", out _));
+        Assert.False(chart.TryGet("7710", out _));
+    }
+
+    [Fact]
+    public void AUsedAccountKeepsItsNumberAndTypeAndStaysInTheChart()
+    {
+        var path = CreateAndClose(file =>
+        {
+            Assert.True(file.Book(Year2026(), Purchase(5.00m)).Succeeded);
+            Assert.Empty(file.SetOpeningBalances(Year2026(), new Dictionary<string, Money> { [Bank] = new(10_000), [OwnerLoan] = new(-10_000) }));
+
+            Assert.True(file.IsAccountUsed(OfficeSupplies));
+            Assert.True(file.IsAccountUsed(Bank));
+            Assert.False(file.IsAccountUsed(ItServices));
+
+            Assert.Throws<InvalidOperationException>(() => file.UpdateAccount(OfficeSupplies, new Account("7601", "Kontorsmaterial", AccountType.Expense)));
+            Assert.Throws<InvalidOperationException>(() => file.UpdateAccount(Bank, new Account(Bank, "Bankkonto", AccountType.Expense)));
+            Assert.Throws<InvalidOperationException>(() => file.RemoveAccount(OfficeSupplies));
+            Assert.Throws<InvalidOperationException>(() => file.RemoveAccount(Bank));
+
+            Assert.Empty(file.UpdateAccount(OfficeSupplies, new Account(OfficeSupplies, "Kontorsvaror", AccountType.Expense)));
+        });
+
+        using var reopened = BookkeepingFile.Open(path);
+
+        Assert.True(reopened.Chart().TryGet(OfficeSupplies, out var renamed));
+        Assert.Equal("Kontorsvaror", renamed.Name);
+        Assert.Equal(Euros(5.00m), reopened.Ledger(Year2026()).Balance(OfficeSupplies));
+        Assert.Equal(new Money(10_000), reopened.Ledger(Year2026()).Balance(Bank));
+    }
+
+    [Fact]
+    public void TheSettingsFollowAnAccountToANewNumberAndKeepItFromBeingRemoved()
+    {
+        var path = CreateAndClose(file =>
+        {
+            Assert.Empty(file.UpdateAccount(Bank, new Account("1911", "Bankkonto", AccountType.Asset)));
+            Assert.Empty(file.UpdateAccount(InputVat, new Account("1764", "Ingående moms", AccountType.Asset)));
+
+            Assert.Contains(
+                file.RemoveAccount(OwnerLoan),
+                e => e is { Kind: SettingsErrorKind.UnknownAccount, AccountNumber: OwnerLoan, PaymentMethodIndex: 1 });
+        });
+
+        using var reopened = BookkeepingFile.Open(path);
+        var settings = reopened.Settings();
+
+        Assert.Equal(["1911", OwnerLoan], settings.PaymentMethods.Select(m => m.AccountNumber));
+        Assert.Equal(new VatAccounts("1764", OutputVat), settings.Vat);
+        Assert.True(reopened.Chart().TryGet(OwnerLoan, out _));
     }
 
     [Fact]
