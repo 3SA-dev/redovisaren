@@ -336,7 +336,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>_Spara inställningarna</value>
   </data>
   <data name="SettingsSaved" xml:space="preserve">
-    <value>Inställningarna är sparade.</value>
+    <value>Inställningarna sparades kl. {0}.</value>
   </data>
   <data name="SettingsNotSaved" xml:space="preserve">
     <value>Inställningarna sparades inte. Rätta felen som visas ovanför.</value>

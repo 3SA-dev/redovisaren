@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows.Input;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
@@ -128,7 +129,8 @@ public sealed class SettingsViewModel : ObservableObject
             return;
         }
 
-        Status = Strings.SettingsSaved;
+        // The status stays in sight while the fields are changed again, so it says when the save was, as in "kl. 16.42".
+        Status = Texts.Format(Strings.SettingsSaved, DateTime.Now.ToString("H.mm", CultureInfo.InvariantCulture));
         _saved();
     }
 
