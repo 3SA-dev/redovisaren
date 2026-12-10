@@ -54,13 +54,13 @@ internal static class Program
         var mistakes = PageOf<NewFileViewModel>(main);
         TypeMistakes(mistakes);
         mistakes.CreateCommand.Execute(null);
-        Save(main, output, "2-new-file-errors.png");
+        Save(main, output, "2-new-file-errors.png", wholePage: true);
 
         mistakes.CancelCommand.Execute(null);
         PageOf<StartViewModel>(main).NewFileCommand.Execute(null);
         var form = PageOf<NewFileViewModel>(main);
         Fill(form);
-        Save(main, output, "3-new-file.png");
+        Save(main, output, "3-new-file.png", wholePage: true);
 
         form.CreateCommand.Execute(null);
         var chart = (ChartViewModel)PageOf<BooksViewModel>(main).Section;
@@ -88,7 +88,7 @@ internal static class Program
         Save(main, output, "5-used-account.png");
 
         books.SelectedSection = books.Sections[1];
-        Save(main, output, "6-settings.png");
+        Save(main, output, "6-settings.png", wholePage: true);
     }
 
     /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>
@@ -122,8 +122,11 @@ internal static class Program
         main.Page as TPage
         ?? throw new InvalidOperationException($"Expected the page {typeof(TPage).Name}, but the program shows {main.Page.GetType().Name}.");
 
-    /// <summary>Draws the program's window, on the page it shows now, to a PNG file.</summary>
-    private static void Save(MainViewModel main, string output, string name)
+    /// <summary>
+    /// Draws the program's window, on the page it shows now, to a PNG file. With <paramref name="wholePage"/>,
+    /// the window is drawn as tall as the page, so that a form that scrolls shows all of its fields.
+    /// </summary>
+    private static void Save(MainViewModel main, string output, string name, bool wholePage = false)
     {
         var window = new MainWindow();
         var width = window.Width;
@@ -135,15 +138,15 @@ internal static class Program
         {
             Background = SystemColors.WindowBrush,
             Child = content,
-            Width = width,
-            Height = height,
             DataContext = main,
         };
-        page.Measure(new Size(width, height));
-        page.Arrange(new Rect(0, 0, width, height));
-
-        // Lets WPF finish what it does after the first layout, such as filling lists, before drawing.
-        page.Dispatcher.Invoke(page.UpdateLayout, DispatcherPriority.Background);
+        LayOut(page, width, height);
+        if (wholePage)
+        {
+            page.Measure(new Size(width, double.PositiveInfinity));
+            height = Math.Max(height, page.DesiredSize.Height);
+            LayOut(page, width, height);
+        }
 
         const double dpi = 96 * 1.5;
         var bitmap = new RenderTargetBitmap(
@@ -160,6 +163,14 @@ internal static class Program
         using var file = File.Create(path);
         encoder.Save(file);
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Wrote {path} ({bitmap.PixelWidth}x{bitmap.PixelHeight})"));
+    }
+
+    /// <summary>Lays out the page at a size, and lets WPF finish what it does after a layout, such as filling lists.</summary>
+    private static void LayOut(UIElement page, double width, double height)
+    {
+        page.Measure(new Size(width, height));
+        page.Arrange(new Rect(0, 0, width, height));
+        page.Dispatcher.Invoke(page.UpdateLayout, DispatcherPriority.Background);
     }
 }
 
