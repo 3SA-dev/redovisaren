@@ -50,6 +50,10 @@ internal static class TestBooks
 
     public static VoucherLine Line(string account, decimal euros) => new(account, Euros(euros));
 
+    /// <summary>Opening balances, in euros per account.</summary>
+    public static Dictionary<string, Money> Balances(params (string Account, decimal Euros)[] lines) =>
+        lines.ToDictionary(l => l.Account, l => Euros(l.Euros));
+
     /// <summary>A balanced voucher without VAT: something bought for the given amount with the owner's money.</summary>
     public static VoucherDraft Purchase(decimal euros, DateOnly? date = null, string description = "Kontorsmaterial") =>
         new(date ?? new DateOnly(2026, 3, 15), description,

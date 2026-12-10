@@ -20,7 +20,7 @@ public sealed class BookkeepingFileTests : IDisposable
         IReadOnlyList<Voucher> written = [];
         var path = CreateAndClose(file =>
         {
-            Assert.Empty(file.SetOpeningBalances(Year2026(), new Dictionary<string, Money> { [Bank] = new(50_000), [OwnerLoan] = new(-50_000) }));
+            Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 500m), (OwnerLoan, -500m))));
             Assert.True(file.Book(Year2026(), PurchaseWithVat()).Succeeded);
             Assert.True(file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 16), "Rättelse av ver. 1").Succeeded);
             written = file.Ledger(Year2026()).Vouchers;
@@ -31,7 +31,7 @@ public sealed class BookkeepingFileTests : IDisposable
 
         Assert.Equal(2, written.Count);
         Assert.Equivalent(written, ledger.Vouchers, strict: true);
-        Assert.Equal(new Money(50_000), ledger.OpeningBalances[Bank]);
+        Assert.Equal(Euros(500m), ledger.OpeningBalances[Bank]);
         Assert.Equivalent(Settings(), reopened.Settings(), strict: true);
         Assert.Equivalent(Accounts(), reopened.Chart().Accounts, strict: true);
         Assert.Equal([Year2026()], reopened.FiscalYears());
@@ -78,7 +78,7 @@ public sealed class BookkeepingFileTests : IDisposable
     {
         var path = CreateAndClose(file =>
         {
-            Assert.Empty(file.SetOpeningBalances(Year2026(), new Dictionary<string, Money> { [Bank] = new(10_000), [OwnerLoan] = new(-10_000) }));
+            Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 100m), (OwnerLoan, -100m))));
             var receipt = file.AddAttachment("kvitto.jpg", "image/jpeg", [1, 2, 3]);
             Assert.True(file.Book(Year2026(), PurchaseWithVat(), [receipt.Attachment.Id]).Succeeded);
         });
@@ -438,7 +438,7 @@ public sealed class BookkeepingFileTests : IDisposable
         var path = CreateAndClose(file =>
         {
             Assert.True(file.Book(Year2026(), Purchase(5.00m)).Succeeded);
-            Assert.Empty(file.SetOpeningBalances(Year2026(), new Dictionary<string, Money> { [Bank] = new(10_000), [OwnerLoan] = new(-10_000) }));
+            Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 100m), (OwnerLoan, -100m))));
 
             Assert.True(file.IsAccountUsed(OfficeSupplies));
             Assert.True(file.IsAccountUsed(Bank));
@@ -457,7 +457,7 @@ public sealed class BookkeepingFileTests : IDisposable
         Assert.True(reopened.Chart().TryGet(OfficeSupplies, out var renamed));
         Assert.Equal("Kontorsvaror", renamed.Name);
         Assert.Equal(Euros(5.00m), reopened.Ledger(Year2026()).Balance(OfficeSupplies));
-        Assert.Equal(new Money(10_000), reopened.Ledger(Year2026()).Balance(Bank));
+        Assert.Equal(Euros(100m), reopened.Ledger(Year2026()).Balance(Bank));
     }
 
     [Fact]
