@@ -43,3 +43,7 @@ Efter en andra granskning med `/simplify`, av rättelserna:
 Efter en sista buggranskning av städningen:
 
 - Städningen hade gjort att en fil med belopp som inte går att summera, något som bara ett annat program kan skriva, gav ett okontrollerat fel när den öppnades. Nu säger programmet att filen är skadad, och ett test skyddar fallet.
+
+Efter första körningen i CI på Windows:
+
+- En backup som inte kunde skrivas på Windows gav ett okontrollerat fel i stället för "ingen åtkomst". SQLite rapporterar där en utökad felkod (526) som programmet inte kände igen. Nu läses alltid grundkoden ur felkoden. Testet som hittade felet går bara att få att misslyckas på Windows, där CI kör det.

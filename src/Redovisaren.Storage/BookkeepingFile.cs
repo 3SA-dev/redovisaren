@@ -22,7 +22,7 @@ public sealed class BookkeepingFile : IDisposable
     /// <summary>The file name extension of bookkeeping files.</summary>
     public const string Extension = ".redovisaren";
 
-    // SQLite's result codes, from https://sqlite.org/rescode.html.
+    // SQLite's primary result codes, from https://sqlite.org/rescode.html.
     private const int SqlitePermission = 3;
     private const int SqliteBusy = 5;
     private const int SqliteLocked = 6;
@@ -439,8 +439,12 @@ public sealed class BookkeepingFile : IDisposable
         }
     }
 
-    /// <summary>What a SQLite error says about the file itself, or null when it is not about the file.</summary>
-    private static BookkeepingFileErrorKind? FileErrorKind(SqliteException e) => e.SqliteErrorCode switch
+    /// <summary>
+    /// What a SQLite error says about the file itself, or null when it is not about the file.
+    /// Writing a backup can give an extended result code (526 on Windows when a folder is where
+    /// SQLite needs a file), so only its lowest byte, the primary code, is compared.
+    /// </summary>
+    private static BookkeepingFileErrorKind? FileErrorKind(SqliteException e) => (e.SqliteErrorCode & 0xFF) switch
     {
         SqliteBusy or SqliteLocked => BookkeepingFileErrorKind.InUse,
         SqlitePermission or SqliteReadOnly or SqliteIoError or SqliteFull or SqliteCantOpen => BookkeepingFileErrorKind.NoAccess,
