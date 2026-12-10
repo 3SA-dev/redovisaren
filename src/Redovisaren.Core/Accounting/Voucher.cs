@@ -1,0 +1,61 @@
+namespace Redovisaren.Core.Accounting;
+
+/// <summary>
+/// A voucher that is not booked yet. It can be changed freely; it gets a number when it is booked.
+/// </summary>
+public sealed record VoucherDraft
+{
+    public VoucherDraft(DateOnly date, string description, IEnumerable<VoucherLine> lines)
+    {
+        ArgumentNullException.ThrowIfNull(description);
+        ArgumentNullException.ThrowIfNull(lines);
+        Date = date;
+        Description = description;
+        Lines = [.. lines];
+    }
+
+    public DateOnly Date { get; }
+
+    public string Description { get; }
+
+    public IReadOnlyList<VoucherLine> Lines { get; }
+}
+
+/// <summary>
+/// A booked voucher (verifikation). It is immutable: an error is corrected with a new voucher
+/// that refers to this one (CLAUDE.md rule 7).
+/// </summary>
+public sealed record Voucher
+{
+    internal Voucher(int number, DateOnly date, string description, IReadOnlyList<VoucherLine> lines, int? correctsNumber)
+    {
+        Number = number;
+        Date = date;
+        Description = description;
+        Lines = lines;
+        CorrectsNumber = correctsNumber;
+    }
+
+    /// <summary>The voucher number. Numbers run 1, 2, 3 ... without gaps within a fiscal year.</summary>
+    public int Number { get; }
+
+    public DateOnly Date { get; }
+
+    public string Description { get; }
+
+    public IReadOnlyList<VoucherLine> Lines { get; }
+
+    /// <summary>For a correction voucher, the number of the voucher it corrects.</summary>
+    public int? CorrectsNumber { get; }
+
+    /// <summary>
+    /// Recreates a voucher that was booked earlier, for example when the books are read from disk.
+    /// The ledger checks it again before accepting it.
+    /// </summary>
+    public static Voucher Restore(int number, DateOnly date, string description, IEnumerable<VoucherLine> lines, int? correctsNumber)
+    {
+        ArgumentNullException.ThrowIfNull(description);
+        ArgumentNullException.ThrowIfNull(lines);
+        return new Voucher(number, date, description, [.. lines], correctsNumber);
+    }
+}

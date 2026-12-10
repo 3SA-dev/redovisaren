@@ -1,0 +1,46 @@
+using Redovisaren.Core;
+using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
+
+namespace Redovisaren.Core.Tests;
+
+/// <summary>Made-up accounts and helpers. No real bookkeeping data (CLAUDE.md rule 28).</summary>
+internal static class TestBooks
+{
+    public const string Bank = "1910";
+    public const string InputVat = "1763";
+    public const string OwnerLoan = "2330";
+    public const string OutputVat = "2939";
+    public const string Sales = "3000";
+    public const string ItServices = "6800";
+    public const string OfficeSupplies = "7600";
+    public const string RetiredAccount = "9990";
+
+    public static readonly VatAccounts VatBooking = new(InputVat, OutputVat);
+
+    public static ChartOfAccounts Chart() => new(
+    [
+        new Account(Bank, "Bankkonto", AccountType.Asset),
+        new Account(InputVat, "Ingående moms", AccountType.Asset),
+        new Account(OwnerLoan, "Skuld till delägare", AccountType.Liability),
+        new Account(OutputVat, "Utgående moms", AccountType.Liability),
+        new Account(Sales, "Försäljning", AccountType.Revenue),
+        new Account(ItServices, "IT-tjänster", AccountType.Expense),
+        new Account(OfficeSupplies, "Kontorsmaterial", AccountType.Expense),
+        new Account(RetiredAccount, "Gammalt konto", AccountType.Expense, isActive: false),
+    ]);
+
+    public static FiscalYear Year2026(bool locked = false) => new(new(2026, 1, 1), new(2026, 12, 31), locked);
+
+    public static Money Euros(decimal euros) => Money.FromEuros(euros);
+
+    public static VoucherLine Line(string account, decimal euros) => new(account, Euros(euros));
+
+    /// <summary>A balanced voucher: something bought for the given amount with the owner's money.</summary>
+    public static VoucherDraft Purchase(decimal euros, DateOnly? date = null, string description = "Kontorsmaterial") =>
+        new(date ?? new DateOnly(2026, 3, 15), description,
+        [
+            Line(OfficeSupplies, euros),
+            Line(OwnerLoan, -euros),
+        ]);
+}

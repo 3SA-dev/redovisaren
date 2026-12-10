@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Bokföringskärnan (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test --project tests/Redovisaren.Core.Tests -c Release
+
+  windows:
+    name: Hela programmet (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet build Redovisaren.slnx -c Release
+      - name: Test
+        run: dotnet test --project tests/Redovisaren.Core.Tests -c Release --no-build
+      - name: Screenshots
+        run: dotnet run --project tools/Redovisaren.Screenshots -c Release --no-build -- screenshots
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: error
+      # The same PNG files as base64 in the log, for readers who can reach the job log but not
+      # artifact storage (for example an AI agent behind a proxy).
+      - name: Screenshots in the log
+        shell: pwsh
+        run: |
+          foreach ($file in Get-ChildItem screenshots -Filter *.png) {
+            Write-Output "::group::$($file.Name)"
+            Write-Output "BEGIN-SCREENSHOT $($file.Name)"
+            $base64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($file.FullName))
+            for ($i = 0; $i -lt $base64.Length; $i += 4000) {
+              Write-Output $base64.Substring($i, [Math]::Min(4000, $base64.Length - $i))
+            }
+            Write-Output "END-SCREENSHOT $($file.Name)"
+            Write-Output "::endgroup::"
+          }
