@@ -27,3 +27,16 @@ Efter buggranskningen med `/code-review`:
 - Ett gammalt fel- eller statusmeddelande i kontoplanen stod kvar efter nästa försök. Nu töms de först.
 - Rutan för oväntade fel säger att texten efter meningen är en teknisk beskrivning för felsökning.
 - Inte ändrat: två fynd gällde filer från en tidigare version, och sådana filer finns inte. Ett fynd om mellanslag runt kontonamn stämde inte, eftersom kontot tar bort dem självt. Att två startkonton med samma nummer bara upptäcks när ett annat fel i det första är rättat lämnades, eftersom det kräver två fel samtidigt.
+
+Efter skärmbilderna från Windows i CI:
+
+- I kontoplanen behövde formuläret för ett använt konto en rullningslist i fönstrets startstorlek, och rullningslisten skar av slutet av kryssrutan "Kontot är aktivt". Nummer och namn står nu på samma rad, kryssrutans text radbryts, och texten om ett använt konto upprepar inte längre det som kryssrutan säger.
+- Listor är vita under raderna i stället för grå.
+- Fönstret startar inte större än huvudskärmens arbetsyta. Ett centrerat fönster som är högre än skärmen får annars namnlisten ovanför skärmens överkant, där den inte går att dra i.
+- Skärmbilderna visar de formulär som rullar i sin helhet, och de ritas i storleken på fönstrets insida, utan namnlist och ram.
+
+Efter granskningen av de ändringarna med `/simplify` och `/code-review`:
+
+- Kryssrutans text är fortfarande en sträng, så att en skärmläsare får rutans namn. Listans kant behåller WPF:s färg, som syns tydligare mot vitt än den ljusa linjen.
+- Fönstrets minsta storlek begränsas också, eftersom den annars vinner över startstorleken.
+- Inte ändrat: felen för nummer och namn står under båda fälten, eftersom varje fel säger vilket fält det gäller. På en dator med flera skärmar används huvudskärmens storlek, eftersom skärmen som fönstret öppnas på bara går att få fram med anrop direkt till Windows. Skärmbilderna kan vara några bildpunkter större än fönstrets verkliga insida.
