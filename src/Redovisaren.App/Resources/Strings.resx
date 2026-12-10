@@ -18,7 +18,7 @@
   <data name="UnexpectedError" xml:space="preserve">
     <value>Något oväntat gick fel, och det du gjorde senast sparades kanske inte. Bokföringsfilen är som den var före den ändringen.
 
-Felet: {0}</value>
+Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="StartIntro" xml:space="preserve">
     <value>Redovisaren sparar bolagets bokföring i en enda bokföringsfil. Skapa en ny fil för bolaget, eller öppna en fil som du redan har.</value>

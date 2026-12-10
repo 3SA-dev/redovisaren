@@ -108,6 +108,7 @@ public sealed class ChartViewModel : ObservableObject
 
     private void Add()
     {
+        Status = null;
         if (NewAccount.TryBuild(_file.Chart()) is not { } account)
         {
             return;
@@ -122,6 +123,7 @@ public sealed class ChartViewModel : ObservableObject
 
     private void Save()
     {
+        Status = EditProblem = null;
         var number = Selected!.Number;
         if (Edit!.TryBuild(_file.Chart(), replacing: number) is not { } account)
         {
@@ -139,6 +141,7 @@ public sealed class ChartViewModel : ObservableObject
 
     private void Remove()
     {
+        Status = EditProblem = null;
         var account = Selected!.Account;
         if (RefusedBySettings(_file.RemoveAccount(account.Number), account.Number))
         {

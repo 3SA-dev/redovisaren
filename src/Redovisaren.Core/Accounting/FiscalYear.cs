@@ -41,8 +41,19 @@ public sealed record FiscalYear
     public bool Contains(DateOnly date) => date >= Start && date <= End;
 
     /// <summary>What is wrong with a fiscal year from <paramref name="start"/> to <paramref name="end"/>, or null.</summary>
-    public static FiscalYearErrorKind? Check(DateOnly start, DateOnly end) =>
-        end < start ? FiscalYearErrorKind.EndsBeforeStart
-        : end >= start.AddMonths(MaxMonths) ? FiscalYearErrorKind.TooLong
-        : null;
+    public static FiscalYearErrorKind? Check(DateOnly start, DateOnly end)
+    {
+        if (end < start)
+        {
+            return FiscalYearErrorKind.EndsBeforeStart;
+        }
+
+        // Close to the end of the calendar there is no day MaxMonths after the start, so no end can be that late.
+        if (start > DateOnly.MaxValue.AddMonths(-MaxMonths))
+        {
+            return null;
+        }
+
+        return end >= start.AddMonths(MaxMonths) ? FiscalYearErrorKind.TooLong : null;
+    }
 }
