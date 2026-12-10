@@ -1,0 +1,101 @@
+<UserControl x:Class="Redovisaren.App.Views.ChartView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Redovisaren.App.Resources"
+             xmlns:vm="clr-namespace:Redovisaren.App.ViewModels">
+    <UserControl.Resources>
+        <!--
+            The fields of one account, for a new account and for the chosen one. The number and the name
+            share a row, so that both forms fit next to the list without scrolling at the window's starting size.
+        -->
+        <DataTemplate DataType="{x:Type vm:AccountForm}">
+            <StackPanel>
+                <DockPanel>
+                    <StackPanel Width="90" Margin="0,0,10,0">
+                        <Label Content="{x:Static res:Strings.AccountNumberLabel}" Target="{Binding ElementName=Number}" />
+                        <TextBox x:Name="Number" IsEnabled="{Binding CanChangeNumberAndType}"
+                                 Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="{x:Static res:Strings.AccountNameLabel}" Target="{Binding ElementName=Name}" />
+                        <TextBox x:Name="Name" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock Style="{StaticResource Error}" Text="{Binding NumberError}" />
+                <TextBlock Style="{StaticResource Error}" Text="{Binding NameError}" />
+                <Label Margin="0,10,0,0" Content="{x:Static res:Strings.AccountTypeLabel}" Target="{Binding ElementName=Type}" />
+                <ComboBox x:Name="Type" Width="200" HorizontalAlignment="Left"
+                          IsEnabled="{Binding CanChangeNumberAndType}"
+                          ItemsSource="{x:Static vm:AccountForm.TypeChoices}" DisplayMemberPath="Name"
+                          SelectedValuePath="Type" SelectedValue="{Binding Type}" />
+                <TextBlock Style="{StaticResource Error}" Text="{Binding TypeError}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="24,20">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="28" />
+            <ColumnDefinition Width="320" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.ColumnSpan="3" Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.ChartOfAccounts}" />
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
+
+        <DataGrid Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource DividerBrush}"
+                  CanUserResizeRows="False" RowHeight="28" KeyboardNavigation.TabNavigation="Once"
+                  ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}"
+                  AutomationProperties.Name="{x:Static res:Strings.ChartOfAccounts}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Width="90" Header="{x:Static res:Strings.NumberColumn}" Binding="{Binding Number}" />
+                <DataGridTextColumn Width="*" Header="{x:Static res:Strings.NameColumn}" Binding="{Binding Name}" />
+                <DataGridTextColumn Width="130" Header="{x:Static res:Strings.TypeColumn}" Binding="{Binding TypeName}" />
+                <DataGridTextColumn Width="90" Header="{x:Static res:Strings.StateColumn}" Binding="{Binding State}" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <ScrollViewer Grid.Row="2" Grid.Column="2" Focusable="False" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{x:Static res:Strings.NewAccountHeading}" />
+                <!-- Enter in any of the fields adds the account. -->
+                <StackPanel x:Name="NewAccountFields">
+                    <StackPanel.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding AddCommand}" />
+                    </StackPanel.InputBindings>
+                    <ContentControl Content="{Binding NewAccount}" Focusable="False" />
+                    <Button Margin="0,12,0,0" HorizontalAlignment="Left" Content="{x:Static res:Strings.AddAccountButton}" Command="{Binding AddCommand}" />
+                </StackPanel>
+
+                <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.SelectedAccountHeading}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding SelectionHint}" />
+                <!-- Enter in any of the fields saves the change. -->
+                <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource VisibleWhenTrue}}">
+                    <StackPanel.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding SaveCommand}" />
+                    </StackPanel.InputBindings>
+                    <ContentControl Content="{Binding Edit}" Focusable="False" />
+                    <!-- The text wraps in a narrow panel. The content stays a string, so that a screen reader gets its name. -->
+                    <CheckBox Margin="0,12,0,0" Content="{x:Static res:Strings.ActiveCheckBox}" IsChecked="{Binding Edit.IsActive}">
+                        <CheckBox.ContentTemplate>
+                            <DataTemplate>
+                                <AccessText TextWrapping="Wrap" Text="{Binding}" />
+                            </DataTemplate>
+                        </CheckBox.ContentTemplate>
+                    </CheckBox>
+                    <TextBlock Style="{StaticResource Error}" Text="{Binding EditProblem}" />
+                    <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                        <Button Content="{x:Static res:Strings.SaveAccountButton}" Command="{Binding SaveCommand}" />
+                        <Button Margin="10,0,0,0" Content="{x:Static res:Strings.RemoveAccountButton}" Command="{Binding RemoveCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

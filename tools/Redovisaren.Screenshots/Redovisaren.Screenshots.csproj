@@ -16,4 +16,9 @@
     <ProjectReference Include="..\..\src\Redovisaren.App\Redovisaren.App.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The same made-up company as in the tests (CLAUDE.md rule 28). -->
+    <Compile Include="..\..\tests\Shared\TestBooks.cs" Link="TestBooks.cs" />
+  </ItemGroup>
+
 </Project>

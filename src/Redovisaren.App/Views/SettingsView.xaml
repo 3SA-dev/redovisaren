@@ -1,0 +1,78 @@
+<UserControl x:Class="Redovisaren.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Redovisaren.App.Resources"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <UserControl.Resources>
+        <!-- The width of a payment method's name, shared by the heading and the rows. -->
+        <sys:Double x:Key="PaymentMethodNameWidth">220</sys:Double>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+            <!-- Enter in any of the fields saves the settings. -->
+            <StackPanel Margin="24,20" MaxWidth="760" HorizontalAlignment="Left">
+                <StackPanel.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding SaveCommand}" />
+                </StackPanel.InputBindings>
+                <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.Settings}" />
+
+                <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{x:Static res:Strings.CompanySection}" />
+                <ContentControl Content="{Binding Company}" Focusable="False" />
+
+                <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.FiscalYearSection}" />
+                <TextBlock Style="{StaticResource Paragraph}" Text="{Binding FiscalYears}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.NextFiscalYearHint}" />
+
+                <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.VatSection}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.VatHint}" />
+                <Label Content="{x:Static res:Strings.InputVatAccountLabel}" Target="{Binding ElementName=InputVat}" />
+                <ComboBox x:Name="InputVat" Width="340" HorizontalAlignment="Left"
+                          ItemsSource="{Binding AccountChoices}" DisplayMemberPath="Text"
+                          SelectedValuePath="Number" SelectedValue="{Binding InputVatAccount}" />
+                <Label Margin="0,12,0,0" Content="{x:Static res:Strings.OutputVatAccountLabel}" Target="{Binding ElementName=OutputVat}" />
+                <ComboBox x:Name="OutputVat" Width="340" HorizontalAlignment="Left"
+                          ItemsSource="{Binding AccountChoices}" DisplayMemberPath="Text"
+                          SelectedValuePath="Number" SelectedValue="{Binding OutputVatAccount}" />
+                <TextBlock Style="{StaticResource Error}" Text="{Binding VatError}" />
+
+                <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.PaymentMethodsSection}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.PaymentMethodsHint}" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Width="{StaticResource PaymentMethodNameWidth}" FontWeight="SemiBold" Text="{x:Static res:Strings.NameColumn}" />
+                    <TextBlock Margin="10,0,0,0" FontWeight="SemiBold" Text="{x:Static res:Strings.AccountColumn}" />
+                </StackPanel>
+                <ItemsControl Focusable="False" ItemsSource="{Binding PaymentMethods}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,6,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox Width="{StaticResource PaymentMethodNameWidth}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{x:Static res:Strings.PaymentMethodNameField}" />
+                                    <ComboBox Width="320" Margin="10,0,0,0"
+                                              ItemsSource="{Binding Accounts}" DisplayMemberPath="Text"
+                                              SelectedValuePath="Number" SelectedValue="{Binding AccountNumber}"
+                                              AutomationProperties.Name="{x:Static res:Strings.PaymentMethodAccountField}" />
+                                    <Button Margin="10,0,0,0" Content="{x:Static res:Strings.RemovePaymentMethodButton}" Command="{Binding RemoveCommand}" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Error}" Text="{Binding Error}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Margin="0,10,0,0" HorizontalAlignment="Left" Content="{x:Static res:Strings.AddPaymentMethodButton}" Command="{Binding AddPaymentMethodCommand}" />
+                <TextBlock Style="{StaticResource Error}" Text="{Binding PaymentMethodsError}" />
+            </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="1" Style="{StaticResource ButtonBar}" Padding="24,12">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
+                <TextBlock Style="{StaticResource Error}" Margin="0,0,0,10" Text="{Binding Problem}" />
+                <Button HorizontalAlignment="Left" Content="{x:Static res:Strings.SaveSettingsButton}" Command="{Binding SaveCommand}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

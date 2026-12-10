@@ -1,0 +1,18 @@
+<UserControl x:Class="Redovisaren.App.Views.StartView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Redovisaren.App.Resources">
+    <StackPanel Margin="48,40" MaxWidth="640" HorizontalAlignment="Left">
+        <TextBlock Style="{StaticResource PageHeading}" FontSize="28" Text="{x:Static res:Strings.AppTitle}" />
+        <TextBlock Style="{StaticResource Paragraph}" Text="{x:Static res:Strings.StartIntro}" />
+        <TextBlock Style="{StaticResource Hint}">
+            <Run Text="{x:Static res:Strings.ThisVersionCan}" />
+            <Run Text="{x:Static res:Strings.ComingLater}" />
+        </TextBlock>
+        <TextBlock Style="{StaticResource Error}" Margin="0,12,0,0" Text="{Binding Problem}" />
+        <StackPanel Margin="0,24,0,0" Orientation="Horizontal">
+            <Button Content="{x:Static res:Strings.NewFileButton}" Command="{Binding NewFileCommand}" />
+            <Button Margin="12,0,0,0" Content="{x:Static res:Strings.OpenFileButton}" Command="{Binding OpenFileCommand}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

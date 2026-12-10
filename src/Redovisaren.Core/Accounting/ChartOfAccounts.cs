@@ -36,4 +36,19 @@ public sealed class ChartOfAccounts
         account = null!;
         return false;
     }
+
+    /// <summary>
+    /// What stops an account with this number and name from being added to the chart, or from
+    /// taking the place of the account <paramref name="replacing"/>, which may keep its own number.
+    /// </summary>
+    public IReadOnlyList<AccountErrorKind> CheckAccount(string? number, string? name, string? replacing = null)
+    {
+        List<AccountErrorKind> errors = [.. Account.Check(number, name)];
+        if (number is not null && number != replacing && _accounts.ContainsKey(number))
+        {
+            errors.Add(AccountErrorKind.NumberInUse);
+        }
+
+        return errors;
+    }
 }

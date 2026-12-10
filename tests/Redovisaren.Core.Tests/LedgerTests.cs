@@ -163,9 +163,6 @@ public class LedgerTests
 
 public class OpeningBalanceTests
 {
-    private static Dictionary<string, Money> Balances(params (string Account, decimal Euros)[] lines) =>
-        lines.ToDictionary(l => l.Account, l => Euros(l.Euros));
-
     [Fact]
     public void BalancesStartFromTheOpeningBalances()
     {

@@ -29,18 +29,20 @@ internal static class Schema
             is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
         );
 
+        -- The company settings follow an account that gets another number (ON UPDATE CASCADE), which
+        -- only an unused account can (see the triggers below).
         CREATE TABLE company (
             id                 INTEGER PRIMARY KEY CHECK (id = 1),
             name               TEXT NOT NULL,
             business_id        TEXT,
-            input_vat_account  TEXT NOT NULL REFERENCES account (number),
-            output_vat_account TEXT NOT NULL REFERENCES account (number)
+            input_vat_account  TEXT NOT NULL REFERENCES account (number) ON UPDATE CASCADE,
+            output_vat_account TEXT NOT NULL REFERENCES account (number) ON UPDATE CASCADE
         );
 
         CREATE TABLE payment_method (
             position       INTEGER PRIMARY KEY,
             name           TEXT NOT NULL,
-            account_number TEXT NOT NULL REFERENCES account (number)
+            account_number TEXT NOT NULL REFERENCES account (number) ON UPDATE CASCADE
         );
 
         CREATE TABLE fiscal_year (
@@ -108,13 +110,23 @@ internal static class Schema
         -- The key finds the documents of a voucher, and this index the vouchers of a document.
         CREATE INDEX voucher_attachment_by_attachment ON voucher_attachment (attachment_id);
 
-        -- Account numbers never change; to renumber, add a new account and make the old one inactive.
-        CREATE TRIGGER account_number_is_fixed BEFORE UPDATE OF number ON account
-        BEGIN SELECT RAISE(ABORT, 'An account number cannot change.'); END;
+        -- The accounts that something is booked on: a voucher line or an opening balance. What is booked
+        -- keeps its meaning only if such an account keeps its number and type and stays in the chart.
+        CREATE VIEW used_account AS
+            SELECT account_number FROM voucher_line
+            UNION SELECT account_number FROM opening_balance;
+
+        CREATE TRIGGER account_number_is_fixed_once_used BEFORE UPDATE OF number ON account
+        WHEN OLD.number <> NEW.number AND OLD.number IN (SELECT account_number FROM used_account)
+        BEGIN SELECT RAISE(ABORT, 'The number of a used account cannot change.'); END;
 
         CREATE TRIGGER account_type_is_fixed_once_used BEFORE UPDATE OF type ON account
-        WHEN OLD.type <> NEW.type AND EXISTS (SELECT 1 FROM voucher_line WHERE account_number = OLD.number)
+        WHEN OLD.type <> NEW.type AND OLD.number IN (SELECT account_number FROM used_account)
         BEGIN SELECT RAISE(ABORT, 'The type of a used account cannot change.'); END;
+
+        CREATE TRIGGER account_kept_once_used BEFORE DELETE ON account
+        WHEN OLD.number IN (SELECT account_number FROM used_account)
+        BEGIN SELECT RAISE(ABORT, 'A used account cannot be removed.'); END;
 
         -- A locked fiscal year stays locked, and its dates cannot move once it has vouchers.
         CREATE TRIGGER fiscal_year_stays_locked BEFORE UPDATE OF is_locked ON fiscal_year
