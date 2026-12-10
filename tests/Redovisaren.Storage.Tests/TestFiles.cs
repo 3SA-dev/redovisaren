@@ -1,5 +1,4 @@
 using Microsoft.Data.Sqlite;
-using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
 using Redovisaren.Core.Vat;
@@ -25,12 +24,6 @@ internal sealed class TempFolder : IDisposable
 
 internal static class TestFiles
 {
-    public static CompanySettings Settings() => new(
-        "Exempelbolaget Ab",
-        "1234567-8",
-        VatBooking,
-        [new PaymentMethod("Bolagets bankkonto", Bank), new PaymentMethod("Betalt privat", OwnerLoan)]);
-
     public static BookkeepingFile CreateFile(TempFolder folder) => CreateFile(folder.File("bolaget" + BookkeepingFile.Extension));
 
     public static BookkeepingFile CreateFile(string path) => BookkeepingFile.Create(path, Settings(), Accounts(), Year2026());

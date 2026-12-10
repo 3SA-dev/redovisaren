@@ -36,6 +36,12 @@ internal static class TestBooks
 
     public static ChartOfAccounts Chart() => new(Accounts());
 
+    public static CompanySettings Settings() => new(
+        "Exempelbolaget Ab",
+        "1234567-8",
+        VatBooking,
+        [new PaymentMethod("Bolagets bankkonto", Bank), new PaymentMethod("Betalt privat", OwnerLoan)]);
+
     public static FiscalYear Year2026(bool locked = false) => new(new(2026, 1, 1), new(2026, 12, 31), locked);
 
     public static Ledger NewLedger() => new(Year2026(), Chart());
