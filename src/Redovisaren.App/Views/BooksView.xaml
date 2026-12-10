@@ -1,0 +1,34 @@
+<UserControl x:Class="Redovisaren.App.Views.BooksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Redovisaren.App.Resources">
+    <DockPanel>
+        <Border Padding="24,12" DockPanel.Dock="Top" Background="{StaticResource PanelBrush}"
+                BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1">
+            <DockPanel>
+                <Button VerticalAlignment="Center" DockPanel.Dock="Right"
+                        Content="{x:Static res:Strings.CloseFileButton}" Command="{Binding CloseCommand}" />
+                <StackPanel Margin="0,0,16,0">
+                    <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding CompanyName}" />
+                    <TextBlock Foreground="{StaticResource SubtleTextBrush}" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Border Width="220" DockPanel.Dock="Left" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <TextBlock Style="{StaticResource Hint}" Margin="16" DockPanel.Dock="Bottom" Text="{x:Static res:Strings.ComingLater}" />
+                <ListBox Padding="0,8" BorderThickness="0" DisplayMemberPath="Name"
+                         ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}"
+                         AutomationProperties.Name="{x:Static res:Strings.SectionsName}">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="16,8" />
+                            <Setter Property="FontSize" Value="15" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </DockPanel>
+        </Border>
+        <ContentControl Content="{Binding Section}" Focusable="False" />
+    </DockPanel>
+</UserControl>

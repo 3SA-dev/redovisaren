@@ -1,0 +1,159 @@
+using System.Windows.Input;
+using Redovisaren.App.Resources;
+using Redovisaren.Core.Accounting;
+using Redovisaren.Storage;
+
+namespace Redovisaren.App.ViewModels;
+
+/// <summary>One account in the list, with its type and state in Swedish.</summary>
+public sealed class AccountRow(Account account) : ObservableObject
+{
+    public Account Account { get; } = account;
+
+    public string Number => Account.Number;
+
+    public string Name => Account.Name;
+
+    public string TypeName => Texts.TypeName(Account.Type);
+
+    public string State => Account.IsActive ? Strings.AccountActive : Strings.AccountInactive;
+}
+
+/// <summary>
+/// The chart of accounts: the list of accounts, a form for a new account, and a form that changes
+/// the account chosen in the list.
+/// </summary>
+public sealed class ChartViewModel : ObservableObject
+{
+    private readonly BookkeepingFile _file;
+
+    public ChartViewModel(BookkeepingFile file)
+    {
+        _file = file;
+        AddCommand = new RelayCommand(Add);
+        SaveCommand = new RelayCommand(Save, () => Edit is not null);
+        RemoveCommand = new RelayCommand(Remove, () => Edit is { CanChangeNumberAndType: true });
+        Reload(selectedNumber: null);
+    }
+
+    /// <summary>Tells the page that an account was added, so that it can put the cursor back in the first field.</summary>
+    public event EventHandler? AccountAdded;
+
+    public IReadOnlyList<AccountRow> Accounts
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
+
+    /// <summary>The account chosen in the list.</summary>
+    public AccountRow? Selected
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                Edit = value is null ? null : AccountForm.For(value.Account, canChangeNumberAndType: !_file.IsAccountUsed(value.Number));
+                EditProblem = null;
+            }
+        }
+    }
+
+    public AccountForm NewAccount { get; } = new();
+
+    /// <summary>The fields of the chosen account, or null when no account is chosen.</summary>
+    public AccountForm? Edit
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasSelection));
+                OnPropertyChanged(nameof(SelectionHint));
+            }
+        }
+    }
+
+    public bool HasSelection => Edit is not null;
+
+    /// <summary>What can be done with the chosen account, or how to choose one.</summary>
+    public string SelectionHint => Edit switch
+    {
+        null => Strings.SelectAccountHint,
+        { CanChangeNumberAndType: true } => Strings.UnusedAccountHint,
+        _ => Strings.UsedAccountHint,
+    };
+
+    /// <summary>Why the chosen account could not be changed or removed.</summary>
+    public string? EditProblem
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>What the last change did.</summary>
+    public string? Status
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    public ICommand AddCommand { get; }
+
+    public ICommand SaveCommand { get; }
+
+    public ICommand RemoveCommand { get; }
+
+    private void Add()
+    {
+        if (NewAccount.TryBuild(_file.Chart()) is not { } account)
+        {
+            return;
+        }
+
+        _file.AddAccount(account);
+        NewAccount.Clear();
+        Reload(account.Number);
+        Status = Texts.Format(Strings.AccountAdded, account.Number, account.Name);
+        AccountAdded?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void Save()
+    {
+        var number = Selected!.Number;
+        if (Edit!.TryBuild(_file.Chart(), replacing: number) is not { } account)
+        {
+            return;
+        }
+
+        if (_file.UpdateAccount(number, account).Count > 0)
+        {
+            EditProblem = Texts.Format(Strings.AccountNeededBySettings, number);
+            return;
+        }
+
+        Reload(account.Number);
+        Status = Texts.Format(Strings.AccountSaved, account.Number, account.Name);
+    }
+
+    private void Remove()
+    {
+        var account = Selected!.Account;
+        if (_file.RemoveAccount(account.Number).Count > 0)
+        {
+            EditProblem = Texts.Format(Strings.AccountNeededBySettings, account.Number);
+            return;
+        }
+
+        Reload(selectedNumber: null);
+        Status = Texts.Format(Strings.AccountRemoved, account.Number, account.Name);
+    }
+
+    /// <summary>Reads the accounts from the file again, and chooses the one with a number, if any.</summary>
+    private void Reload(string? selectedNumber)
+    {
+        Accounts = [.. _file.Chart().Accounts.Select(a => new AccountRow(a))];
+        Selected = Accounts.FirstOrDefault(a => a.Number == selectedNumber);
+    }
+}
