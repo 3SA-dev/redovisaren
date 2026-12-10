@@ -46,29 +46,31 @@
             <ItemsControl Focusable="False" ItemsSource="{Binding StartingAccounts}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
+                        <!-- The errors sit right under the fields, however many lines the purpose next to them takes. -->
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="{StaticResource PurposeColumnWidth}" />
-                                <ColumnDefinition Width="{StaticResource NumberColumnWidth}" />
-                                <ColumnDefinition Width="{StaticResource NameColumnWidth}" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock FontWeight="SemiBold" Text="{Binding Label}" />
                                 <TextBlock Style="{StaticResource Hint}" Margin="0" Text="{Binding Hint}" />
                             </StackPanel>
-                            <TextBox Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Top"
-                                     Text="{Binding Form.Number, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="{Binding Label, StringFormat={x:Static res:Strings.NumberOfAccount}}" />
-                            <TextBox Grid.Column="2" Margin="0,0,10,0" VerticalAlignment="Top"
-                                     Text="{Binding Form.Name, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="{Binding Label, StringFormat={x:Static res:Strings.NameOfAccount}}" />
-                            <TextBlock Grid.Column="3" Margin="0,4,0,0" VerticalAlignment="Top" Text="{Binding TypeName}" />
-                            <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
+                            <StackPanel Grid.Column="1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{StaticResource NumberColumnWidth}" />
+                                        <ColumnDefinition Width="{StaticResource NameColumnWidth}" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Margin="0,0,10,0"
+                                             Text="{Binding Form.Number, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{Binding Label, StringFormat={x:Static res:Strings.NumberOfAccount}}" />
+                                    <TextBox Grid.Column="1" Margin="0,0,10,0"
+                                             Text="{Binding Form.Name, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{Binding Label, StringFormat={x:Static res:Strings.NameOfAccount}}" />
+                                    <TextBlock Grid.Column="2" Margin="0,4,0,0" Text="{Binding TypeName}" />
+                                </Grid>
                                 <TextBlock Style="{StaticResource Error}" Text="{Binding Form.NumberError}" />
                                 <TextBlock Style="{StaticResource Error}" Text="{Binding Form.NameError}" />
                             </StackPanel>
