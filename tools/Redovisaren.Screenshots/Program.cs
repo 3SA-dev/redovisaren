@@ -20,6 +20,11 @@ internal static class Program
         var output = args.Length > 0 ? args[0] : "screenshots";
         Directory.CreateDirectory(output);
 
+        // The program's own App, so that the windows get the same resources and styles as when
+        // the program runs. It is never started, so no window opens.
+        var app = new Redovisaren.App.App();
+        app.InitializeComponent();
+
         Save(new MainWindow(), Path.Combine(output, "main-window.png"));
         return 0;
     }

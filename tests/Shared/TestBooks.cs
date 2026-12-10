@@ -1,10 +1,14 @@
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Vat;
 
-namespace Redovisaren.Core.Tests;
+namespace Redovisaren.Tests;
 
-/// <summary>Made-up accounts and helpers. No real bookkeeping data (CLAUDE.md rule 28).</summary>
+/// <summary>
+/// Made-up accounts and bookkeeping events, shared by the test projects. No real bookkeeping data
+/// (CLAUDE.md rule 28).
+/// </summary>
 internal static class TestBooks
 {
     public const string Bank = "1910";
@@ -18,7 +22,7 @@ internal static class TestBooks
 
     public static readonly VatAccounts VatBooking = new(InputVat, OutputVat);
 
-    public static ChartOfAccounts Chart() => new(
+    public static IReadOnlyList<Account> Accounts() =>
     [
         new Account(Bank, "Bankkonto", AccountType.Asset),
         new Account(InputVat, "Ingående moms", AccountType.Asset),
@@ -28,19 +32,31 @@ internal static class TestBooks
         new Account(ItServices, "IT-tjänster", AccountType.Expense),
         new Account(OfficeSupplies, "Kontorsmaterial", AccountType.Expense),
         new Account(RetiredAccount, "Gammalt konto", AccountType.Expense, isActive: false),
-    ]);
+    ];
+
+    public static ChartOfAccounts Chart() => new(Accounts());
 
     public static FiscalYear Year2026(bool locked = false) => new(new(2026, 1, 1), new(2026, 12, 31), locked);
+
+    public static Ledger NewLedger() => new(Year2026(), Chart());
 
     public static Money Euros(decimal euros) => Money.FromEuros(euros);
 
     public static VoucherLine Line(string account, decimal euros) => new(account, Euros(euros));
 
-    /// <summary>A balanced voucher: something bought for the given amount with the owner's money.</summary>
+    /// <summary>A balanced voucher without VAT: something bought for the given amount with the owner's money.</summary>
     public static VoucherDraft Purchase(decimal euros, DateOnly? date = null, string description = "Kontorsmaterial") =>
         new(date ?? new DateOnly(2026, 3, 15), description,
         [
             Line(OfficeSupplies, euros),
             Line(OwnerLoan, -euros),
         ]);
+
+    /// <summary>Office supplies bought with the owner's own money, as the owner describes it.</summary>
+    public static SimpleEntry PurchaseEntry(
+        decimal euros,
+        VatCode code = VatCode.DomesticPurchase,
+        VatRateKind kind = VatRateKind.General,
+        DateOnly? date = null) =>
+        new(date ?? new DateOnly(2026, 3, 15), "Kontorsmaterial", EntryDirection.Expense, Euros(euros), OfficeSupplies, OwnerLoan, code, kind);
 }

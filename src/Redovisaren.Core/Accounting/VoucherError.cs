@@ -1,6 +1,9 @@
 namespace Redovisaren.Core.Accounting;
 
-/// <summary>Why a voucher cannot be booked. The user interface turns these into Swedish text.</summary>
+/// <summary>
+/// Why a voucher cannot be booked, or why a voucher booked earlier breaks the rules. The user
+/// interface turns these into Swedish text.
+/// </summary>
 public enum VoucherErrorKind
 {
     MissingDescription,
@@ -13,6 +16,9 @@ public enum VoucherErrorKind
     FiscalYearLocked,
     CorrectedVoucherNotFound,
     VoucherAlreadyCorrected,
+
+    /// <summary>Only in books read back: the voucher numbers do not run without gaps.</summary>
+    NumberOutOfSequence,
 }
 
 /// <param name="Kind">What is wrong.</param>
@@ -24,3 +30,21 @@ public sealed record VoucherError(
     int? LineIndex = null,
     string? AccountNumber = null,
     Money? Difference = null);
+
+/// <summary>Why opening balances cannot be used. The user interface turns these into Swedish text.</summary>
+public enum OpeningBalanceErrorKind
+{
+    /// <summary>The balances do not add up to zero (debit minus credit).</summary>
+    Unbalanced,
+    UnknownAccount,
+    InactiveAccount,
+
+    /// <summary>Only balance sheet accounts carry over from one year to the next.</summary>
+    NotABalanceSheetAccount,
+    FiscalYearLocked,
+}
+
+/// <param name="Kind">What is wrong.</param>
+/// <param name="AccountNumber">The account concerned, when the error is about an account.</param>
+/// <param name="Difference">For <see cref="OpeningBalanceErrorKind.Unbalanced"/>: debit minus credit.</param>
+public sealed record OpeningBalanceError(OpeningBalanceErrorKind Kind, string? AccountNumber = null, Money? Difference = null);

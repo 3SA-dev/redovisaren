@@ -73,7 +73,7 @@ public static class SimpleEntryBuilder
 
         if (entry.VatCode == VatCode.None)
         {
-            return EntryResult.Built(Draft(entry, MoveMoney(entry, entry.Amount)));
+            return EntryResult.Built(Draft(entry, [AccountLine(entry, entry.Amount, vat: null), CounterLine(entry)]));
         }
 
         if (!rates.TryGetPercent(entry.RateKind, entry.Date, out var percent))
@@ -81,20 +81,17 @@ public static class SimpleEntryBuilder
             return EntryResult.Failed(EntryErrorKind.NoVatRateForDate);
         }
 
-        return entry.VatCode switch
-        {
-            VatCode.DomesticPurchase or VatCode.DomesticSale => BuildDomestic(entry, vatAccounts, percent),
-            VatCode.ForeignServicePurchase => EntryResult.Built(BuildForeignService(entry, vatAccounts, percent)),
-            _ => EntryResult.Failed(EntryErrorKind.VatCodeDoesNotMatchDirection),
-        };
+        return entry.VatCode == VatCode.ForeignServicePurchase
+            ? EntryResult.Built(BuildForeignService(entry, vatAccounts, percent))
+            : BuildDomestic(entry, vatAccounts, percent);
     }
 
     /// <summary>VAT included in a gross amount: gross × p / (100 + p), rounded to cents.</summary>
-    internal static Money VatIncludedIn(Money gross, decimal percent) =>
+    private static Money VatIncludedIn(Money gross, decimal percent) =>
         Rounding.ToCents(gross.ToEuros() * percent / (100m + percent));
 
     /// <summary>VAT on top of a net amount: net × p / 100, rounded to cents.</summary>
-    internal static Money VatOnTopOf(Money net, decimal percent) =>
+    private static Money VatOnTopOf(Money net, decimal percent) =>
         Rounding.ToCents(net.ToEuros() * percent / 100m);
 
     private static EntryResult BuildDomestic(SimpleEntry entry, VatAccounts vatAccounts, decimal percent)
@@ -106,25 +103,19 @@ public static class SimpleEntryBuilder
             return EntryResult.Failed(EntryErrorKind.VatAmountOutOfRange);
         }
 
-        var net = entry.Amount - vat;
-        var expense = entry.Direction == EntryDirection.Expense;
-
         // Expense: the cost and the deductible VAT are debits, the payment a credit.
         // Income: the payment is a debit, the income and the VAT owed are credits.
-        var sign = expense ? 1 : -1;
+        var expense = entry.Direction == EntryDirection.Expense;
         var vatAccount = expense ? vatAccounts.InputVatAccount : vatAccounts.OutputVatAccount;
         var vatRole = expense ? VatLineRole.InputVat : VatLineRole.OutputVat;
 
-        var lines = new List<VoucherLine>
-        {
-            new(entry.AccountNumber, Signed(net, sign), new VatTag(entry.VatCode, percent, VatLineRole.Base)),
-        };
+        var lines = new List<VoucherLine> { AccountLine(entry, entry.Amount - vat, new VatTag(entry.VatCode, percent, VatLineRole.Base)) };
         if (!vat.IsZero)
         {
-            lines.Add(new VoucherLine(vatAccount, Signed(vat, sign), new VatTag(entry.VatCode, percent, vatRole)));
+            lines.Add(new VoucherLine(vatAccount, ForDirection(entry, vat), new VatTag(entry.VatCode, percent, vatRole)));
         }
 
-        lines.Add(new VoucherLine(entry.CounterAccountNumber, Signed(entry.Amount, -sign)));
+        lines.Add(CounterLine(entry));
         return EntryResult.Built(Draft(entry, lines));
     }
 
@@ -133,28 +124,28 @@ public static class SimpleEntryBuilder
         // Reverse charge: the invoice amount is the cost; the company owes VAT on it and deducts the
         // same VAT, so the two VAT lines cancel out but both are declared (docs/regler.md).
         var vat = VatOnTopOf(entry.Amount, percent);
-        var lines = MoveMoney(entry, entry.Amount, new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.Base));
+        var lines = new List<VoucherLine> { AccountLine(entry, entry.Amount, new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.Base)) };
         if (!vat.IsZero)
         {
             lines.Add(new VoucherLine(vatAccounts.InputVatAccount, vat, new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.InputVat)));
-            lines.Add(new VoucherLine(vatAccounts.OutputVatAccount, vat.Negate(), new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.OutputVat)));
+            lines.Add(new VoucherLine(vatAccounts.OutputVatAccount, -vat, new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.OutputVat)));
         }
 
+        lines.Add(CounterLine(entry));
         return Draft(entry, lines);
     }
 
-    /// <summary>The account line and the counter line, without any VAT line.</summary>
-    private static List<VoucherLine> MoveMoney(SimpleEntry entry, Money amount, VatTag? baseTag = null)
-    {
-        var sign = entry.Direction == EntryDirection.Expense ? 1 : -1;
-        return
-        [
-            new VoucherLine(entry.AccountNumber, Signed(amount, sign), baseTag),
-            new VoucherLine(entry.CounterAccountNumber, Signed(amount, -sign)),
-        ];
-    }
+    /// <summary>The line on the cost or income account.</summary>
+    private static VoucherLine AccountLine(SimpleEntry entry, Money amount, VatTag? vat) =>
+        new(entry.AccountNumber, ForDirection(entry, amount), vat);
 
-    private static Money Signed(Money amount, int sign) => sign >= 0 ? amount : amount.Negate();
+    /// <summary>The line where the whole amount was paid from or received to, on the opposite side.</summary>
+    private static VoucherLine CounterLine(SimpleEntry entry) =>
+        new(entry.CounterAccountNumber, -ForDirection(entry, entry.Amount));
+
+    /// <summary>An amount as a debit for an expense and as a credit for income.</summary>
+    private static Money ForDirection(SimpleEntry entry, Money amount) =>
+        entry.Direction == EntryDirection.Expense ? amount : -amount;
 
     private static VoucherDraft Draft(SimpleEntry entry, IEnumerable<VoucherLine> lines) =>
         new(entry.Date, entry.Description, lines);

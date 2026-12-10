@@ -1,0 +1,796 @@
+using System.Security.Cryptography;
+using Microsoft.Data.Sqlite;
+using Redovisaren.Core;
+using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
+using Redovisaren.Core.Vat;
+
+namespace Redovisaren.Storage;
+
+/// <summary>
+/// One company's books in one SQLite file: settings, accounts, fiscal years, vouchers and the
+/// documents behind them. While a file is open no other program can open it.
+/// </summary>
+/// <remarks>
+/// The file is the only copy of the books. Every method reads what it needs from the file, and
+/// every change is checked by the core library's rules and then written in one transaction, so
+/// nothing in memory can differ from the file. The file itself also refuses changes to booked
+/// vouchers (see <see cref="Schema"/>).
+/// </remarks>
+public sealed class BookkeepingFile : IDisposable
+{
+    /// <summary>The file name extension of bookkeeping files.</summary>
+    public const string Extension = ".redovisaren";
+
+    // SQLite's primary result codes, from https://sqlite.org/rescode.html.
+    private const int SqlitePermission = 3;
+    private const int SqliteBusy = 5;
+    private const int SqliteLocked = 6;
+    private const int SqliteReadOnly = 8;
+    private const int SqliteIoError = 10;
+    private const int SqliteFull = 13;
+    private const int SqliteCantOpen = 14;
+
+    private readonly SqliteConnection _connection;
+
+    private BookkeepingFile(string path, SqliteConnection connection)
+    {
+        Path = path;
+        _connection = connection;
+    }
+
+    public string Path { get; }
+
+    /// <summary>Creates a new bookkeeping file and opens it. Never overwrites an existing file.</summary>
+    /// <exception cref="BookkeepingFileException">A file already exists at the path, or no file can be made there.</exception>
+    /// <exception cref="ArgumentException">
+    /// The settings break a rule. Check them first with <see cref="CompanySettingsValidator"/>.
+    /// </exception>
+    public static BookkeepingFile Create(string path, CompanySettings settings, IEnumerable<Account> accounts, FiscalYear firstYear)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(accounts);
+        ArgumentNullException.ThrowIfNull(firstYear);
+
+        var chart = new ChartOfAccounts(accounts);
+        var errors = CompanySettingsValidator.Validate(settings, chart);
+        if (errors.Count > 0)
+        {
+            throw new ArgumentException($"The settings cannot be used: {errors[0].Kind}.", nameof(settings));
+        }
+
+        return WriteNewFile(path, () => OpenWith(path, file =>
+        {
+            file.Lock();
+            file.WriteNewBooks(settings, chart, firstYear);
+        }));
+    }
+
+    /// <summary>Opens a bookkeeping file, reads the settings and checks every rule on the books in it.</summary>
+    /// <exception cref="BookkeepingFileException">
+    /// The file is missing, in use, write-protected, not a bookkeeping file, damaged, too new or breaks a rule.
+    /// </exception>
+    public static BookkeepingFile Open(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (!File.Exists(path))
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotFound, $"There is no file at {path}.");
+        }
+
+        try
+        {
+            return OpenWith(path, file =>
+            {
+                // Checked first and with reads only, so that a SQLite file from another program keeps its journal mode.
+                file.CheckFormat();
+                file.Lock();
+
+                // Reading the settings and the books checks that they can be read, and the books of each
+                // fiscal year are checked against every bookkeeping rule.
+                _ = file.Settings();
+                foreach (var year in file.FiscalYears())
+                {
+                    file.ReadBooks(year);
+                }
+            });
+        }
+        catch (SqliteException e) when (FileErrorKind(e) is { } kind)
+        {
+            throw new BookkeepingFileException(kind, $"{path} cannot be opened.", e);
+        }
+        catch (Exception e) when (e is SqliteException || IsUnreadable(e))
+        {
+            // Any other SQLite error: not a SQLite file, a damaged one, or one without a bookkeeping file's
+            // tables. Or values that can each be read but not built into books, such as amounts too large
+            // to add up, which only a file changed by another program can have.
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{path} is not a bookkeeping file, or it is damaged.", e);
+        }
+    }
+
+    /// <summary>The company settings.</summary>
+    public CompanySettings Settings()
+    {
+        var methods = Query(
+            "SELECT name, account_number FROM payment_method ORDER BY position",
+            row => new PaymentMethod(row.GetString(0), row.GetString(1)));
+        var settings = Query(
+            "SELECT name, business_id, input_vat_account, output_vat_account FROM company",
+            row => new CompanySettings(
+                row.GetString(0),
+                row.IsDBNull(1) ? null : row.GetString(1),
+                new VatAccounts(row.GetString(2), row.GetString(3)),
+                methods));
+        return settings.SingleOrDefault()
+            ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no company settings.");
+    }
+
+    /// <summary>The company's accounts.</summary>
+    public ChartOfAccounts Chart() => new(Query(
+        "SELECT number, name, type, is_active FROM account",
+        row => new Account(row.GetString(0), row.GetString(1), ParseEnum<AccountType>(row.GetString(2)), row.GetBoolean(3))));
+
+    /// <summary>The fiscal years in the file, oldest first.</summary>
+    public IReadOnlyList<FiscalYear> FiscalYears() => [.. StoredYears().Select(y => y.Year)];
+
+    /// <summary>The books of a fiscal year, as they are in the file now.</summary>
+    /// <exception cref="ArgumentException">The file has no such fiscal year.</exception>
+    public IReadOnlyLedger Ledger(FiscalYear year) => ReadBooks(year).Ledger;
+
+    /// <summary>
+    /// Books a voucher and links documents to it, from the inbox or ones that already belong to
+    /// other vouchers. On refusal nothing is written.
+    /// </summary>
+    /// <exception cref="ArgumentException">A document is unknown.</exception>
+    public BookingResult Book(FiscalYear year, VoucherDraft draft, IEnumerable<long>? attachmentIds = null)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        List<long> documents = [.. (attachmentIds ?? []).Distinct()];
+        foreach (var id in documents)
+        {
+            RequireDocument(id, nameof(attachmentIds));
+        }
+
+        var (yearId, ledger) = ReadBooks(year);
+        return SaveIfBooked(yearId, ledger.Book(draft), documents);
+    }
+
+    /// <summary>Books a correction that reverses an earlier voucher. On refusal nothing is written.</summary>
+    public BookingResult BookCorrection(FiscalYear year, int originalNumber, DateOnly date, string description)
+    {
+        var (yearId, ledger) = ReadBooks(year);
+        return SaveIfBooked(yearId, ledger.BookCorrection(originalNumber, date, description), []);
+    }
+
+    /// <summary>
+    /// Links a document to a voucher that is already booked, for example a receipt found later. A
+    /// voucher in a locked year gets no new documents (CLAUDE.md rule 9).
+    /// </summary>
+    /// <exception cref="ArgumentException">The voucher or the document is unknown, or the document already belongs to the voucher.</exception>
+    /// <exception cref="InvalidOperationException">The fiscal year is locked.</exception>
+    public void AttachToVoucher(FiscalYear year, int voucherNumber, long attachmentId)
+    {
+        var (yearId, ledger) = ReadBooks(year);
+        if (ledger.FiscalYear.IsLocked)
+        {
+            throw new InvalidOperationException($"The fiscal year starting {ledger.FiscalYear.Start:yyyy-MM-dd} is locked.");
+        }
+
+        if (ledger.FindVoucher(voucherNumber) is null)
+        {
+            throw new ArgumentException($"There is no voucher {voucherNumber}.", nameof(voucherNumber));
+        }
+
+        var document = RequireDocument(attachmentId, nameof(attachmentId));
+        if (document.Vouchers.Contains(new VoucherReference(ledger.FiscalYear.Start, voucherNumber)))
+        {
+            throw new ArgumentException($"Document {attachmentId} already belongs to voucher {voucherNumber}.", nameof(attachmentId));
+        }
+
+        Write(transaction => LinkDocument(transaction, yearId, voucherNumber, attachmentId));
+    }
+
+    /// <summary>Replaces the opening balances of a fiscal year. On errors nothing is written.</summary>
+    public IReadOnlyList<OpeningBalanceError> SetOpeningBalances(FiscalYear year, IReadOnlyDictionary<string, Money> balances)
+    {
+        var (yearId, ledger) = ReadBooks(year);
+        var errors = ledger.SetOpeningBalances(balances);
+        if (errors.Count == 0)
+        {
+            Write(transaction =>
+            {
+                Execute(transaction, "DELETE FROM opening_balance WHERE fiscal_year_id = $year", ("$year", yearId));
+                foreach (var (account, amount) in ledger.OpeningBalances)
+                {
+                    Execute(
+                        transaction,
+                        "INSERT INTO opening_balance (fiscal_year_id, account_number, amount_cents) VALUES ($year, $account, $amount)",
+                        ("$year", yearId),
+                        ("$account", account),
+                        ("$amount", amount.Cents));
+                }
+            });
+        }
+
+        return errors;
+    }
+
+    /// <summary>Locks a fiscal year for good. After this nothing can be booked in it.</summary>
+    public void LockFiscalYear(FiscalYear year)
+    {
+        var yearId = StoredYear(year).Id;
+        Write(transaction => Execute(transaction, "UPDATE fiscal_year SET is_locked = 1 WHERE id = $year", ("$year", yearId)));
+    }
+
+    /// <summary>Adds an account. Its number cannot change later.</summary>
+    /// <exception cref="ArgumentException">An account with the same number already exists.</exception>
+    public void AddAccount(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        if (Chart().TryGet(account.Number, out _))
+        {
+            throw new ArgumentException($"Account {account.Number} already exists.", nameof(account));
+        }
+
+        Write(transaction => InsertAccount(transaction, account));
+    }
+
+    /// <summary>Renames an account, or makes it inactive or active again. On errors nothing is written.</summary>
+    /// <returns>What the change would break in the company settings: an account they use stays active.</returns>
+    /// <exception cref="ArgumentException">There is no such account, or the name is empty.</exception>
+    public IReadOnlyList<SettingsError> UpdateAccount(string number, string name, bool isActive)
+    {
+        ArgumentNullException.ThrowIfNull(number);
+        var chart = Chart();
+        if (!chart.TryGet(number, out var existing))
+        {
+            throw new ArgumentException($"There is no account {number}.", nameof(number));
+        }
+
+        // Built by the core library, so that the same rules apply as to a new account.
+        var updated = new Account(number, name, existing.Type, isActive);
+        var chartAfterChange = new ChartOfAccounts(chart.Accounts.Select(a => a.Number == number ? updated : a));
+        var errors = CompanySettingsValidator.Validate(Settings(), chartAfterChange);
+        if (errors.Count == 0)
+        {
+            Write(transaction => Execute(
+                transaction,
+                "UPDATE account SET name = $name, is_active = $active WHERE number = $number",
+                ("$name", updated.Name),
+                ("$active", updated.IsActive),
+                ("$number", number)));
+        }
+
+        return errors;
+    }
+
+    /// <summary>Replaces the company settings. On errors nothing is written.</summary>
+    public IReadOnlyList<SettingsError> UpdateSettings(CompanySettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var errors = CompanySettingsValidator.Validate(settings, Chart());
+        if (errors.Count == 0)
+        {
+            Write(transaction =>
+            {
+                Execute(transaction, "DELETE FROM payment_method; DELETE FROM company;");
+                WriteSettings(transaction, settings);
+            });
+        }
+
+        return errors;
+    }
+
+    /// <summary>
+    /// Stores a document in the inbox. Exactly the same document is stored only once; then the
+    /// existing one is returned, with the vouchers it belongs to.
+    /// </summary>
+    public AddAttachmentResult AddAttachment(string fileName, string contentType, byte[] data)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+        ArgumentNullException.ThrowIfNull(data);
+        if (data.Length == 0)
+        {
+            throw new ArgumentException("A document cannot be empty.", nameof(data));
+        }
+
+        var sha256 = Convert.ToHexStringLower(SHA256.HashData(data));
+        var existing = DocumentWithHash(sha256);
+        if (existing is not null)
+        {
+            return new AddAttachmentResult(existing, AlreadyExisted: true);
+        }
+
+        Write(transaction => Execute(
+            transaction,
+            "INSERT INTO attachment (file_name, content_type, sha256, added_at, data) VALUES ($name, $type, $sha, $now, $data)",
+            ("$name", System.IO.Path.GetFileName(fileName)),
+            ("$type", contentType),
+            ("$sha", sha256),
+            ("$now", DateTimeOffset.UtcNow),
+            ("$data", data)));
+        return new AddAttachmentResult(DocumentWithHash(sha256)!, AlreadyExisted: false);
+    }
+
+    /// <summary>Documents that do not belong to any voucher yet, oldest first.</summary>
+    public IReadOnlyList<AttachmentInfo> Inbox() => QueryAttachments("a.id NOT IN (SELECT attachment_id FROM voucher_attachment)");
+
+    /// <summary>The documents of a booked voucher.</summary>
+    public IReadOnlyList<AttachmentInfo> AttachmentsOf(FiscalYear year, int voucherNumber) =>
+        QueryAttachments(
+            "a.id IN (SELECT attachment_id FROM voucher_attachment WHERE fiscal_year_id = $year AND voucher_number = $number)",
+            ("$year", StoredYear(year).Id),
+            ("$number", voucherNumber));
+
+    public AttachmentInfo? FindAttachment(long id) => QueryAttachments("a.id = $id", ("$id", id)).SingleOrDefault();
+
+    /// <summary>The content of a stored document.</summary>
+    public byte[] ReadAttachment(long id) =>
+        Query("SELECT data FROM attachment WHERE id = $id", row => row.GetFieldValue<byte[]>(0), ("$id", id)).SingleOrDefault()
+        ?? throw new ArgumentException($"There is no document {id}.", nameof(id));
+
+    /// <summary>Removes a document from the inbox. A document that belongs to a voucher cannot be removed.</summary>
+    /// <exception cref="ArgumentException">The document is unknown or belongs to a voucher.</exception>
+    public void RemoveFromInbox(long id)
+    {
+        if (RequireDocument(id, nameof(id)).Vouchers.Count > 0)
+        {
+            throw new ArgumentException($"Document {id} belongs to a voucher.", nameof(id));
+        }
+
+        Write(transaction => Execute(transaction, "DELETE FROM attachment WHERE id = $id", ("$id", id)));
+    }
+
+    /// <summary>
+    /// Writes a complete copy of the file to another path, without closing it. The copy is itself a
+    /// bookkeeping file that can be opened.
+    /// </summary>
+    /// <exception cref="BookkeepingFileException">A file already exists at the path, or no file can be made there.</exception>
+    public void BackupTo(string destinationPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        WriteNewFile(destinationPath, () =>
+        {
+            using var destination = Connect(destinationPath);
+            _connection.BackupDatabase(destination);
+        });
+    }
+
+    public void Dispose() => _connection.Dispose();
+
+    /// <summary>
+    /// Makes a new file where nothing is and lets <paramref name="write"/> write it. A file that is
+    /// already there, or that appears after the path was chosen, is never overwritten. If writing
+    /// fails, the half-made file is removed, and a problem with the drive is reported as such.
+    /// </summary>
+    /// <param name="write">Writes the file, and closes what it opened if it fails.</param>
+    private static T WriteNewFile<T>(string path, Func<T> write)
+    {
+        ClaimNewFile(path);
+        try
+        {
+            return write();
+        }
+        catch (SqliteException e) when (FileErrorKind(e) is { } kind)
+        {
+            RemoveHalfMadeFile(path);
+            throw new BookkeepingFileException(kind, $"{path} could not be written.", e);
+        }
+        catch
+        {
+            RemoveHalfMadeFile(path);
+            throw;
+        }
+    }
+
+    /// <inheritdoc cref="WriteNewFile{T}"/>
+    private static void WriteNewFile(string path, Action write) => WriteNewFile<object?>(path, () =>
+    {
+        write();
+        return null;
+    });
+
+    /// <summary>Makes an empty file, so that nothing else can appear at the path while it is written.</summary>
+    private static void ClaimNewFile(string path)
+    {
+        try
+        {
+            File.Open(path, FileMode.CreateNew).Dispose();
+        }
+        catch (IOException) when (File.Exists(path))
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.AlreadyExists, $"A file already exists at {path}.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NoAccess, $"No file can be made at {path}.", e);
+        }
+    }
+
+    /// <summary>Removes a file made by <see cref="ClaimNewFile"/> after writing it failed.</summary>
+    private static void RemoveHalfMadeFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The half-made file stays, for example on a drive that was removed. The error that made
+            // writing fail is the one to report, so this one is left out.
+        }
+    }
+
+    /// <summary>Opens the file at a path and prepares it; if preparing fails, the file is closed again.</summary>
+    private static BookkeepingFile OpenWith(string path, Action<BookkeepingFile> prepare)
+    {
+        var file = new BookkeepingFile(path, Connect(path));
+        try
+        {
+            prepare(file);
+            return file;
+        }
+        catch
+        {
+            file.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// What a SQLite error says about the file itself, or null when it is not about the file.
+    /// Writing a backup can give an extended result code (526 on Windows when a folder is where
+    /// SQLite needs a file), so only its lowest byte, the primary code, is compared.
+    /// </summary>
+    private static BookkeepingFileErrorKind? FileErrorKind(SqliteException e) => (e.SqliteErrorCode & 0xFF) switch
+    {
+        SqliteBusy or SqliteLocked => BookkeepingFileErrorKind.InUse,
+        SqlitePermission or SqliteReadOnly or SqliteIoError or SqliteFull or SqliteCantOpen => BookkeepingFileErrorKind.NoAccess,
+        _ => null,
+    };
+
+    /// <summary>Opens a file that exists. SQLite reads an empty file as a new, empty database.</summary>
+    private static SqliteConnection Connect(string path)
+    {
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadWrite,
+            Pooling = false,
+            ForeignKeys = true,
+            DefaultTimeout = 2,
+        }.ToString());
+        connection.Open();
+        return connection;
+    }
+
+    /// <summary>
+    /// Reads a value that the file stores by its name. Used in the read function of
+    /// <see cref="Query{T}"/>, which reports an unknown name as a damaged file.
+    /// </summary>
+    private static TEnum ParseEnum<TEnum>(string text)
+        where TEnum : struct, Enum =>
+        Enum.TryParse<TEnum>(text, ignoreCase: false, out var value) && Enum.IsDefined(value)
+            ? value
+            : throw new FormatException($"Unknown value '{text}' for {typeof(TEnum).Name}.");
+
+    private static VoucherLine ReadLine(SqliteDataReader row)
+    {
+        var vat = row.IsDBNull(3)
+            ? null
+            : new VatTag(ParseEnum<VatCode>(row.GetString(3)), row.GetDecimal(4), ParseEnum<VatLineRole>(row.GetString(5)));
+        return new VoucherLine(row.GetString(1), new Money(row.GetInt64(2)), vat);
+    }
+
+    /// <summary>Checks that the file is a bookkeeping file that this version of the program can read. Only reads.</summary>
+    private void CheckFormat()
+    {
+        if (Query("PRAGMA application_id", row => row.GetInt64(0)).Single() != Schema.ApplicationId)
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{Path} is not a bookkeeping file.");
+        }
+
+        var version = Query("PRAGMA user_version", row => row.GetInt64(0)).Single();
+        if (version > Schema.Version)
+        {
+            throw new BookkeepingFileException(
+                BookkeepingFileErrorKind.NewerVersion,
+                $"{Path} was written by a newer version of the program (file version {version}).");
+        }
+
+        if (version < Schema.Version)
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{Path} has an unknown file version {version}.");
+        }
+    }
+
+    /// <summary>
+    /// Takes the file's lock, which the connection keeps until it is closed, so that no other program
+    /// can read or change the file in the meantime.
+    /// </summary>
+    private void Lock()
+    {
+        // The change that is rolled back checks that the file can be written, and its folder too, where
+        // SQLite keeps the journal. Otherwise a write-protected file would open for reading only, and
+        // SQLite would say so only at the first booking.
+        Execute(
+            transaction: null,
+            $"""
+            PRAGMA locking_mode = EXCLUSIVE;
+            PRAGMA journal_mode = DELETE;
+            PRAGMA synchronous = FULL;
+            BEGIN EXCLUSIVE;
+            PRAGMA user_version = {Schema.Version};
+            ROLLBACK;
+            """);
+    }
+
+    private void WriteNewBooks(CompanySettings settings, ChartOfAccounts chart, FiscalYear firstYear) => Write(transaction =>
+    {
+        Execute(transaction, Schema.CreateTables);
+        Execute(transaction, $"PRAGMA application_id = {Schema.ApplicationId}; PRAGMA user_version = {Schema.Version};");
+        Execute(transaction, "INSERT INTO file_info (key, value) VALUES ('created_at', $now)", ("$now", DateTimeOffset.UtcNow));
+        foreach (var account in chart.Accounts)
+        {
+            InsertAccount(transaction, account);
+        }
+
+        WriteSettings(transaction, settings);
+        Execute(
+            transaction,
+            "INSERT INTO fiscal_year (start_date, end_date, is_locked) VALUES ($start, $end, $locked)",
+            ("$start", firstYear.Start),
+            ("$end", firstYear.End),
+            ("$locked", firstYear.IsLocked));
+    });
+
+    private List<(long Id, FiscalYear Year)> StoredYears() => Query(
+        "SELECT id, start_date, end_date, is_locked FROM fiscal_year ORDER BY start_date",
+        row => (row.GetInt64(0), new FiscalYear(row.GetFieldValue<DateOnly>(1), row.GetFieldValue<DateOnly>(2), row.GetBoolean(3))));
+
+    /// <summary>The fiscal year in the file that starts on the same day as <paramref name="year"/>.</summary>
+    private (long Id, FiscalYear Year) StoredYear(FiscalYear year)
+    {
+        ArgumentNullException.ThrowIfNull(year);
+        var stored = StoredYears().Find(y => y.Year.Start == year.Start);
+        return stored.Year is null
+            ? throw new ArgumentException($"The file has no fiscal year starting {year.Start:yyyy-MM-dd}.", nameof(year))
+            : stored;
+    }
+
+    /// <summary>A fiscal year's books, read from the file and checked by the core rules.</summary>
+    private (long YearId, Ledger Ledger) ReadBooks(FiscalYear year)
+    {
+        var (id, stored) = StoredYear(year);
+        try
+        {
+            return (id, new Ledger(stored, Chart(), ReadVouchers(id), ReadOpeningBalances(id)));
+        }
+        catch (InvalidBooksException e)
+        {
+            throw new BookkeepingFileException(
+                BookkeepingFileErrorKind.InvalidBooks,
+                $"The books for the fiscal year starting {stored.Start:yyyy-MM-dd} break a bookkeeping rule.",
+                e);
+        }
+    }
+
+    private List<Voucher> ReadVouchers(long yearId)
+    {
+        var lines = Query(
+            """
+            SELECT voucher_number, account_number, amount_cents, vat_code, vat_percent, vat_role
+            FROM voucher_line WHERE fiscal_year_id = $year ORDER BY voucher_number, line_number
+            """,
+            row => (Number: row.GetInt32(0), Line: ReadLine(row)),
+            ("$year", yearId))
+            .ToLookup(l => l.Number, l => l.Line);
+
+        return Query(
+            "SELECT number, date, description, corrects_number FROM voucher WHERE fiscal_year_id = $year ORDER BY number",
+            row => Voucher.Restore(
+                row.GetInt32(0),
+                row.GetFieldValue<DateOnly>(1),
+                row.GetString(2),
+                lines[row.GetInt32(0)],
+                row.IsDBNull(3) ? null : row.GetInt32(3)),
+            ("$year", yearId));
+    }
+
+    private Dictionary<string, Money> ReadOpeningBalances(long yearId) => Query(
+        "SELECT account_number, amount_cents FROM opening_balance WHERE fiscal_year_id = $year",
+        row => (Account: row.GetString(0), Amount: new Money(row.GetInt64(1))),
+        ("$year", yearId))
+        .ToDictionary(b => b.Account, b => b.Amount);
+
+    private AttachmentInfo? DocumentWithHash(string sha256) =>
+        QueryAttachments("a.sha256 = $sha", ("$sha", sha256)).SingleOrDefault();
+
+    /// <summary>The documents that meet a condition, oldest first, each with the vouchers it belongs to.</summary>
+    /// <param name="condition">A condition on the documents, which the queries call <c>a</c>.</param>
+    private List<AttachmentInfo> QueryAttachments(string condition, params (string Name, object? Value)[] parameters)
+    {
+        var vouchers = Query(
+            $"""
+            SELECT va.attachment_id, fy.start_date, va.voucher_number
+            FROM voucher_attachment va
+            JOIN fiscal_year fy ON fy.id = va.fiscal_year_id
+            WHERE va.attachment_id IN (SELECT a.id FROM attachment a WHERE {condition})
+            ORDER BY fy.start_date, va.voucher_number
+            """,
+            row => (DocumentId: row.GetInt64(0), Voucher: new VoucherReference(row.GetFieldValue<DateOnly>(1), row.GetInt32(2))),
+            parameters)
+            .ToLookup(link => link.DocumentId, link => link.Voucher);
+
+        return Query(
+            $"""
+            SELECT a.id, a.file_name, a.content_type, a.sha256, length(a.data), a.added_at
+            FROM attachment a
+            WHERE {condition}
+            ORDER BY a.id
+            """,
+            row => new AttachmentInfo(
+                row.GetInt64(0),
+                row.GetString(1),
+                row.GetString(2),
+                row.GetString(3),
+                row.GetInt64(4),
+                row.GetDateTimeOffset(5),
+                [.. vouchers[row.GetInt64(0)]]),
+            parameters);
+    }
+
+    private AttachmentInfo RequireDocument(long id, string parameterName) =>
+        FindAttachment(id) ?? throw new ArgumentException($"There is no document {id}.", parameterName);
+
+    /// <summary>Writes the voucher if the core rules accepted it. Returns the result either way.</summary>
+    private BookingResult SaveIfBooked(long yearId, BookingResult result, IEnumerable<long> documentIds)
+    {
+        if (result.Voucher is Voucher voucher)
+        {
+            Write(transaction => InsertVoucher(transaction, yearId, voucher, documentIds));
+        }
+
+        return result;
+    }
+
+    /// <summary>Writes a voucher that the core rules accepted, with its lines and documents.</summary>
+    private void InsertVoucher(SqliteTransaction transaction, long yearId, Voucher voucher, IEnumerable<long> documentIds)
+    {
+        // The lines go first: once the voucher row is written, the file accepts no more lines for it.
+        for (var i = 0; i < voucher.Lines.Count; i++)
+        {
+            var line = voucher.Lines[i];
+            Execute(
+                transaction,
+                """
+                INSERT INTO voucher_line (fiscal_year_id, voucher_number, line_number, account_number, amount_cents, vat_code, vat_percent, vat_role)
+                VALUES ($year, $number, $line, $account, $amount, $code, $percent, $role)
+                """,
+                ("$year", yearId),
+                ("$number", voucher.Number),
+                ("$line", i + 1),
+                ("$account", line.AccountNumber),
+                ("$amount", line.Amount.Cents),
+                ("$code", line.Vat?.Code.ToString()),
+                ("$percent", line.Vat?.Percent),
+                ("$role", line.Vat?.Role.ToString()));
+        }
+
+        Execute(
+            transaction,
+            """
+            INSERT INTO voucher (fiscal_year_id, number, date, description, corrects_number, booked_at)
+            VALUES ($year, $number, $date, $description, $corrects, $now)
+            """,
+            ("$year", yearId),
+            ("$number", voucher.Number),
+            ("$date", voucher.Date),
+            ("$description", voucher.Description),
+            ("$corrects", voucher.CorrectsNumber),
+            ("$now", DateTimeOffset.UtcNow));
+
+        foreach (var id in documentIds)
+        {
+            LinkDocument(transaction, yearId, voucher.Number, id);
+        }
+    }
+
+    private void LinkDocument(SqliteTransaction transaction, long yearId, int voucherNumber, long attachmentId) => Execute(
+        transaction,
+        "INSERT INTO voucher_attachment (fiscal_year_id, voucher_number, attachment_id) VALUES ($year, $number, $id)",
+        ("$year", yearId),
+        ("$number", voucherNumber),
+        ("$id", attachmentId));
+
+    private void InsertAccount(SqliteTransaction transaction, Account account) => Execute(
+        transaction,
+        "INSERT INTO account (number, name, type, is_active) VALUES ($number, $name, $type, $active)",
+        ("$number", account.Number),
+        ("$name", account.Name),
+        ("$type", account.Type.ToString()),
+        ("$active", account.IsActive));
+
+    private void WriteSettings(SqliteTransaction transaction, CompanySettings settings)
+    {
+        Execute(
+            transaction,
+            "INSERT INTO company (id, name, business_id, input_vat_account, output_vat_account) VALUES (1, $name, $business, $input, $output)",
+            ("$name", settings.CompanyName),
+            ("$business", settings.BusinessId),
+            ("$input", settings.Vat.InputVatAccount),
+            ("$output", settings.Vat.OutputVatAccount));
+        for (var i = 0; i < settings.PaymentMethods.Count; i++)
+        {
+            Execute(
+                transaction,
+                "INSERT INTO payment_method (position, name, account_number) VALUES ($position, $name, $account)",
+                ("$position", i),
+                ("$name", settings.PaymentMethods[i].Name),
+                ("$account", settings.PaymentMethods[i].AccountNumber));
+        }
+    }
+
+    /// <summary>Makes a change in one transaction: either all of it is written, or none of it.</summary>
+    private void Write(Action<SqliteTransaction> change)
+    {
+        using var transaction = _connection.BeginTransaction();
+        change(transaction);
+        transaction.Commit();
+    }
+
+    private void Execute(SqliteTransaction? transaction, string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(sql, transaction, parameters);
+        command.RunAll();
+    }
+
+    /// <summary>Runs a query and turns each row into a value.</summary>
+    private List<T> Query<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(sql, transaction: null, parameters);
+        using var reader = command.ExecuteReader();
+        var rows = new List<T>();
+        while (reader.Read())
+        {
+            rows.Add(ReadRow(reader, read));
+        }
+
+        return rows;
+    }
+
+    /// <summary>Turns a row into a value, whenever the file is read.</summary>
+    private T ReadRow<T>(SqliteDataReader row, Func<SqliteDataReader, T> read)
+    {
+        try
+        {
+            return read(row);
+        }
+        catch (Exception e) when (IsUnreadable(e))
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{Path} holds a value that cannot be read.", e);
+        }
+    }
+
+    /// <summary>
+    /// Whether SQLite or the core library's types refused a value from the file. A bookkeeping file
+    /// never has such values, so the file is damaged or was changed by another program.
+    /// </summary>
+    private static bool IsUnreadable(Exception e) =>
+        e is FormatException or InvalidCastException or OverflowException or ArgumentException or InvalidOperationException;
+
+    private SqliteCommand Command(string sql, SqliteTransaction? transaction, (string Name, object? Value)[] parameters)
+    {
+        var command = _connection.CreateCommand();
+        command.CommandText = sql;
+        command.Transaction = transaction;
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        }
+
+        return command;
+    }
+}

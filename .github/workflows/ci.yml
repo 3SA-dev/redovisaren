@@ -8,18 +8,12 @@ on:
 permissions:
   contents: read
 
-jobs:
-  core:
-    name: Bokföringskärnan (Linux)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 10.0.x
-      - name: Test
-        run: dotnet test --project tests/Redovisaren.Core.Tests -c Release
+# A new push to a pull request makes the run for the previous push pointless, so it is stopped.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+jobs:
   windows:
     name: Hela programmet (Windows)
     runs-on: windows-latest
@@ -31,7 +25,7 @@ jobs:
       - name: Build
         run: dotnet build Redovisaren.slnx -c Release
       - name: Test
-        run: dotnet test --project tests/Redovisaren.Core.Tests -c Release --no-build
+        run: dotnet test --solution Redovisaren.slnx -c Release --no-build
       - name: Screenshots
         run: dotnet run --project tools/Redovisaren.Screenshots -c Release --no-build -- screenshots
       - uses: actions/upload-artifact@v7

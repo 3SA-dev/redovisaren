@@ -5,21 +5,14 @@ namespace Redovisaren.Core.Tests;
 public class VatRateTableTests
 {
     [Theory]
-    [InlineData(2024, 8, 31, 24)]
-    [InlineData(2024, 9, 1, 25.5)]
-    [InlineData(2026, 12, 9, 25.5)]
-    public void GeneralRateFollowsTheDateOfTheEntry(int year, int month, int day, double expected)
+    [InlineData(VatRateKind.General, 2024, 8, 31, 24)]
+    [InlineData(VatRateKind.General, 2024, 9, 1, 25.5)]
+    [InlineData(VatRateKind.General, 2026, 12, 9, 25.5)]
+    [InlineData(VatRateKind.Reduced, 2025, 12, 31, 14)]
+    [InlineData(VatRateKind.Reduced, 2026, 1, 1, 13.5)]
+    public void TheRateFollowsTheDateOfTheEntry(VatRateKind kind, int year, int month, int day, double expected)
     {
-        Assert.True(VatRateTable.Finland.TryGetPercent(VatRateKind.General, new DateOnly(year, month, day), out var percent));
-        Assert.Equal((decimal)expected, percent);
-    }
-
-    [Theory]
-    [InlineData(2025, 12, 31, 14)]
-    [InlineData(2026, 1, 1, 13.5)]
-    public void ReducedRateFollowsTheDateOfTheEntry(int year, int month, int day, double expected)
-    {
-        Assert.True(VatRateTable.Finland.TryGetPercent(VatRateKind.Reduced, new DateOnly(year, month, day), out var percent));
+        Assert.True(VatRateTable.Finland.TryGetPercent(kind, new DateOnly(year, month, day), out var percent));
         Assert.Equal((decimal)expected, percent);
     }
 

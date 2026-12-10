@@ -20,118 +20,129 @@ public sealed record BookingResult
     internal static BookingResult Refused(IReadOnlyList<VoucherError> errors) => new(null, errors);
 }
 
+/// <summary>The books of one fiscal year, for reading only.</summary>
+public interface IReadOnlyLedger
+{
+    FiscalYear FiscalYear { get; }
+
+    /// <summary>The booked vouchers, ordered by number.</summary>
+    IReadOnlyList<Voucher> Vouchers { get; }
+
+    /// <summary>Ingående balanser, ordered by account number. Accounts without a balance are left out.</summary>
+    IReadOnlyDictionary<string, Money> OpeningBalances { get; }
+
+    /// <summary>The voucher with a number, or null if there is none.</summary>
+    Voucher? FindVoucher(int number);
+
+    /// <summary>The balance of an account: its opening balance plus debits minus credits of all booked vouchers.</summary>
+    Money Balance(string accountNumber);
+
+    /// <summary>The balance of every account that has an opening balance or has been used, ordered by account number.</summary>
+    IReadOnlyDictionary<string, Money> Balances();
+}
+
 /// <summary>
 /// The books of one fiscal year: the booked vouchers, in number order. Vouchers can only be added,
 /// never changed or removed (CLAUDE.md rule 7).
 /// </summary>
-public sealed class Ledger
+public sealed class Ledger : IReadOnlyLedger
 {
+    private readonly ChartOfAccounts _chart;
     private readonly List<Voucher> _vouchers = [];
-    private readonly HashSet<int> _correctedNumbers = [];
+    private SortedDictionary<string, Money> _openingBalances;
 
     /// <param name="fiscalYear">The fiscal year the books cover.</param>
     /// <param name="chart">The company's accounts.</param>
     /// <param name="bookedVouchers">Vouchers booked earlier, for example read from disk.</param>
-    /// <exception cref="InvalidOperationException">
-    /// The earlier vouchers break a rule: numbers with gaps, an unbalanced voucher, and so on.
-    /// Books like that must not be used silently.
-    /// </exception>
-    public Ledger(FiscalYear fiscalYear, ChartOfAccounts chart, IEnumerable<Voucher>? bookedVouchers = null)
+    /// <param name="openingBalances">Ingående balanser: balance sheet accounts at the start of the year.</param>
+    /// <exception cref="InvalidBooksException">The earlier vouchers or opening balances break a rule.</exception>
+    public Ledger(
+        FiscalYear fiscalYear,
+        ChartOfAccounts chart,
+        IEnumerable<Voucher>? bookedVouchers = null,
+        IReadOnlyDictionary<string, Money>? openingBalances = null)
     {
         ArgumentNullException.ThrowIfNull(fiscalYear);
         ArgumentNullException.ThrowIfNull(chart);
-        Chart = chart;
+        FiscalYear = fiscalYear;
+        _chart = chart;
 
-        // Earlier vouchers are checked against an unlocked year, since a locked year still holds
-        // the vouchers it was locked with.
-        FiscalYear = fiscalYear with { IsLocked = false };
-        foreach (var voucher in (bookedVouchers ?? []).OrderBy(v => v.Number))
+        openingBalances ??= new Dictionary<string, Money>();
+        var openingErrors = OpeningBalanceValidator.ValidateRestored(openingBalances, chart);
+        if (openingErrors.Count > 0)
         {
-            if (voucher.Number != _vouchers.Count + 1)
-            {
-                throw new InvalidOperationException(
-                    $"Voucher numbers must run without gaps, but number {voucher.Number} follows {_vouchers.Count}.");
-            }
-
-            // An account may have been made inactive after the voucher was booked; that is allowed.
-            var draft = new VoucherDraft(voucher.Date, voucher.Description, voucher.Lines);
-            var errors = Validate(draft, voucher.CorrectsNumber)
-                .Where(e => e.Kind != VoucherErrorKind.InactiveAccount)
-                .ToList();
-            if (errors.Count > 0)
-            {
-                throw new InvalidOperationException(
-                    $"Voucher {voucher.Number} breaks a bookkeeping rule: {errors[0].Kind}.");
-            }
-
-            Add(voucher);
+            throw new InvalidBooksException(openingErrors[0]);
         }
 
-        FiscalYear = fiscalYear;
+        _openingBalances = WithoutZeros(openingBalances);
+
+        foreach (var voucher in (bookedVouchers ?? []).OrderBy(v => v.Number))
+        {
+            Restore(voucher);
+        }
     }
 
-    public FiscalYear FiscalYear { get; private set; }
+    public FiscalYear FiscalYear { get; }
 
-    public ChartOfAccounts Chart { get; }
-
-    /// <summary>The booked vouchers, ordered by number.</summary>
     public IReadOnlyList<Voucher> Vouchers => _vouchers;
+
+    public IReadOnlyDictionary<string, Money> OpeningBalances => _openingBalances;
+
+    private int NextNumber => _vouchers.Count + 1;
 
     /// <summary>Books a draft. On success it gets the next number in sequence.</summary>
     public BookingResult Book(VoucherDraft draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        var errors = Validate(draft, correctsNumber: null);
-        if (errors.Count > 0)
-        {
-            return BookingResult.Refused(errors);
-        }
-
-        var voucher = new Voucher(_vouchers.Count + 1, draft.Date, draft.Description, draft.Lines, correctsNumber: null);
-        Add(voucher);
-        return BookingResult.Booked(voucher);
+        return BookChecked(draft, VoucherValidator.Validate(draft, _chart, FiscalYear), correctsNumber: null);
     }
 
     /// <summary>
     /// Books a correction: a new voucher that reverses every line of an earlier one. The earlier
-    /// voucher stays as it was. A voucher can be corrected once.
+    /// voucher stays as it was. A voucher can be corrected once, also when one of its accounts has
+    /// been made inactive since.
     /// </summary>
     public BookingResult BookCorrection(int originalNumber, DateOnly date, string description)
     {
         ArgumentNullException.ThrowIfNull(description);
-        var original = _vouchers.Find(v => v.Number == originalNumber);
+        var original = FindVoucher(originalNumber);
         if (original is null)
         {
             return BookingResult.Refused([new VoucherError(VoucherErrorKind.CorrectedVoucherNotFound)]);
         }
 
-        var reversed = original.Lines.Select(l => new VoucherLine(l.AccountNumber, l.Amount.Negate(), l.Vat));
-        var draft = new VoucherDraft(date, description, reversed);
-        var errors = Validate(draft, originalNumber);
-        if (errors.Count > 0)
-        {
-            return BookingResult.Refused(errors);
-        }
-
-        var voucher = new Voucher(_vouchers.Count + 1, draft.Date, draft.Description, draft.Lines, originalNumber);
-        Add(voucher);
-        return BookingResult.Booked(voucher);
+        var reversed = new VoucherDraft(date, description, original.Lines.Select(l => new VoucherLine(l.AccountNumber, -l.Amount, l.Vat)));
+        return BookChecked(reversed, VoucherValidator.ValidateCorrection(reversed, _chart, FiscalYear), originalNumber);
     }
 
-    /// <summary>Locks the fiscal year. After this no vouchers can be booked in it (CLAUDE.md rule 9).</summary>
-    public void Lock() => FiscalYear = FiscalYear with { IsLocked = true };
+    /// <summary>
+    /// Replaces the opening balances, for example once the previous year's bokslut is final. Not
+    /// allowed in a locked year. On errors nothing changes.
+    /// </summary>
+    public IReadOnlyList<OpeningBalanceError> SetOpeningBalances(IReadOnlyDictionary<string, Money> balances)
+    {
+        ArgumentNullException.ThrowIfNull(balances);
+        var errors = OpeningBalanceValidator.Validate(balances, _chart, FiscalYear);
+        if (errors.Count == 0)
+        {
+            _openingBalances = WithoutZeros(balances);
+        }
 
-    /// <summary>The balance of an account: debits minus credits of all booked vouchers.</summary>
+        return errors;
+    }
+
+    public Voucher? FindVoucher(int number) =>
+        number >= 1 && number <= _vouchers.Count ? _vouchers[number - 1] : null;
+
     public Money Balance(string accountNumber)
     {
         ArgumentNullException.ThrowIfNull(accountNumber);
-        return Money.Sum(_vouchers.SelectMany(v => v.Lines).Where(l => l.AccountNumber == accountNumber).Select(l => l.Amount));
+        return Balances().GetValueOrDefault(accountNumber);
     }
 
-    /// <summary>The balance of every account that has been used, ordered by account number.</summary>
     public IReadOnlyDictionary<string, Money> Balances()
     {
-        var balances = new SortedDictionary<string, Money>(StringComparer.Ordinal);
+        var balances = new SortedDictionary<string, Money>(_openingBalances, StringComparer.Ordinal);
         foreach (var line in _vouchers.SelectMany(v => v.Lines))
         {
             balances[line.AccountNumber] = balances.GetValueOrDefault(line.AccountNumber) + line.Amount;
@@ -140,30 +151,59 @@ public sealed class Ledger
         return balances;
     }
 
-    private List<VoucherError> Validate(VoucherDraft draft, int? correctsNumber)
+    private static SortedDictionary<string, Money> WithoutZeros(IReadOnlyDictionary<string, Money> balances) =>
+        new(balances.Where(b => !b.Value.IsZero).ToDictionary(), StringComparer.Ordinal);
+
+    /// <summary>Books a draft with the next number, unless it breaks a rule.</summary>
+    /// <param name="draft">The voucher to book.</param>
+    /// <param name="ruleErrors">The rules the draft breaks, from <see cref="VoucherValidator"/>.</param>
+    /// <param name="correctsNumber">The voucher it corrects, if it is a correction.</param>
+    private BookingResult BookChecked(VoucherDraft draft, IEnumerable<VoucherError> ruleErrors, int? correctsNumber)
     {
-        var errors = VoucherValidator.Validate(draft, Chart, FiscalYear).ToList();
-        if (correctsNumber is int number)
+        var errors = ruleErrors.Concat(CorrectionErrors(correctsNumber)).ToList();
+        if (errors.Count > 0)
         {
-            if (!_vouchers.Exists(v => v.Number == number))
-            {
-                errors.Add(new VoucherError(VoucherErrorKind.CorrectedVoucherNotFound));
-            }
-            else if (_correctedNumbers.Contains(number))
-            {
-                errors.Add(new VoucherError(VoucherErrorKind.VoucherAlreadyCorrected));
-            }
+            return BookingResult.Refused(errors);
         }
 
-        return errors;
+        var voucher = new Voucher(NextNumber, draft.Date, draft.Description, draft.Lines, correctsNumber);
+        _vouchers.Add(voucher);
+        return BookingResult.Booked(voucher);
     }
 
-    private void Add(Voucher voucher)
+    /// <summary>Adds a voucher booked earlier, after checking the rules that hold for good.</summary>
+    private void Restore(Voucher voucher)
     {
-        _vouchers.Add(voucher);
-        if (voucher.CorrectsNumber is int corrected)
+        if (voucher.Number != NextNumber)
         {
-            _correctedNumbers.Add(corrected);
+            throw new InvalidBooksException(voucher.Number, new VoucherError(VoucherErrorKind.NumberOutOfSequence));
         }
+
+        var draft = new VoucherDraft(voucher.Date, voucher.Description, voucher.Lines);
+        var errors = VoucherValidator.ValidateRestored(draft, _chart, FiscalYear).Concat(CorrectionErrors(voucher.CorrectsNumber)).ToList();
+        if (errors.Count > 0)
+        {
+            throw new InvalidBooksException(voucher.Number, errors[0]);
+        }
+
+        _vouchers.Add(voucher);
+    }
+
+    /// <summary>A correction must point to an earlier voucher, and a voucher can be corrected only once.</summary>
+    private IEnumerable<VoucherError> CorrectionErrors(int? correctsNumber)
+    {
+        if (correctsNumber is not int number)
+        {
+            return [];
+        }
+
+        if (FindVoucher(number) is null)
+        {
+            return [new VoucherError(VoucherErrorKind.CorrectedVoucherNotFound)];
+        }
+
+        return _vouchers.Exists(v => v.CorrectsNumber == number)
+            ? [new VoucherError(VoucherErrorKind.VoucherAlreadyCorrected)]
+            : [];
     }
 }

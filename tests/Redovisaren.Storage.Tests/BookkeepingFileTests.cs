@@ -1,0 +1,443 @@
+using Microsoft.Data.Sqlite;
+using Redovisaren.Core;
+using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Vat;
+using static Redovisaren.Storage.Tests.TestFiles;
+using static Redovisaren.Tests.TestBooks;
+
+namespace Redovisaren.Storage.Tests;
+
+public sealed class BookkeepingFileTests : IDisposable
+{
+    private readonly TempFolder _folder = new();
+
+    public void Dispose() => _folder.Dispose();
+
+    [Fact]
+    public void ReopensWithExactlyTheBooksThatWereWritten()
+    {
+        IReadOnlyList<Voucher> written = [];
+        var path = CreateAndClose(file =>
+        {
+            Assert.Empty(file.SetOpeningBalances(Year2026(), new Dictionary<string, Money> { [Bank] = new(50_000), [OwnerLoan] = new(-50_000) }));
+            Assert.True(file.Book(Year2026(), PurchaseWithVat()).Succeeded);
+            Assert.True(file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 16), "Rättelse av ver. 1").Succeeded);
+            written = file.Ledger(Year2026()).Vouchers;
+        });
+
+        using var reopened = BookkeepingFile.Open(path);
+        var ledger = reopened.Ledger(Year2026());
+
+        Assert.Equal(2, written.Count);
+        Assert.Equivalent(written, ledger.Vouchers, strict: true);
+        Assert.Equal(new Money(50_000), ledger.OpeningBalances[Bank]);
+        Assert.Equivalent(Settings(), reopened.Settings(), strict: true);
+        Assert.Equivalent(Accounts(), reopened.Chart().Accounts, strict: true);
+        Assert.Equal([Year2026()], reopened.FiscalYears());
+    }
+
+    [Fact]
+    public void NumberingContinuesAfterReopening()
+    {
+        var path = CreateAndClose(file => file.Book(Year2026(), PurchaseWithVat()));
+
+        using var reopened = BookkeepingFile.Open(path);
+
+        Assert.Equal(2, reopened.Book(Year2026(), PurchaseWithVat()).Voucher!.Number);
+    }
+
+    [Fact]
+    public void ARefusedVoucherLeavesNothingInTheFile()
+    {
+        var unbalanced = new VoucherDraft(new(2026, 3, 1), "Obalans", [Line(OfficeSupplies, 1.00m), Line(OwnerLoan, -0.99m)]);
+        var path = CreateAndClose(file => Assert.False(file.Book(Year2026(), unbalanced).Succeeded));
+
+        using var reopened = BookkeepingFile.Open(path);
+
+        Assert.Empty(reopened.Ledger(Year2026()).Vouchers);
+    }
+
+    [Theory]
+    [InlineData("UPDATE voucher SET description = 'Ändrad'")]
+    [InlineData("DELETE FROM voucher")]
+    [InlineData("UPDATE voucher_line SET amount_cents = amount_cents + 1")]
+    [InlineData("DELETE FROM voucher_line")]
+    [InlineData("INSERT INTO voucher_line VALUES (1, 1, 99, '7600', 100, NULL, NULL, NULL)")]
+    [InlineData("INSERT INTO voucher VALUES (1, 5, '2026-03-01', 'Lucka', NULL, '2026-03-01')")]
+    [InlineData("BEGIN; INSERT INTO voucher_line VALUES (1, 2, 1, '7600', 100, NULL, NULL, NULL); INSERT INTO voucher VALUES (1, 2, '2026-03-01', 'Obalans', NULL, '2026-03-01'); COMMIT;")]
+    [InlineData("DELETE FROM voucher_attachment")]
+    [InlineData("DELETE FROM attachment")]
+    [InlineData("UPDATE attachment SET data = x'00'")]
+    public void TheFileItselfRefusesChangesThatBreakTheBookkeepingRules(string sql)
+    {
+        var path = CreateAndClose(file =>
+        {
+            var receipt = file.AddAttachment("kvitto.jpg", "image/jpeg", [1, 2, 3]);
+            Assert.True(file.Book(Year2026(), PurchaseWithVat(), [receipt.Attachment.Id]).Succeeded);
+        });
+
+        using var raw = RawConnection(path);
+
+        Assert.Throws<SqliteException>(() => RawExecute(raw, sql));
+    }
+
+    [Fact]
+    public void ALockedYearStaysLockedAndTakesNoVouchersOrDocuments()
+    {
+        long receiptId = 0;
+        var path = CreateAndClose(file =>
+        {
+            file.Book(Year2026(), PurchaseWithVat());
+            file.LockFiscalYear(Year2026());
+            receiptId = file.AddAttachment("kvitto.pdf", "application/pdf", [7]).Attachment.Id;
+
+            Assert.Contains(file.Book(Year2026(), PurchaseWithVat()).Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
+            Assert.Throws<InvalidOperationException>(() => file.AttachToVoucher(Year2026(), 1, receiptId));
+        });
+
+        using (var raw = RawConnection(path))
+        {
+            Assert.Throws<SqliteException>(() => RawExecute(raw, "UPDATE fiscal_year SET is_locked = 0"));
+            Assert.Throws<SqliteException>(() => RawExecute(raw, """
+                BEGIN;
+                INSERT INTO voucher_line VALUES (1, 2, 1, '7600', 100, NULL, NULL, NULL);
+                INSERT INTO voucher_line VALUES (1, 2, 2, '2330', -100, NULL, NULL, NULL);
+                INSERT INTO voucher VALUES (1, 2, '2026-05-01', 'Sent', NULL, '2026-05-01');
+                COMMIT;
+                """));
+            Assert.Throws<SqliteException>(() => RawExecute(raw, $"INSERT INTO voucher_attachment (fiscal_year_id, voucher_number, attachment_id) VALUES (1, 1, {receiptId})"));
+        }
+
+        using var reopened = BookkeepingFile.Open(path);
+
+        Assert.True(Assert.Single(reopened.FiscalYears()).IsLocked);
+        Assert.Single(reopened.Ledger(Year2026()).Vouchers);
+        Assert.Equal([receiptId], reopened.Inbox().Select(a => a.Id));
+    }
+
+    [Fact]
+    public void AFileCanOnlyBeOpenInOnePlaceAtATime()
+    {
+        var path = CreateAndClose(created => Assert.Equal(BookkeepingFileErrorKind.InUse, ErrorKindOf(() => BookkeepingFile.Open(created.Path))));
+
+        using var opened = BookkeepingFile.Open(path);
+
+        Assert.Equal(BookkeepingFileErrorKind.InUse, ErrorKindOf(() => BookkeepingFile.Open(path)));
+    }
+
+    [Fact]
+    public void AFileThatAnotherProgramIsReadingCannotBeOpened()
+    {
+        var path = CreateAndClose(_ => { });
+        using var otherProgram = RawConnection(path);
+        RawExecute(otherProgram, "BEGIN; SELECT count(*) FROM account;");
+
+        Assert.Equal(BookkeepingFileErrorKind.InUse, ErrorKindOf(() => BookkeepingFile.Open(path)));
+    }
+
+    [Fact]
+    public void RefusesAFileThatIsNotABookkeepingFileAndLeavesItAsItWas()
+    {
+        var text = _folder.File("anteckningar" + BookkeepingFile.Extension);
+        File.WriteAllText(text, "Det här är ingen bokföring.");
+        var otherDatabase = _folder.File("annan.db");
+        using (var raw = RawConnection(otherDatabase))
+        {
+            RawExecute(raw, "PRAGMA journal_mode = WAL; CREATE TABLE t (x INTEGER);");
+        }
+
+        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Open(text)));
+        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Open(otherDatabase)));
+
+        Assert.Equal("Det här är ingen bokföring.", File.ReadAllText(text));
+        using var check = RawConnection(otherDatabase);
+        using var journalMode = check.CreateCommand();
+        journalMode.CommandText = "PRAGMA journal_mode";
+        Assert.Equal("wal", journalMode.ExecuteScalar());
+    }
+
+    [Theory]
+    [InlineData("DROP TABLE payment_method")]
+    [InlineData("UPDATE fiscal_year SET start_date = '2026-02-30'")]
+    [InlineData("UPDATE account SET name = char(9) WHERE number = '7600'")]
+    [InlineData("PRAGMA user_version = 0")]
+    [InlineData("INSERT INTO opening_balance VALUES (1, '1910', 9223372036854775807), (1, '2330', 1)")]
+    public void RefusesADamagedFile(string damage)
+    {
+        var path = CreateAndClose(_ => { });
+        using (var raw = RawConnection(path))
+        {
+            RawExecute(raw, damage);
+        }
+
+        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Open(path)));
+    }
+
+    [Fact]
+    public void RefusesAWriteProtectedFileBeforeAnythingIsBooked()
+    {
+        var path = CreateAndClose(_ => { });
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        try
+        {
+            Assert.SkipWhen(CanWrite(path), "This user can write to write-protected files, as root can on Linux, so the case cannot be made here.");
+
+            Assert.Equal(BookkeepingFileErrorKind.NoAccess, ErrorKindOf(() => BookkeepingFile.Open(path)));
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
+    public void RefusesBooksThatWereChangedBehindTheProgramsBack()
+    {
+        var path = CreateAndClose(file => file.Book(Year2026(), PurchaseWithVat()));
+
+        // Another tool removes the file's own protection and adds a voucher that does not balance.
+        using (var raw = RawConnection(path))
+        {
+            RawExecute(raw, """
+                BEGIN;
+                DROP TRIGGER voucher_lines_balance;
+                INSERT INTO voucher_line VALUES (1, 2, 1, '7600', 100, NULL, NULL, NULL);
+                INSERT INTO voucher_line VALUES (1, 2, 2, '2330', -90, NULL, NULL, NULL);
+                INSERT INTO voucher VALUES (1, 2, '2026-04-01', 'Obalans', NULL, '2026-04-01');
+                COMMIT;
+                """);
+        }
+
+        var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path));
+
+        Assert.Equal(BookkeepingFileErrorKind.InvalidBooks, error.Kind);
+        Assert.Equal(2, Assert.IsType<InvalidBooksException>(error.InnerException).VoucherNumber);
+    }
+
+    [Fact]
+    public void NeitherANewFileNorABackupOverwritesAFile()
+    {
+        var existing = _folder.File("finns" + BookkeepingFile.Extension);
+        File.WriteAllText(existing, "viktigt");
+        using var file = CreateFile(_folder);
+
+        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => CreateFile(existing)));
+        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => file.BackupTo(existing)));
+        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => file.BackupTo(file.Path)));
+
+        Assert.Equal("viktigt", File.ReadAllText(existing));
+    }
+
+    [Fact]
+    public void ReportsAFolderWhereNoFileCanBeMade()
+    {
+        var path = System.IO.Path.Combine(_folder.Path, "saknas", "bolaget" + BookkeepingFile.Extension);
+
+        Assert.Equal(BookkeepingFileErrorKind.NoAccess, ErrorKindOf(() => CreateFile(path)));
+    }
+
+    [Fact]
+    public void ReportsAFileThatCannotBeWrittenAndLeavesNoHalfMadeFile()
+    {
+        // A folder where SQLite keeps the journal stops the writing after the file is made. Unlike a
+        // write-protected file, it stops root too.
+        var path = _folder.File("ny" + BookkeepingFile.Extension);
+        var backup = _folder.File("backup" + BookkeepingFile.Extension);
+        Directory.CreateDirectory(path + "-journal");
+        Directory.CreateDirectory(backup + "-journal");
+        using var file = CreateFile(_folder);
+
+        Assert.Equal(BookkeepingFileErrorKind.NoAccess, ErrorKindOf(() => CreateFile(path)));
+        Assert.Equal(BookkeepingFileErrorKind.NoAccess, ErrorKindOf(() => file.BackupTo(backup)));
+
+        Assert.False(File.Exists(path));
+        Assert.False(File.Exists(backup));
+    }
+
+    [Fact]
+    public void ReportsAMissingFile()
+    {
+        Assert.Equal(BookkeepingFileErrorKind.NotFound, ErrorKindOf(() => BookkeepingFile.Open(_folder.File("saknas" + BookkeepingFile.Extension))));
+    }
+
+    [Fact]
+    public void LeavesNoFileBehindWhenTheSettingsAreWrong()
+    {
+        var path = _folder.File("fel" + BookkeepingFile.Extension);
+        var wrong = Settings() with { PaymentMethods = [new PaymentMethod("Kassa", "1000")] };
+
+        Assert.Throws<ArgumentException>(() => BookkeepingFile.Create(path, wrong, Accounts(), Year2026()));
+
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
+    public void ReceiptsWaitInTheInboxUntilTheyAreBooked()
+    {
+        using var file = CreateFile(_folder);
+        var receipt = file.AddAttachment("kvitto.pdf", "application/pdf", [10, 20, 30]);
+        Assert.Equal([receipt.Attachment.Id], file.Inbox().Select(a => a.Id));
+
+        file.Book(Year2026(), PurchaseWithVat(), [receipt.Attachment.Id]);
+
+        Assert.Empty(file.Inbox());
+        var attached = Assert.Single(file.AttachmentsOf(Year2026(), 1));
+        Assert.Equal([new VoucherReference(Year2026().Start, 1)], attached.Vouchers);
+        Assert.Equal([10, 20, 30], file.ReadAttachment(attached.Id));
+    }
+
+    [Fact]
+    public void AReceiptFoundLaterCanBeLinkedToABookedVoucher()
+    {
+        using var file = CreateFile(_folder);
+        file.Book(Year2026(), PurchaseWithVat());
+        var receipt = file.AddAttachment("kvitto.pdf", "application/pdf", [4, 5, 6]);
+
+        file.AttachToVoucher(Year2026(), 1, receipt.Attachment.Id);
+
+        Assert.Empty(file.Inbox());
+        Assert.Equal(receipt.Attachment.Id, Assert.Single(file.AttachmentsOf(Year2026(), 1)).Id);
+        Assert.Throws<ArgumentException>(() => file.AttachToVoucher(Year2026(), 1, receipt.Attachment.Id));
+    }
+
+    [Fact]
+    public void TheSameReceiptIsStoredOnlyOnceAndPointsToItsVouchers()
+    {
+        using var file = CreateFile(_folder);
+        var first = file.AddAttachment("kvitto.jpg", "image/jpeg", [1, 2, 3]);
+        file.Book(Year2026(), PurchaseWithVat(), [first.Attachment.Id]);
+
+        var again = file.AddAttachment("samma-kvitto.jpg", "image/jpeg", [1, 2, 3]);
+
+        Assert.True(again.AlreadyExisted);
+        Assert.Equal(first.Attachment.Id, again.Attachment.Id);
+        Assert.Equal([new VoucherReference(Year2026().Start, 1)], again.Attachment.Vouchers);
+    }
+
+    [Fact]
+    public void AReceiptCanBeBookedAgainAfterACorrection()
+    {
+        using var file = CreateFile(_folder);
+        var receipt = file.AddAttachment("kvitto.jpg", "image/jpeg", [1, 2, 3]).Attachment;
+        file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]);
+        file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 20), "Rättelse av ver. 1: fel belopp");
+
+        Assert.True(file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]).Succeeded);
+
+        Assert.Equal(receipt.Id, Assert.Single(file.AttachmentsOf(Year2026(), 3)).Id);
+        Assert.Equal([1, 3], file.FindAttachment(receipt.Id)!.Vouchers.Select(v => v.Number));
+        Assert.Empty(file.AttachmentsOf(Year2026(), 2));
+    }
+
+    [Fact]
+    public void AReceiptCanBeRemovedFromTheInboxButNotFromAVoucher()
+    {
+        using var file = CreateFile(_folder);
+        var stray = file.AddAttachment("fel-bild.jpg", "image/jpeg", [9]);
+        var receipt = file.AddAttachment("kvitto.jpg", "image/jpeg", [1]);
+        file.Book(Year2026(), PurchaseWithVat(), [receipt.Attachment.Id]);
+
+        file.RemoveFromInbox(stray.Attachment.Id);
+
+        Assert.Null(file.FindAttachment(stray.Attachment.Id));
+        Assert.Throws<ArgumentException>(() => file.RemoveFromInbox(receipt.Attachment.Id));
+        Assert.NotNull(file.FindAttachment(receipt.Attachment.Id));
+    }
+
+    [Fact]
+    public void ABackupIsACompleteFileThatOpens()
+    {
+        using var file = CreateFile(_folder);
+        file.Book(Year2026(), PurchaseWithVat());
+        var backup = _folder.File("backup" + BookkeepingFile.Extension);
+
+        file.BackupTo(backup);
+
+        using var copy = BookkeepingFile.Open(backup);
+        Assert.Equivalent(file.Ledger(Year2026()).Vouchers, copy.Ledger(Year2026()).Vouchers, strict: true);
+    }
+
+    [Fact]
+    public void AnInactiveAccountKeepsItsOldVouchersButTakesNoNewOnes()
+    {
+        var draft = new VoucherDraft(new(2026, 2, 1), "Program", [Line("7700", 5.00m), Line(OwnerLoan, -5.00m)]);
+        var path = CreateAndClose(file =>
+        {
+            file.AddAccount(new Account("7700", "Programvara", AccountType.Expense));
+            Assert.True(file.Book(Year2026(), draft).Succeeded);
+
+            Assert.Empty(file.UpdateAccount("7700", "Programvara (gammalt)", isActive: false));
+
+            Assert.Contains(file.Book(Year2026(), draft).Errors, e => e.Kind == VoucherErrorKind.InactiveAccount);
+        });
+
+        using var reopened = BookkeepingFile.Open(path);
+
+        Assert.Equal(Euros(5.00m), reopened.Ledger(Year2026()).Balance("7700"));
+    }
+
+    [Fact]
+    public void TheAccountsTheSettingsUseStayActive()
+    {
+        var path = CreateAndClose(file =>
+        {
+            Assert.Contains(
+                file.UpdateAccount(InputVat, "Ingående moms", isActive: false),
+                e => e is { Kind: SettingsErrorKind.InactiveAccount, AccountNumber: InputVat });
+            Assert.Contains(
+                file.UpdateSettings(Settings() with { PaymentMethods = [new PaymentMethod("Gammal kassa", RetiredAccount)] }),
+                e => e is { Kind: SettingsErrorKind.InactiveAccount, PaymentMethodIndex: 0 });
+        });
+
+        using var reopened = BookkeepingFile.Open(path);
+
+        Assert.True(reopened.Chart().TryGet(InputVat, out var inputVat) && inputVat.IsActive);
+        Assert.Equivalent(Settings(), reopened.Settings(), strict: true);
+    }
+
+    [Fact]
+    public void ChangedSettingsAreKeptAndWrongOnesRefused()
+    {
+        var changed = Settings() with { PaymentMethods = [new PaymentMethod("Betalt privat", OwnerLoan)] };
+        var path = CreateAndClose(file =>
+        {
+            Assert.Empty(file.UpdateSettings(changed));
+            Assert.Contains(file.UpdateSettings(changed with { CompanyName = " " }), e => e.Kind == SettingsErrorKind.MissingCompanyName);
+        });
+
+        using var reopened = BookkeepingFile.Open(path);
+
+        Assert.Equivalent(changed, reopened.Settings(), strict: true);
+    }
+
+    [Fact]
+    public void TheNamesStoredInTheFileStayTheSame()
+    {
+        // The file stores these values by name, and it must stay readable for many years. Renaming
+        // one in the code would make every existing file unreadable. Adding a new name is fine.
+        Assert.Equal(["Asset", "Liability", "Equity", "Revenue", "Expense"], Enum.GetNames<AccountType>());
+        Assert.Equal(["None", "DomesticPurchase", "DomesticSale", "ForeignServicePurchase"], Enum.GetNames<VatCode>());
+        Assert.Equal(["Base", "InputVat", "OutputVat"], Enum.GetNames<VatLineRole>());
+    }
+
+    private static bool CanWrite(string path)
+    {
+        try
+        {
+            File.Open(path, FileMode.Open, FileAccess.Write).Dispose();
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Creates a file, lets the test write to it, closes it and returns its path.</summary>
+    private string CreateAndClose(Action<BookkeepingFile> write)
+    {
+        using var file = CreateFile(_folder);
+        write(file);
+        return file.Path;
+    }
+}
