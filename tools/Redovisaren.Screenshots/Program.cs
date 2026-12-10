@@ -4,13 +4,19 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Redovisaren.App;
+using Redovisaren.App.ViewModels;
+using Redovisaren.Core;
+using Redovisaren.Storage;
+using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Screenshots;
 
 /// <summary>
-/// Usage: Redovisaren.Screenshots [output folder]. Writes one PNG per window, without showing
-/// any window on screen.
+/// Usage: Redovisaren.Screenshots [output folder]. Goes through the program the way the owner
+/// would, with the made-up company of the tests, and writes a PNG of the window after each step.
+/// No window is shown on screen, and the bookkeeping file is made in a temporary folder.
 /// </summary>
 internal static class Program
 {
@@ -20,18 +26,106 @@ internal static class Program
         var output = args.Length > 0 ? args[0] : "screenshots";
         Directory.CreateDirectory(output);
 
-        // The program's own App, so that the windows get the same resources and styles as when
+        // The program's own App, so that the pages get the same resources and styles as when
         // the program runs. It is never started, so no window opens.
         var app = new Redovisaren.App.App();
         app.InitializeComponent();
 
-        Save(new MainWindow(), Path.Combine(output, "main-window.png"));
+        var folder = Directory.CreateTempSubdirectory("redovisaren-screenshots-");
+        try
+        {
+            var dialogs = new FixedFileDialogs(Path.Combine(folder.FullName, Settings().CompanyName + BookkeepingFile.Extension));
+            using var main = new MainViewModel(dialogs, new RecentFile(Path.Combine(folder.FullName, "senaste-fil.txt")));
+            TakeScreenshots(main, dialogs.FilePath, output);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+
         return 0;
     }
 
-    /// <summary>Lays out the window's content at the window's size and renders it to a PNG file.</summary>
-    private static void Save(Window window, string path)
+    private static void TakeScreenshots(MainViewModel main, string filePath, string output)
     {
+        Save(main, output, "1-start.png");
+
+        PageOf<StartViewModel>(main).NewFileCommand.Execute(null);
+        var mistakes = PageOf<NewFileViewModel>(main);
+        TypeMistakes(mistakes);
+        mistakes.CreateCommand.Execute(null);
+        Save(main, output, "2-new-file-errors.png");
+
+        mistakes.CancelCommand.Execute(null);
+        PageOf<StartViewModel>(main).NewFileCommand.Execute(null);
+        var form = PageOf<NewFileViewModel>(main);
+        Fill(form);
+        Save(main, output, "3-new-file.png");
+
+        form.CreateCommand.Execute(null);
+        var chart = (ChartViewModel)PageOf<BooksViewModel>(main).Section;
+        var supplies = Accounts().Single(account => account.Number == OfficeSupplies);
+        chart.NewAccount.Number = supplies.Number;
+        chart.NewAccount.Name = supplies.Name;
+        chart.NewAccount.Type = supplies.Type;
+        chart.AddCommand.Execute(null);
+        Save(main, output, "4-chart-of-accounts.png");
+
+        // Vouchers come in a later version of the program, so the purchase is booked straight in the file.
+        PageOf<BooksViewModel>(main).CloseCommand.Execute(null);
+        using (var file = BookkeepingFile.Open(filePath))
+        {
+            if (!file.Book(Year2026(), Purchase(12.40m)).Succeeded)
+            {
+                throw new InvalidOperationException("The made-up purchase could not be booked.");
+            }
+        }
+
+        PageOf<StartViewModel>(main).OpenFileCommand.Execute(null);
+        var books = PageOf<BooksViewModel>(main);
+        chart = (ChartViewModel)books.Section;
+        chart.Selected = chart.Accounts.Single(row => row.Number == OfficeSupplies);
+        Save(main, output, "5-used-account.png");
+
+        books.SelectedSection = books.Sections[1];
+        Save(main, output, "6-settings.png");
+    }
+
+    /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>
+    private static void TypeMistakes(NewFileViewModel form)
+    {
+        form.YearStart = "1.1.2026";
+        form.YearEnd = "31.12.2027";
+        form.Bank.Form.Number = "19x0";
+        form.OwnerLoan.Form.Number = InputVat;
+        form.InputVat.Form.Number = InputVat;
+        form.OutputVat.Form.Name = "";
+    }
+
+    /// <summary>Fills in the form for a new file with the made-up company, keeping the program's account names.</summary>
+    private static void Fill(NewFileViewModel form)
+    {
+        var settings = Settings();
+        form.Company.Name = settings.CompanyName;
+        form.Company.BusinessId = settings.BusinessId ?? "";
+        form.YearStart = DateText.Format(Year2026().Start);
+        form.YearEnd = DateText.Format(Year2026().End);
+        form.Bank.Form.Number = Bank;
+        form.OwnerLoan.Form.Number = OwnerLoan;
+        form.InputVat.Form.Number = InputVat;
+        form.OutputVat.Form.Number = OutputVat;
+    }
+
+    /// <summary>The page the program shows now, which the step expects to be a <typeparamref name="TPage"/>.</summary>
+    private static TPage PageOf<TPage>(MainViewModel main)
+        where TPage : ObservableObject =>
+        main.Page as TPage
+        ?? throw new InvalidOperationException($"Expected the page {typeof(TPage).Name}, but the program shows {main.Page.GetType().Name}.");
+
+    /// <summary>Draws the program's window, on the page it shows now, to a PNG file.</summary>
+    private static void Save(MainViewModel main, string output, string name)
+    {
+        var window = new MainWindow();
         var width = window.Width;
         var height = window.Height;
         var content = (UIElement)window.Content;
@@ -43,10 +137,13 @@ internal static class Program
             Child = content,
             Width = width,
             Height = height,
+            DataContext = main,
         };
         page.Measure(new Size(width, height));
         page.Arrange(new Rect(0, 0, width, height));
-        page.UpdateLayout();
+
+        // Lets WPF finish what it does after the first layout, such as filling lists, before drawing.
+        page.Dispatcher.Invoke(page.UpdateLayout, DispatcherPriority.Background);
 
         const double dpi = 96 * 1.5;
         var bitmap = new RenderTargetBitmap(
@@ -57,10 +154,21 @@ internal static class Program
             PixelFormats.Pbgra32);
         bitmap.Render(page);
 
+        var path = Path.Combine(output, name);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var file = File.Create(path);
         encoder.Save(file);
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Wrote {path} ({bitmap.PixelWidth}x{bitmap.PixelHeight})"));
     }
+}
+
+/// <summary>File windows that are never shown: they always choose the same file.</summary>
+internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
+{
+    public string FilePath { get; } = filePath;
+
+    public string? ChooseNewFile(string companyName) => FilePath;
+
+    public string? ChooseFileToOpen() => FilePath;
 }
