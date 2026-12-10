@@ -61,6 +61,10 @@
         <Style TargetType="Label">
             <Setter Property="Padding" Value="0,0,0,4" />
         </Style>
+        <!-- A list has the window's background below its rows, instead of WPF's grey. Its border shows where it ends. -->
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+        </Style>
 
         <!-- The pages. The window shows a view model, and these templates say how each one looks. -->
         <DataTemplate DataType="{x:Type vm:StartViewModel}">
