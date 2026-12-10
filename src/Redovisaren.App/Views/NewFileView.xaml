@@ -4,7 +4,7 @@
              xmlns:res="clr-namespace:Redovisaren.App.Resources">
     <UserControl.Resources>
         <!-- The columns of the starting accounts, shared by the headings and the rows. -->
-        <GridLength x:Key="PurposeColumnWidth">240</GridLength>
+        <GridLength x:Key="PurposeColumnWidth">280</GridLength>
         <GridLength x:Key="NumberColumnWidth">110</GridLength>
         <GridLength x:Key="NameColumnWidth">280</GridLength>
     </UserControl.Resources>
