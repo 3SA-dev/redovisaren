@@ -61,6 +61,16 @@
         <Style TargetType="Label">
             <Setter Property="Padding" Value="0,0,0,4" />
         </Style>
+        <!--
+            The buttons below a form that can be taller than the window. The bar stays in sight, together with
+            what the buttons did, so that a click or Enter never seems to do nothing. It comes after the form in
+            the page, so that Tab reaches the fields first.
+        -->
+        <Style x:Key="ButtonBar" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
         <!-- A list has the window's background below its rows, instead of WPF's grey. Its border shows where it ends. -->
         <Style TargetType="DataGrid">
             <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />

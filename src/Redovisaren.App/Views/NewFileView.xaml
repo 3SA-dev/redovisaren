@@ -84,13 +84,16 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,16,0,0" Text="{Binding PaymentMethodsHint}" />
-
-                <TextBlock Style="{StaticResource Error}" Margin="0,16,0,0" Text="{Binding Problem}" />
-                <StackPanel Margin="0,20,0,0" Orientation="Horizontal">
+            </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="1" Style="{StaticResource ButtonBar}" Padding="48,12">
+            <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+                <TextBlock Style="{StaticResource Error}" Margin="0,0,0,10" Text="{Binding Problem}" />
+                <StackPanel Orientation="Horizontal">
                     <Button Content="{x:Static res:Strings.CreateFileButton}" Command="{Binding CreateCommand}" IsDefault="True" />
                     <Button Margin="10,0,0,0" Content="{x:Static res:Strings.CancelButton}" Command="{Binding CancelCommand}" IsCancel="True" />
                 </StackPanel>
             </StackPanel>
-        </ScrollViewer>
+        </Border>
     </Grid>
 </UserControl>
