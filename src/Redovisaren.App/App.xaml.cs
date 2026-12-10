@@ -16,7 +16,15 @@ public partial class App : Application
         Exit += (_, _) => main.Dispose();
 
         // The window comes first, so that the program has a window even if opening the last file goes wrong.
-        new MainWindow { DataContext = main }.Show();
+        // It starts no larger than the main screen's work area, which matters on a small screen or with high
+        // display scaling: a window that is centered but taller than the screen has its title bar above the top edge.
+        var window = new MainWindow { DataContext = main };
+        var screen = SystemParameters.WorkArea;
+        window.Width = Math.Min(window.Width, screen.Width);
+        window.Height = Math.Min(window.Height, screen.Height);
+        window.MinWidth = Math.Min(window.MinWidth, screen.Width);
+        window.MinHeight = Math.Min(window.MinHeight, screen.Height);
+        window.Show();
         main.OpenRecentFile();
     }
 
