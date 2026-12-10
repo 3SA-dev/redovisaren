@@ -40,3 +40,12 @@ Efter granskningen av de ändringarna med `/simplify` och `/code-review`:
 - Kryssrutans text är fortfarande en sträng, så att en skärmläsare får rutans namn. Listans kant behåller WPF:s färg, som syns tydligare mot vitt än den ljusa linjen.
 - Fönstrets minsta storlek begränsas också, eftersom den annars vinner över startstorleken.
 - Inte ändrat: felen för nummer och namn står under båda fälten, eftersom varje fel säger vilket fält det gäller. På en dator med flera skärmar används huvudskärmens storlek, eftersom skärmen som fönstret öppnas på bara går att få fram med anrop direkt till Windows. Skärmbilderna kan vara några bildpunkter större än fönstrets verkliga insida.
+
+Efter skärmbilderna av hela formulären:
+
+- Felen för ett startkonto står direkt under dess fält. Förut hamnade de under de två eller tre raderna som förklarar kontot, långt från fälten. Förklaringarna har också fått mer plats.
+- Formuläret för en ny fil och inställningarna är högre än fönstret. Knapparna och det de gjorde ligger nu i en list under formuläret som inte rullar bort, så att ett klick eller Enter aldrig ser ut att inte göra något. Listen kommer efter fälten, så att Tab når fälten först.
+- När filen inte skapas eller inställningarna inte sparas säger en mening i listen det, och att felen visas ovanför.
+- Meddelandet om sparade inställningar säger när de sparades ("Inställningarna sparades kl. 16.42."), eftersom det syns kvar medan fälten ändras igen.
+
+Granskningen av de ändringarna med `/simplify` och `/code-review` ledde till listen som inte rullar bort, att Tab når fälten före knapparna, en egen mening för varje formulär och tiden i meddelandet. Inte ändrat: markören flyttas inte till det första fältet med fel, eftersom det kräver mer kod och listen redan säger vad som hände. Meddelandena i listen läses inte upp av en skärmläsare när de ändras. Att inställningarna inte kan skrivas, till exempel på en skrivskyddad disk, visar fortfarande rutan för oväntade fel, som tidigare.
