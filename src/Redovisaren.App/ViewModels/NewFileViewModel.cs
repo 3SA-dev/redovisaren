@@ -86,7 +86,7 @@ public sealed class NewFileViewModel : ObservableObject
     public string PaymentMethodsHint { get; } =
         Texts.Format(Strings.StartingPaymentMethodsHint, Strings.BankPaymentMethodName, Strings.PrivatePaymentMethodName);
 
-    /// <summary>What stops the file from being made, when it is not about one field.</summary>
+    /// <summary>What stops the file from being made, said next to the buttons.</summary>
     public string? Problem
     {
         get;
@@ -104,7 +104,15 @@ public sealed class NewFileViewModel : ObservableObject
         var accounts = TryBuildAccounts();
         var year = TryBuildYear();
         var settings = TryBuildSettings(accounts);
-        if (accounts is null || year is null || settings is null || _dialogs.ChooseNewFile(settings.CompanyName) is not { } path)
+        if (accounts is null || year is null || settings is null)
+        {
+            // The button can be far below the field that is wrong, so a sentence next to it says that no file was
+            // made. TryBuildSettings may already have put a problem there that no field shows, and that one stays.
+            Problem ??= Strings.FileNotCreated;
+            return;
+        }
+
+        if (_dialogs.ChooseNewFile(settings.CompanyName) is not { } path)
         {
             return;
         }

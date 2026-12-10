@@ -63,6 +63,7 @@
 
             <Button Margin="0,28,0,0" HorizontalAlignment="Left" Content="{x:Static res:Strings.SaveSettingsButton}" Command="{Binding SaveCommand}" />
             <TextBlock Style="{StaticResource Status}" Margin="0,8,0,0" Text="{Binding Status}" />
+            <TextBlock Style="{StaticResource Error}" Margin="0,8,0,0" Text="{Binding Problem}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

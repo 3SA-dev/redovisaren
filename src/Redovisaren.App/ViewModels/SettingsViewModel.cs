@@ -108,27 +108,38 @@ public sealed class SettingsViewModel : ObservableObject
         private set => SetProperty(ref field, value);
     }
 
+    /// <summary>Says next to the save button that the settings were not saved, since the field that is wrong can be far above it.</summary>
+    public string? Problem
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     public ICommand AddPaymentMethodCommand { get; }
 
     public ICommand SaveCommand { get; }
 
     private void Save()
     {
-        Status = null;
-        if (!AllAccountsChosen())
+        Status = Problem = null;
+        if (!AllAccountsChosen() || !TryUpdateSettings())
         {
+            Problem = Strings.SettingsNotSaved;
             return;
         }
 
+        Status = Strings.SettingsSaved;
+        _saved();
+    }
+
+    /// <summary>Saves the settings in the file, or shows next to each field what is wrong. Returns whether they were saved.</summary>
+    private bool TryUpdateSettings()
+    {
         var errors = _file.UpdateSettings(Company.Settings(
             new VatAccounts(InputVatAccount!, OutputVatAccount!),
             [.. PaymentMethods.Select(row => new PaymentMethod(row.Name.Trim(), row.AccountNumber!))]));
         ShowErrors(errors);
-        if (errors.Count == 0)
-        {
-            Status = Strings.SettingsSaved;
-            _saved();
-        }
+        return errors.Count == 0;
     }
 
     /// <summary>Asks for an account wherever none is chosen yet. Returns whether every account is chosen.</summary>
