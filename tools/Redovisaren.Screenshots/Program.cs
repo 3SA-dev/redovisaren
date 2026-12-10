@@ -129,8 +129,11 @@ internal static class Program
     private static void Save(MainViewModel main, string output, string name, bool wholePage = false)
     {
         var window = new MainWindow();
-        var width = window.Width;
-        var height = window.Height;
+
+        // The window's size includes its title bar and frame, which the page does not get.
+        var frame = SystemParameters.WindowNonClientFrameThickness;
+        var width = window.Width - frame.Left - frame.Right;
+        var height = window.Height - frame.Top - frame.Bottom;
         var content = (UIElement)window.Content;
         window.Content = null;
 
