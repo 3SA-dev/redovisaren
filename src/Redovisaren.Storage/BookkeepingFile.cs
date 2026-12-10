@@ -228,11 +228,7 @@ public sealed class BookkeepingFile : IDisposable
     public void AddAccount(Account account)
     {
         ArgumentNullException.ThrowIfNull(account);
-        if (Chart().TryGet(account.Number, out _))
-        {
-            throw new ArgumentException($"Account {account.Number} already exists.", nameof(account));
-        }
-
+        RequireFreeNumber(Chart(), account);
         Write(transaction => InsertAccount(transaction, account));
     }
 
@@ -263,39 +259,24 @@ public sealed class BookkeepingFile : IDisposable
     {
         ArgumentNullException.ThrowIfNull(changed);
         var (chart, existing) = RequireAccount(number);
-        if (chart.CheckAccount(changed.Number, changed.Name, replacing: number).Contains(AccountErrorKind.NumberInUse))
-        {
-            throw new ArgumentException($"Account {changed.Number} already exists.", nameof(changed));
-        }
-
+        RequireFreeNumber(chart, changed, replacing: number);
         if ((changed.Number != number || changed.Type != existing.Type) && IsAccountUsed(number))
         {
             throw new InvalidOperationException($"Account {number} is used, so its number and type cannot change.");
         }
 
-        var settingsAfterChange = Settings().WithAccountRenumbered(number, changed.Number);
-        var chartAfterChange = new ChartOfAccounts(chart.Accounts.Select(a => a.Number == number ? changed : a));
-        return WriteIfSettingsHold(settingsAfterChange, chartAfterChange, transaction =>
-        {
-            if (changed.Number == number)
-            {
-                Execute(
-                    transaction,
-                    "UPDATE account SET name = $name, type = $type, is_active = $active WHERE number = $number",
-                    ("$name", changed.Name),
-                    ("$type", changed.Type.ToString()),
-                    ("$active", changed.IsActive),
-                    ("$number", number));
-            }
-            else
-            {
-                // A number never changes in place (see Schema): the account is replaced, and the
-                // settings are moved to the new account before the old one goes.
-                InsertAccount(transaction, changed);
-                ReplaceSettings(transaction, settingsAfterChange);
-                DeleteAccount(transaction, number);
-            }
-        });
+        // The file moves the settings to a new number by itself (see Schema), so a new number cannot
+        // break them. They are checked against the changed account under its present number.
+        var asChanged = new Account(number, changed.Name, changed.Type, changed.IsActive);
+        var chartAfterChange = new ChartOfAccounts(chart.Accounts.Select(a => a.Number == number ? asChanged : a));
+        return WriteIfSettingsHold(Settings(), chartAfterChange, transaction => Execute(
+            transaction,
+            "UPDATE account SET number = $new_number, name = $name, type = $type, is_active = $active WHERE number = $number",
+            ("$new_number", changed.Number),
+            ("$name", changed.Name),
+            ("$type", changed.Type.ToString()),
+            ("$active", changed.IsActive),
+            ("$number", number)));
     }
 
     /// <summary>Removes an unused account, for example one added by mistake. On errors nothing is written.</summary>
@@ -311,7 +292,10 @@ public sealed class BookkeepingFile : IDisposable
         }
 
         var chartAfterChange = new ChartOfAccounts(chart.Accounts.Where(a => a.Number != number));
-        return WriteIfSettingsHold(Settings(), chartAfterChange, transaction => DeleteAccount(transaction, number));
+        return WriteIfSettingsHold(
+            Settings(),
+            chartAfterChange,
+            transaction => Execute(transaction, "DELETE FROM account WHERE number = $number", ("$number", number)));
     }
 
     /// <summary>Replaces the company settings. On errors nothing is written.</summary>
@@ -752,9 +736,6 @@ public sealed class BookkeepingFile : IDisposable
         ("$type", account.Type.ToString()),
         ("$active", account.IsActive));
 
-    private void DeleteAccount(SqliteTransaction transaction, string number) =>
-        Execute(transaction, "DELETE FROM account WHERE number = $number", ("$number", number));
-
     private void ReplaceSettings(SqliteTransaction transaction, CompanySettings settings)
     {
         Execute(transaction, "DELETE FROM payment_method; DELETE FROM company;");
@@ -773,6 +754,17 @@ public sealed class BookkeepingFile : IDisposable
                 ("$position", i),
                 ("$name", settings.PaymentMethods[i].Name),
                 ("$account", settings.PaymentMethods[i].AccountNumber));
+        }
+    }
+
+    /// <summary>Makes sure that no other account in the chart has the number of <paramref name="account"/>.</summary>
+    /// <param name="replacing">The account that is being changed, which may keep its number.</param>
+    /// <exception cref="ArgumentException">Another account has the number.</exception>
+    private static void RequireFreeNumber(ChartOfAccounts chart, Account account, string? replacing = null)
+    {
+        if (chart.CheckAccount(account.Number, account.Name, replacing).Contains(AccountErrorKind.NumberInUse))
+        {
+            throw new ArgumentException($"Account {account.Number} already exists.", nameof(account));
         }
     }
 

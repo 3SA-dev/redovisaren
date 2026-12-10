@@ -424,6 +424,15 @@ public sealed class BookkeepingFileTests : IDisposable
     }
 
     [Fact]
+    public void RefusesAnAccountWithTheNumberOfAnother()
+    {
+        using var file = CreateFile(_folder);
+
+        Assert.Throws<ArgumentException>(() => file.AddAccount(new Account(Bank, "Ett annat bankkonto", AccountType.Asset)));
+        Assert.Throws<ArgumentException>(() => file.UpdateAccount(ItServices, new Account(Sales, "IT-tjänster", AccountType.Expense)));
+    }
+
+    [Fact]
     public void AUsedAccountKeepsItsNumberAndTypeAndStaysInTheChart()
     {
         var path = CreateAndClose(file =>
@@ -458,6 +467,7 @@ public sealed class BookkeepingFileTests : IDisposable
         {
             Assert.Empty(file.UpdateAccount(Bank, new Account("1911", "Bankkonto", AccountType.Asset)));
             Assert.Empty(file.UpdateAccount(InputVat, new Account("1764", "Ingående moms", AccountType.Asset)));
+            Assert.Empty(file.UpdateAccount(OutputVat, new Account("2940", "Utgående moms", AccountType.Liability)));
 
             Assert.Contains(
                 file.RemoveAccount(OwnerLoan),
@@ -468,7 +478,7 @@ public sealed class BookkeepingFileTests : IDisposable
         var settings = reopened.Settings();
 
         Assert.Equal(["1911", OwnerLoan], settings.PaymentMethods.Select(m => m.AccountNumber));
-        Assert.Equal(new VatAccounts("1764", OutputVat), settings.Vat);
+        Assert.Equal(new VatAccounts("1764", "2940"), settings.Vat);
         Assert.True(reopened.Chart().TryGet(OwnerLoan, out _));
     }
 
