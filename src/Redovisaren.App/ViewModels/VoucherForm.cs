@@ -103,11 +103,17 @@ public sealed class VoucherForm : ObservableObject
             return;
         }
 
+        ClearForNextVoucher();
+        Status = Texts.SavedNow(Strings.VoucherBooked, voucher.Number);
+        _booked(voucher);
+    }
+
+    /// <summary>Empties the form after a booking. The date and who paid stay, since vouchers often come several from one day and one statement.</summary>
+    private void ClearForNextVoucher()
+    {
         Header.ClearDescription();
         Receipt.Clear();
         Free.Clear();
         Documents.Clear();
-        Status = Texts.SavedNow(Strings.VoucherBooked, voucher.Number);
-        _booked(voucher);
     }
 }
