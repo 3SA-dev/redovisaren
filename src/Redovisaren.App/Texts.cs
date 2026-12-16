@@ -27,6 +27,9 @@ public static class Texts
     /// <summary>All fiscal years in a file, oldest first.</summary>
     public static string Periods(IEnumerable<FiscalYear> years) => string.Join(", ", years.Select(Period));
 
+    /// <summary>An account as the program shows it: "1910 Bankkonto".</summary>
+    public static string Account(Account account) => $"{account.Number} {account.Name}";
+
     public static string TypeName(AccountType type) => type switch
     {
         AccountType.Asset => Strings.AccountTypeAsset,
