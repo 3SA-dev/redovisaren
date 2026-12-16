@@ -49,3 +49,10 @@ Efter skärmbilderna av hela formulären:
 - Meddelandet om sparade inställningar säger när de sparades ("Inställningarna sparades kl. 16.42."), eftersom det syns kvar medan fälten ändras igen.
 
 Granskningen av de ändringarna med `/simplify` och `/code-review` ledde till listen som inte rullar bort, att Tab når fälten före knapparna, en egen mening för varje formulär och tiden i meddelandet. Inte ändrat: markören flyttas inte till det första fältet med fel, eftersom det kräver mer kod och listen redan säger vad som hände. Meddelandena i listen läses inte upp av en skärmläsare när de ändras. Att inställningarna inte kan skrivas, till exempel på en skrivskyddad disk, visar fortfarande rutan för oväntade fel, som tidigare.
+
+Efter ägarens provkörning på Windows:
+
+- Långa kontonamn klipptes av i kontoplanens lista, till exempel "Utgående moms, omvänd skatteskyldighet". Kolumnerna för nummer, typ och status är nu lika breda som sin text, namnet får resten av bredden, och ett namn som ändå inte får plats radbryts i stället för att klippas av. Namnfältet i formuläret radbryts också.
+- Skärmbilderna lägger till två påhittade konton med långa namn, så att det syns hur listan och formuläret visar dem.
+
+Granskningen med `/simplify` ledde till att skärmbildsverktyget lägger till kontona med tre anrop i stället för en lista och en slinga, och att det längsta namnet läggs till sist, så att det är det valda kontot och formulärets radbrytning också syns. `/code-review` hittade inget. Inte ändrat: kolumnerna mäts efter de rader som syns, så i en lång kontoplan kan typkolumnen bli lite bredare när man rullar. Vid fönstrets minsta bredd radbryts långa namn mitt i ord. Listrutorna under Inställningar visar fortfarande bara början av ett långt kontonamn när de är stängda.
