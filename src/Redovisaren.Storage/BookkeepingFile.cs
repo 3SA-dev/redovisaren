@@ -181,8 +181,7 @@ public sealed class BookkeepingFile : IDisposable
             throw new ArgumentException($"There is no voucher {voucherNumber}.", nameof(voucherNumber));
         }
 
-        var document = RequireDocument(attachmentId, nameof(attachmentId));
-        if (document.Vouchers.Contains(new VoucherReference(ledger.FiscalYear.Start, voucherNumber)))
+        if (RequireDocument(attachmentId, nameof(attachmentId)).BelongsTo(ledger.FiscalYear, voucherNumber))
         {
             throw new ArgumentException($"Document {attachmentId} already belongs to voucher {voucherNumber}.", nameof(attachmentId));
         }
@@ -364,7 +363,7 @@ public sealed class BookkeepingFile : IDisposable
     /// <exception cref="ArgumentException">The document is unknown or belongs to a voucher.</exception>
     public void RemoveFromInbox(long id)
     {
-        if (RequireDocument(id, nameof(id)).Vouchers.Count > 0)
+        if (!RequireDocument(id, nameof(id)).IsInInbox)
         {
             throw new ArgumentException($"Document {id} belongs to a voucher.", nameof(id));
         }

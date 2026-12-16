@@ -24,13 +24,12 @@ public sealed class BookedDocuments : DocumentList
 
     protected override string? Accept(AddAttachmentResult added)
     {
-        var document = added.Attachment;
-        if (document.Vouchers.Contains(new VoucherReference(Books.Year.Start, _number)))
+        if (added.Attachment.BelongsTo(Books.Year, _number))
         {
             return Strings.DocumentAlreadyAttached;
         }
 
-        Books.File.AttachToVoucher(Books.Year, _number, document.Id);
+        Books.File.AttachToVoucher(Books.Year, _number, added.Attachment.Id);
         ShowRows();
         return null;
     }

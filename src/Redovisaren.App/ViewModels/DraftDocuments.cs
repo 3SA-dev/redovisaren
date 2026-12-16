@@ -43,7 +43,7 @@ public sealed class DraftDocuments : DocumentList
         // A document that this form stored, and that no voucher uses, goes away with its row. One that was in the
         // file before stays, because something else may need it.
         var id = row.Document.Id;
-        if (!alreadyExisted && Books.File.FindAttachment(id) is { Vouchers.Count: 0 })
+        if (!alreadyExisted && Books.File.FindAttachment(id) is { IsInInbox: true })
         {
             Books.File.RemoveFromInbox(id);
         }
