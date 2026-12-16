@@ -300,7 +300,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Kontot finns inte i kontoplanen.</value>
   </data>
   <data name="OpeningBalanceInactiveAccount" xml:space="preserve">
-    <value>Kontot är inaktivt. Gör det aktivt i kontoplanen, eller ta bort saldot.</value>
+    <value>Kontot är inaktivt och kan inte få ett nytt saldo. Gör det aktivt i kontoplanen först.</value>
   </data>
   <data name="OpeningBalanceNotABalanceSheetAccount" xml:space="preserve">
     <value>Bara balanskonton kan ha en ingående balans.</value>

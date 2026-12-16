@@ -37,6 +37,8 @@ public enum OpeningBalanceErrorKind
     /// <summary>The balances do not add up to zero (debit minus credit).</summary>
     Unbalanced,
     UnknownAccount,
+
+    /// <summary>A new or changed balance on an account that is no longer in use.</summary>
     InactiveAccount,
 
     /// <summary>Only balance sheet accounts carry over from one year to the next.</summary>

@@ -194,6 +194,27 @@ public class OpeningBalanceTests
     }
 
     [Fact]
+    public void AnAccountMadeInactiveKeepsItsBalanceButGetsNoNewOne()
+    {
+        var ledger = LedgerWithInactiveBank();
+
+        Assert.Empty(ledger.SetOpeningBalances(Balances((Bank, 500m), (OwnerLoan, -500m))));
+        var errors = ledger.SetOpeningBalances(Balances((Bank, 600m), (OwnerLoan, -600m)));
+
+        Assert.Equal([new OpeningBalanceError(OpeningBalanceErrorKind.InactiveAccount, Bank)], errors);
+        Assert.Equal(Euros(500m), ledger.OpeningBalances[Bank]);
+    }
+
+    [Fact]
+    public void AZeroBalanceIsNoBalanceSoAnInactiveAccountCanLoseItsBalance()
+    {
+        var ledger = LedgerWithInactiveBank();
+
+        Assert.Empty(ledger.SetOpeningBalances(Balances((Bank, 0m), (OwnerLoan, 0m))));
+        Assert.Empty(ledger.OpeningBalances);
+    }
+
+    [Fact]
     public void OpeningBalancesCannotChangeInALockedYear()
     {
         var ledger = new Ledger(Year2026(locked: true), Chart());
@@ -209,5 +230,12 @@ public class OpeningBalanceTests
 
         Assert.Null(error.VoucherNumber);
         Assert.Equal(OpeningBalanceErrorKind.Unbalanced, error.OpeningBalanceError?.Kind);
+    }
+
+    /// <summary>Books where the bank account had an opening balance and has been made inactive since.</summary>
+    private static Ledger LedgerWithInactiveBank()
+    {
+        var chart = new ChartOfAccounts(Accounts().Select(a => a.Number == Bank ? new Account(a.Number, a.Name, a.Type, isActive: false) : a));
+        return new Ledger(Year2026(), chart, openingBalances: Balances((Bank, 500m), (OwnerLoan, -500m)));
     }
 }

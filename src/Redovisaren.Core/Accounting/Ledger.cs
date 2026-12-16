@@ -67,14 +67,12 @@ public sealed class Ledger : IReadOnlyLedger
         FiscalYear = fiscalYear;
         _chart = chart;
 
-        openingBalances ??= new Dictionary<string, Money>();
-        var openingErrors = OpeningBalanceValidator.ValidateRestored(openingBalances, chart);
+        _openingBalances = WithoutZeros(openingBalances ?? new Dictionary<string, Money>());
+        var openingErrors = OpeningBalanceValidator.ValidateRestored(_openingBalances, chart);
         if (openingErrors.Count > 0)
         {
             throw new InvalidBooksException(openingErrors[0]);
         }
-
-        _openingBalances = WithoutZeros(openingBalances);
 
         foreach (var voucher in (bookedVouchers ?? []).OrderBy(v => v.Number))
         {
@@ -116,16 +114,17 @@ public sealed class Ledger : IReadOnlyLedger
     }
 
     /// <summary>
-    /// Replaces the opening balances, for example once the previous year's bokslut is final. Not
-    /// allowed in a locked year. On errors nothing changes.
+    /// Replaces the opening balances, for example once the previous year's bokslut is final. A zero
+    /// balance is no balance. Not allowed in a locked year. On errors nothing changes.
     /// </summary>
     public IReadOnlyList<OpeningBalanceError> SetOpeningBalances(IReadOnlyDictionary<string, Money> balances)
     {
         ArgumentNullException.ThrowIfNull(balances);
-        var errors = OpeningBalanceValidator.Validate(balances, _chart, FiscalYear);
+        var withoutZeros = WithoutZeros(balances);
+        var errors = OpeningBalanceValidator.Validate(withoutZeros, _openingBalances, _chart, FiscalYear);
         if (errors.Count == 0)
         {
-            _openingBalances = WithoutZeros(balances);
+            _openingBalances = withoutZeros;
         }
 
         return errors;
