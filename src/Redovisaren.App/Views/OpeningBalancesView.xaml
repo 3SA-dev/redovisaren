@@ -11,9 +11,13 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextAlignment" Value="Right" />
         </Style>
-        <!-- A heading or a sum in an amount column. It ends where the text in the fields ends, so that the digits line up. -->
+        <!--
+            A heading or a sum in an amount column. It ends where the text in the fields ends, so that the digits
+            line up: 1 pixel of border, the 4 pixels of padding that App.xaml gives every text box, and the 2 pixels
+            that WPF keeps inside a text box. Change the 7 if that padding changes.
+        -->
         <Style x:Key="AmountText" TargetType="TextBlock">
-            <Setter Property="Margin" Value="0,0,5,0" />
+            <Setter Property="Margin" Value="0,0,7,0" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextAlignment" Value="Right" />
         </Style>
