@@ -36,8 +36,9 @@ public sealed class VoucherForm : ObservableObject
         };
 
         // Bokför can be pressed once there is something to book: on Fri when the lines balance, and on Kvitto, whose
-        // lines always balance, as soon as anything is filled in, so that a press shows what is missing. The emptied
-        // form after a booking cannot be pressed, so a double-click books once and the form keeps saying what it booked.
+        // lines always balance, once the description, a receipt field or a document is filled in (see HasInput), so
+        // that a press shows what is missing. The emptied form after a booking cannot be pressed, so a double-click
+        // books once and the form keeps saying what it booked.
         SaveCommand = new RelayCommand(Book, () => IsFreeTab ? Free.IsBalanced : HasInput);
     }
 
