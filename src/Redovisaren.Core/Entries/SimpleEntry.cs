@@ -1,3 +1,4 @@
+using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Vat;
 
 namespace Redovisaren.Core.Entries;
@@ -9,6 +10,17 @@ public enum EntryDirection
 
     /// <summary>Money comes in: a sale or other income.</summary>
     Income,
+}
+
+/// <summary>Which way the money of an entry moves, decided by the account the entry is booked on.</summary>
+public static class EntryDirections
+{
+    /// <summary>
+    /// Money comes in on a revenue account and goes out on any other, such as a cost or a software licence
+    /// kept as an asset. Money that comes in on another account, such as a loan from the owner, is no receipt
+    /// and is booked as a free voucher.
+    /// </summary>
+    public static EntryDirection For(AccountType type) => type == AccountType.Revenue ? EntryDirection.Income : EntryDirection.Expense;
 }
 
 /// <summary>
