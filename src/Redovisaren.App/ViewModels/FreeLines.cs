@@ -1,13 +1,12 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Redovisaren.App.Resources;
-using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>A line on the Fri tab as the owner types it: an account, and an amount in the debit or the credit column.</summary>
-public sealed class FreeLineRow : ObservableObject
+public sealed class FreeLineRow : DebitCreditRow
 {
     public FreeLineRow(FreeLines lines)
     {
@@ -19,24 +18,6 @@ public sealed class FreeLineRow : ObservableObject
 
     /// <summary>The account, or null until the owner chooses one.</summary>
     public string? AccountNumber
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
-
-    public string Debit
-    {
-        get;
-        set => SetProperty(ref field, value);
-    } = "";
-
-    public string Credit
-    {
-        get;
-        set => SetProperty(ref field, value);
-    } = "";
-
-    public string? Error
     {
         get;
         set => SetProperty(ref field, value);
@@ -54,8 +35,6 @@ public sealed class FreeLineRow : ObservableObject
 /// </summary>
 public sealed class FreeLines : ObservableObject
 {
-    private DebitCreditTotals _totals = new(Money.Zero, Money.Zero, AllRead: true);
-
     /// <summary>The rows that the last lines were made from, in the order of the lines, so that an error about a line is shown next to its row.</summary>
     private List<FreeLineRow> _builtRows = [];
 
@@ -65,7 +44,7 @@ public sealed class FreeLines : ObservableObject
         Accounts = accounts;
 
         // The sums follow the rows that are added and removed, and what is typed on them.
-        Rows.CollectionChanged += (_, _) => UpdateTotals();
+        Rows.CollectionChanged += (_, _) => Sums.Update(Rows);
         AddRowCommand = new RelayCommand(AddRow);
         AddEmptyRows();
     }
@@ -74,29 +53,11 @@ public sealed class FreeLines : ObservableObject
 
     public ObservableCollection<FreeLineRow> Rows { get; } = [];
 
-    /// <summary>The sum of the debit column as typed, without the fields that are not amounts.</summary>
-    public string DebitTotal
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = "";
-
-    /// <summary>The sum of the credit column as typed, without the fields that are not amounts.</summary>
-    public string CreditTotal
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = "";
-
-    /// <summary>A sentence that says whether debit and credit are equal, or how much they differ. Null while nothing is typed.</summary>
-    public string? Difference
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+    /// <summary>The sums of the columns. A new voucher starts empty, so they are compared once an amount is typed.</summary>
+    public DebitCreditSums Sums { get; } = new(quietUntilTyped: true);
 
     /// <summary>Whether every amount can be read and the two columns add up to the same, above zero.</summary>
-    public bool IsBalanced => _totals is { AllRead: true, Difference.IsZero: true, Debit.IsPositive: true };
+    public bool IsBalanced => Sums.Totals is { AllRead: true, Difference.IsZero: true, Debit.IsPositive: true };
 
     public ICommand AddRowCommand { get; }
 
@@ -112,11 +73,12 @@ public sealed class FreeLines : ObservableObject
         var lines = new List<VoucherLine>();
         foreach (var row in _builtRows)
         {
-            if (DebitCredit.Read(row.Debit, row.Credit, out var amount) is { } error)
+            if (!row.TryReadAmount(out var amount))
             {
-                row.Error = Texts.DebitCreditError(error);
+                continue;
             }
-            else if (row.AccountNumber is not { } account)
+
+            if (row.AccountNumber is not { } account)
             {
                 row.Error = Strings.ChooseAccount;
             }
@@ -161,18 +123,7 @@ public sealed class FreeLines : ObservableObject
     private void AddRow()
     {
         var row = new FreeLineRow(this);
-        row.PropertyChanged += (_, _) => UpdateTotals();
+        row.PropertyChanged += (_, _) => Sums.Update(Rows);
         Rows.Add(row);
-    }
-
-    private void UpdateTotals()
-    {
-        _totals = DebitCredit.Totals(Rows.Select(row => (row.Debit, row.Credit)));
-        DebitTotal = _totals.Debit.ToString();
-        CreditTotal = _totals.Credit.ToString();
-
-        // Before anything is typed there is nothing to compare.
-        var anythingTyped = Rows.Any(row => !string.IsNullOrWhiteSpace(row.Debit) || !string.IsNullOrWhiteSpace(row.Credit));
-        Difference = anythingTyped ? Texts.Difference(_totals) : null;
     }
 }

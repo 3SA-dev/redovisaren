@@ -147,7 +147,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Border Margin="0,10,0,0" Padding="0,8,0,0" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0">
+                <Border Style="{StaticResource SumLine}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -156,11 +156,11 @@
                             <ColumnDefinition Width="Auto" SharedSizeGroup="Remove" />
                         </Grid.ColumnDefinitions>
                         <TextBlock FontWeight="SemiBold" Text="{x:Static res:Strings.TotalRow}" />
-                        <TextBlock Grid.Column="1" Style="{StaticResource AmountText}" Text="{Binding DebitTotal}" />
-                        <TextBlock Grid.Column="2" Style="{StaticResource AmountText}" Text="{Binding CreditTotal}" />
+                        <TextBlock Grid.Column="1" Style="{StaticResource AmountText}" Text="{Binding Sums.DebitTotal}" />
+                        <TextBlock Grid.Column="2" Style="{StaticResource AmountText}" Text="{Binding Sums.CreditTotal}" />
                     </Grid>
                 </Border>
-                <TextBlock Style="{StaticResource Note}" Margin="0,8,0,0" Text="{Binding Difference}" />
+                <TextBlock Style="{StaticResource Note}" Margin="0,8,0,0" Text="{Binding Sums.Difference}" />
                 <Button Margin="0,4,0,0" HorizontalAlignment="Left" Content="{x:Static res:Strings.AddLineButton}" Command="{Binding AddRowCommand}" />
             </StackPanel>
         </DataTemplate>

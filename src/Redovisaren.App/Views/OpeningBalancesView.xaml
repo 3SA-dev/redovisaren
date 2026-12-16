@@ -62,7 +62,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Border Margin="0,10,0,0" Padding="0,8,0,0" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0">
+                <Border Style="{StaticResource SumLine}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" SharedSizeGroup="Number" />
@@ -71,11 +71,11 @@
                             <ColumnDefinition Width="{StaticResource AmountWidth}" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{x:Static res:Strings.TotalRow}" />
-                        <TextBlock Grid.Column="2" Style="{StaticResource AmountText}" Text="{Binding DebitTotal}" />
-                        <TextBlock Grid.Column="3" Style="{StaticResource AmountText}" Text="{Binding CreditTotal}" />
+                        <TextBlock Grid.Column="2" Style="{StaticResource AmountText}" Text="{Binding Sums.DebitTotal}" />
+                        <TextBlock Grid.Column="3" Style="{StaticResource AmountText}" Text="{Binding Sums.CreditTotal}" />
                     </Grid>
                 </Border>
-                <TextBlock Style="{StaticResource Paragraph}" Margin="0,8,0,0" Text="{Binding Difference}" />
+                <TextBlock Style="{StaticResource Paragraph}" Margin="0,8,0,0" Text="{Binding Sums.Difference}" />
             </StackPanel>
         </ScrollViewer>
         <ContentControl Grid.Row="1" Style="{StaticResource SaveBar}" Content="{x:Static res:Strings.SaveOpeningBalancesButton}" />

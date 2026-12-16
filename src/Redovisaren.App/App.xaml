@@ -71,6 +71,13 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextAlignment" Value="Right" />
         </Style>
+        <!-- The line between the rows of amount fields and the sums under them. -->
+        <Style x:Key="SumLine" TargetType="Border">
+            <Setter Property="Margin" Value="0,10,0,0" />
+            <Setter Property="Padding" Value="0,8,0,0" />
+            <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
         <Style TargetType="ComboBox">
             <Setter Property="Padding" Value="6,4" />
         </Style>
