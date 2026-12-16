@@ -20,13 +20,13 @@ public partial class VouchersView : UserControl
     {
         if (e.OldValue is VouchersViewModel oldPage)
         {
-            oldPage.FormShown -= FocusPanel;
+            oldPage.PanelShown -= FocusPanel;
             oldPage.RowAdded -= ScrollToRow;
         }
 
         if (e.NewValue is VouchersViewModel page)
         {
-            page.FormShown += FocusPanel;
+            page.PanelShown += FocusPanel;
             page.RowAdded += ScrollToRow;
         }
     }

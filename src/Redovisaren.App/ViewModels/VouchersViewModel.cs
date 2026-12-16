@@ -43,8 +43,11 @@ public sealed class VouchersViewModel : ObservableObject
         NewCommand = new RelayCommand(ShowForm);
     }
 
-    /// <summary>Tells the page that a form is shown, or ready for the next voucher, so that it can put the cursor in its first field.</summary>
-    public event EventHandler? FormShown;
+    /// <summary>
+    /// Tells the page that the panel shows something that the owner did not choose in the list, such as a form or a
+    /// booked correction, or a form that is ready for the next voucher, so that it can put the cursor in the panel.
+    /// </summary>
+    public event EventHandler? PanelShown;
 
     /// <summary>Tells the page the row of a voucher that was just booked, so that it can scroll to it.</summary>
     public event EventHandler<VoucherRow>? RowAdded;
@@ -64,7 +67,7 @@ public sealed class VouchersViewModel : ObservableObject
             // The list loses its choice when it is read again, or with Ctrl and a click; the panel stays then.
             if (SetProperty(ref _selected, value) && value is not null)
             {
-                ShowDetails(value.Voucher, status: null);
+                Panel = DetailsOf(value.Voucher, status: null);
             }
         }
     }
@@ -93,25 +96,28 @@ public sealed class VouchersViewModel : ObservableObject
     private void ShowForm()
     {
         Selected = null;
-        Panel = _form;
-        FormShown?.Invoke(this, EventArgs.Empty);
+        ShowInPanel(_form);
     }
 
-    private void ShowDetails(Voucher voucher, string? status) =>
-        Panel = new VoucherDetails(_books, voucher, _ledger.CorrectionOf(voucher.Number), status, ShowCorrection);
-
-    private void ShowCorrection(Voucher original)
+    /// <summary>Shows something in the panel that the owner did not choose in the list, and lets the page move the cursor there.</summary>
+    private void ShowInPanel(object panel)
     {
-        Panel = new CorrectionForm(_books, original, AddCorrection, cancel: () => ShowDetails(original, status: null));
-        FormShown?.Invoke(this, EventArgs.Empty);
+        Panel = panel;
+        PanelShown?.Invoke(this, EventArgs.Empty);
     }
+
+    private VoucherDetails DetailsOf(Voucher voucher, string? status) =>
+        new(_books, voucher, _ledger.CorrectionOf(voucher.Number), status, ShowCorrection);
+
+    private void ShowCorrection(Voucher original) =>
+        ShowInPanel(new CorrectionForm(_books, original, AddCorrection, cancel: () => ShowInPanel(DetailsOf(original, status: null))));
 
     /// <summary>Shows a voucher that the form booked in the list, and keeps the form for the next voucher.</summary>
     private void AddBooked(Voucher voucher)
     {
         Reload();
         RowAdded?.Invoke(this, RowOf(voucher));
-        FormShown?.Invoke(this, EventArgs.Empty);
+        ShowInPanel(_form);
     }
 
     /// <summary>Chooses a booked correction in the list, and shows it with a sentence that says it was booked.</summary>
@@ -122,7 +128,7 @@ public sealed class VouchersViewModel : ObservableObject
 
         // The choice is set past the setter, which would first show the correction without the sentence.
         SetProperty(ref _selected, row, nameof(Selected));
-        ShowDetails(row.Voucher, Texts.SavedNow(Strings.CorrectionBooked, row.Number));
+        ShowInPanel(DetailsOf(row.Voucher, Texts.SavedNow(Strings.CorrectionBooked, row.Number)));
         RowAdded?.Invoke(this, row);
     }
 
