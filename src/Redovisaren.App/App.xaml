@@ -71,6 +71,26 @@
             <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
             <Setter Property="BorderThickness" Value="0,1,0,0" />
         </Style>
+        <!--
+            The bar under a page that is saved with one button: what the last save did, why it was not saved,
+            and the button, whose text is the bar's content. The page's view model has Status, Problem and SaveCommand.
+        -->
+        <Style x:Key="SaveBar" TargetType="ContentControl">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Border Style="{StaticResource ButtonBar}" Padding="24,12">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
+                                <TextBlock Style="{StaticResource Error}" Margin="0,0,0,10" Text="{Binding Problem}" />
+                                <Button HorizontalAlignment="Left" Content="{TemplateBinding Content}" Command="{Binding SaveCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <!-- A list has the window's background below its rows, instead of WPF's grey. Its border shows where it ends. -->
         <Style TargetType="DataGrid">
             <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
