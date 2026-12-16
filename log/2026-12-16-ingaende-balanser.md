@@ -25,3 +25,7 @@ Efter granskningen med `/simplify` (fyra granskare: återanvändning, förenklin
 Efter buggranskningen med `/code-review`:
 
 - I en låst räkenskapsperiod kunde sidan först be om rättelser av raderna eller av skillnaden och säga att perioden är låst först efteråt, eller inte alls. Nu säger den det direkt. Låsning kommer i fas 2, så det kan inte hända ännu. Det finns inget test för det, eftersom fönstren saknar testprojekt.
+
+Efter skärmbilderna från Windows i CI:
+
+- Rubrikerna och summorna i beloppskolumnerna slutade 2 bildpunkter till höger om siffrorna i fälten, eftersom WPF håller 2 bildpunkter fritt inne i varje textruta. Nu slutar de på samma ställe. Granskningen med `/simplify` ledde till att kommentaren räknar upp varifrån talet 7 kommer. `/code-review` hittade inget.
