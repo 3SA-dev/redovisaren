@@ -1,0 +1,77 @@
+using System.Globalization;
+using Redovisaren.App.Resources;
+using Redovisaren.Core;
+using Redovisaren.Core.Accounting;
+using Redovisaren.Storage;
+
+namespace Redovisaren.App;
+
+/// <summary>
+/// Turns the values and errors of the bookkeeping core and the bookkeeping file into Swedish text.
+/// The texts themselves are in Resources/Strings.resx.
+/// </summary>
+public static class Texts
+{
+    /// <summary>Fills in a text from Strings.resx that has places such as {0}.</summary>
+    public static string Format(string text, params object?[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
+
+    /// <summary>A fiscal year as "1.1.2026–31.12.2026".</summary>
+    public static string Period(FiscalYear year) => $"{DateText.Format(year.Start)}–{DateText.Format(year.End)}";
+
+    /// <summary>All fiscal years in a file, oldest first.</summary>
+    public static string Periods(IEnumerable<FiscalYear> years) => string.Join(", ", years.Select(Period));
+
+    public static string TypeName(AccountType type) => type switch
+    {
+        AccountType.Asset => Strings.AccountTypeAsset,
+        AccountType.Liability => Strings.AccountTypeLiability,
+        AccountType.Equity => Strings.AccountTypeEquity,
+        AccountType.Revenue => Strings.AccountTypeRevenue,
+        AccountType.Expense => Strings.AccountTypeExpense,
+        _ => throw new ArgumentOutOfRangeException(nameof(type)),
+    };
+
+    /// <param name="kind">What is wrong.</param>
+    /// <param name="number">The account number as typed.</param>
+    public static string AccountError(AccountErrorKind kind, string number) => kind switch
+    {
+        AccountErrorKind.MissingNumber => Strings.AccountMissingNumber,
+        AccountErrorKind.NumberNotDigits => Strings.AccountNumberNotDigits,
+        AccountErrorKind.NumberInUse => Format(Strings.AccountNumberInUse, number),
+        AccountErrorKind.MissingName => Strings.AccountMissingName,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    public static string FiscalYearError(FiscalYearErrorKind kind) => kind switch
+    {
+        FiscalYearErrorKind.EndsBeforeStart => Strings.FiscalYearEndsBeforeStart,
+        FiscalYearErrorKind.TooLong => Format(Strings.FiscalYearTooLong, FiscalYear.MaxMonths),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    public static string SettingsError(SettingsError error) => error.Kind switch
+    {
+        SettingsErrorKind.MissingCompanyName => Strings.SettingsMissingCompanyName,
+        SettingsErrorKind.UnknownAccount => Format(Strings.SettingsUnknownAccount, error.AccountNumber),
+        SettingsErrorKind.InactiveAccount => Format(Strings.SettingsInactiveAccount, error.AccountNumber),
+        SettingsErrorKind.NoPaymentMethods => Strings.SettingsNoPaymentMethods,
+        SettingsErrorKind.MissingPaymentMethodName => Strings.SettingsMissingPaymentMethodName,
+        SettingsErrorKind.DuplicatePaymentMethodName => Strings.SettingsDuplicatePaymentMethodName,
+        _ => throw new ArgumentOutOfRangeException(nameof(error)),
+    };
+
+    /// <summary>Why a bookkeeping file could not be opened or created, as a sentence about the file.</summary>
+    public static string FileError(BookkeepingFileException error) => error.Kind switch
+    {
+        BookkeepingFileErrorKind.NotFound => Strings.FileNotFound,
+        BookkeepingFileErrorKind.AlreadyExists => Strings.FileAlreadyExists,
+        BookkeepingFileErrorKind.NotABookkeepingFile => Strings.FileNotABookkeepingFile,
+        BookkeepingFileErrorKind.NewerVersion => Strings.FileNewerVersion,
+        BookkeepingFileErrorKind.InUse => Strings.FileInUse,
+        BookkeepingFileErrorKind.NoAccess => Strings.FileNoAccess,
+        BookkeepingFileErrorKind.InvalidBooks => error.BrokenRule?.VoucherNumber is { } number
+            ? Format(Strings.FileInvalidVoucher, number)
+            : Strings.FileInvalidOpeningBalances,
+        _ => throw new ArgumentOutOfRangeException(nameof(error)),
+    };
+}

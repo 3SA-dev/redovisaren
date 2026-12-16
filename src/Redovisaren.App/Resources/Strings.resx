@@ -15,10 +15,351 @@
   <data name="AppTitle" xml:space="preserve">
     <value>Redovisaren</value>
   </data>
-  <data name="WelcomeHeading" xml:space="preserve">
-    <value>Redovisaren</value>
+  <data name="UnexpectedError" xml:space="preserve">
+    <value>Något oväntat gick fel, och det du gjorde senast sparades kanske inte. Bokföringsfilen är som den var före den ändringen.
+
+Teknisk beskrivning, för felsökning: {0}</value>
   </data>
-  <data name="WelcomeText" xml:space="preserve">
-    <value>Grunden är på plats: bokföringsregler, momsberäkning och kontroller. Själva bokföringen, med bokföringsfil, verifikationer och kvitton, kommer i nästa steg. Programmet kan inte bokföra något än.</value>
+  <data name="StartIntro" xml:space="preserve">
+    <value>Redovisaren sparar bolagets bokföring i en enda bokföringsfil. Skapa en ny fil för bolaget, eller öppna en fil som du redan har.</value>
+  </data>
+  <data name="ThisVersionCan" xml:space="preserve">
+    <value>I den här versionen kan du skapa filen och lägga in bolagets uppgifter, kontoplan, momskonton och betalsätt.</value>
+  </data>
+  <data name="NewFileButton" xml:space="preserve">
+    <value>_Ny bokföringsfil…</value>
+  </data>
+  <data name="OpenFileButton" xml:space="preserve">
+    <value>_Öppna bokföringsfil…</value>
+  </data>
+  <data name="CannotOpenFile" xml:space="preserve">
+    <value>Filen {0} kunde inte öppnas. {1}</value>
+  </data>
+  <data name="FileNotFound" xml:space="preserve">
+    <value>Den finns inte där längre.</value>
+  </data>
+  <data name="FileAlreadyExists" xml:space="preserve">
+    <value>Det finns redan en fil med det namnet där. Välj ett annat namn.</value>
+  </data>
+  <data name="FileNotABookkeepingFile" xml:space="preserve">
+    <value>Det är inte en bokföringsfil, eller så är filen skadad.</value>
+  </data>
+  <data name="FileNewerVersion" xml:space="preserve">
+    <value>Den är gjord med en nyare version av Redovisaren. Uppdatera programmet för att öppna den.</value>
+  </data>
+  <data name="FileInUse" xml:space="preserve">
+    <value>Den är redan öppen i ett annat fönster eller program.</value>
+  </data>
+  <data name="FileNoAccess" xml:space="preserve">
+    <value>Programmet får inte läsa och skriva där. Filen eller mappen kan vara skrivskyddad, enheten kan saknas eller disken vara full.</value>
+  </data>
+  <data name="FileInvalidVoucher" xml:space="preserve">
+    <value>Verifikat {0} i den bryter mot en bokföringsregel, så filen har troligen ändrats med ett annat program.</value>
+  </data>
+  <data name="FileInvalidOpeningBalances" xml:space="preserve">
+    <value>De ingående balanserna i den bryter mot en bokföringsregel, så filen har troligen ändrats med ett annat program.</value>
+  </data>
+  <data name="FileNotCreated" xml:space="preserve">
+    <value>Filen skapades inte. Rätta felen som visas ovanför.</value>
+  </data>
+  <data name="CannotCreateFile" xml:space="preserve">
+    <value>Filen kunde inte skapas. {0}</value>
+  </data>
+  <data name="FileInCloudFolder" xml:space="preserve">
+    <value>Bokföringsfilen kan inte sparas i OneDrive, eftersom OneDrive kan kopiera filen medan programmet skriver i den, och då kan kopian bli trasig. Välj en mapp utanför OneDrive, till exempel C:\Bokföring.</value>
+  </data>
+  <data name="BookkeepingFiles" xml:space="preserve">
+    <value>Bokföringsfiler</value>
+  </data>
+  <data name="NewFileDialogTitle" xml:space="preserve">
+    <value>Spara den nya bokföringsfilen</value>
+  </data>
+  <data name="OpenFileDialogTitle" xml:space="preserve">
+    <value>Öppna bokföringsfil</value>
+  </data>
+  <data name="DefaultFileName" xml:space="preserve">
+    <value>Bokföring</value>
+  </data>
+  <data name="NewFileHeading" xml:space="preserve">
+    <value>Ny bokföringsfil</value>
+  </data>
+  <data name="NewFileIntro" xml:space="preserve">
+    <value>Fyll i bolagets uppgifter och de fyra konton som varje bokföringsfil behöver. Sedan väljer du var filen sparas. Välj en mapp utanför OneDrive och andra molntjänster, till exempel C:\Bokföring.</value>
+  </data>
+  <data name="CompanySection" xml:space="preserve">
+    <value>Bolaget</value>
+  </data>
+  <data name="CompanyNameLabel" xml:space="preserve">
+    <value>Bolagets _namn</value>
+  </data>
+  <data name="BusinessIdLabel" xml:space="preserve">
+    <value>_FO-nummer</value>
+  </data>
+  <data name="BusinessIdHint" xml:space="preserve">
+    <value>Frivilligt.</value>
+  </data>
+  <data name="FiscalYearSection" xml:space="preserve">
+    <value>Räkenskapsperiod</value>
+  </data>
+  <data name="FiscalYearHint" xml:space="preserve">
+    <value>Den första räkenskapsperioden som du bokför i programmet. Perioden kan inte ändras när filen är skapad.</value>
+  </data>
+  <data name="YearStartLabel" xml:space="preserve">
+    <value>_Börjar</value>
+  </data>
+  <data name="YearEndLabel" xml:space="preserve">
+    <value>S_lutar</value>
+  </data>
+  <data name="DateFormatError" xml:space="preserve">
+    <value>Skriv datumen som dag.månad.år, till exempel 31.12.2026.</value>
+  </data>
+  <data name="FiscalYearEndsBeforeStart" xml:space="preserve">
+    <value>Perioden slutar innan den börjar.</value>
+  </data>
+  <data name="FiscalYearTooLong" xml:space="preserve">
+    <value>En räkenskapsperiod får vara högst {0} månader.</value>
+  </data>
+  <data name="StartingAccountsSection" xml:space="preserve">
+    <value>Konton att börja med</value>
+  </data>
+  <data name="StartingAccountsHint" xml:space="preserve">
+    <value>Momsen och betalningarna bokförs på de här fyra kontona, så filen behöver dem från början. Skriv samma nummer och namn som i den kontoplan du använder nu. Fler konton lägger du till under Kontoplan när filen är skapad.</value>
+  </data>
+  <data name="BankAccountLabel" xml:space="preserve">
+    <value>Bankkonto</value>
+  </data>
+  <data name="BankAccountHint" xml:space="preserve">
+    <value>Bolagets konto i banken.</value>
+  </data>
+  <data name="BankAccountName" xml:space="preserve">
+    <value>Bankkonto</value>
+  </data>
+  <data name="OwnerLoanLabel" xml:space="preserve">
+    <value>Skuld till dig</value>
+  </data>
+  <data name="OwnerLoanHint" xml:space="preserve">
+    <value>Det bolaget är skyldigt dig, till exempel för det du har betalat privat.</value>
+  </data>
+  <data name="OwnerLoanName" xml:space="preserve">
+    <value>Skuld till delägare</value>
+  </data>
+  <data name="InputVatLabel" xml:space="preserve">
+    <value>Ingående moms</value>
+  </data>
+  <data name="InputVatHint" xml:space="preserve">
+    <value>Momsen på inköp, som bolaget drar av.</value>
+  </data>
+  <data name="InputVatName" xml:space="preserve">
+    <value>Ingående moms</value>
+  </data>
+  <data name="OutputVatLabel" xml:space="preserve">
+    <value>Utgående moms</value>
+  </data>
+  <data name="OutputVatHint" xml:space="preserve">
+    <value>Momsen på försäljning, som bolaget ska betala.</value>
+  </data>
+  <data name="OutputVatName" xml:space="preserve">
+    <value>Utgående moms</value>
+  </data>
+  <data name="NumberOfAccount" xml:space="preserve">
+    <value>{0}, nummer</value>
+  </data>
+  <data name="NameOfAccount" xml:space="preserve">
+    <value>{0}, namn</value>
+  </data>
+  <data name="StartingPaymentMethodsHint" xml:space="preserve">
+    <value>Filen får också två betalsätt: {0}, när bolaget betalar från banken, och {1}, när du betalar och bolagets skuld till dig växer. Under Inställningar kan du ändra dem och lägga till fler.</value>
+  </data>
+  <data name="BankPaymentMethodName" xml:space="preserve">
+    <value>Bolagets bankkonto</value>
+  </data>
+  <data name="PrivatePaymentMethodName" xml:space="preserve">
+    <value>Betalt privat</value>
+  </data>
+  <data name="CreateFileButton" xml:space="preserve">
+    <value>_Skapa filen…</value>
+  </data>
+  <data name="CancelButton" xml:space="preserve">
+    <value>Avbryt</value>
+  </data>
+  <data name="NumberColumn" xml:space="preserve">
+    <value>Nummer</value>
+  </data>
+  <data name="NameColumn" xml:space="preserve">
+    <value>Namn</value>
+  </data>
+  <data name="TypeColumn" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="StateColumn" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="AccountColumn" xml:space="preserve">
+    <value>Konto</value>
+  </data>
+  <data name="AccountTypeAsset" xml:space="preserve">
+    <value>Tillgång</value>
+  </data>
+  <data name="AccountTypeLiability" xml:space="preserve">
+    <value>Skuld</value>
+  </data>
+  <data name="AccountTypeEquity" xml:space="preserve">
+    <value>Eget kapital</value>
+  </data>
+  <data name="AccountTypeRevenue" xml:space="preserve">
+    <value>Intäkt</value>
+  </data>
+  <data name="AccountTypeExpense" xml:space="preserve">
+    <value>Kostnad</value>
+  </data>
+  <data name="AccountActive" xml:space="preserve">
+    <value>Aktivt</value>
+  </data>
+  <data name="AccountInactive" xml:space="preserve">
+    <value>Inaktivt</value>
+  </data>
+  <data name="AccountMissingNumber" xml:space="preserve">
+    <value>Skriv kontots nummer.</value>
+  </data>
+  <data name="AccountNumberNotDigits" xml:space="preserve">
+    <value>Kontonumret får bara ha siffror.</value>
+  </data>
+  <data name="AccountNumberInUse" xml:space="preserve">
+    <value>Det finns redan ett konto {0}.</value>
+  </data>
+  <data name="AccountMissingName" xml:space="preserve">
+    <value>Skriv kontots namn.</value>
+  </data>
+  <data name="AccountMissingType" xml:space="preserve">
+    <value>Välj kontots typ.</value>
+  </data>
+  <data name="FileDetails" xml:space="preserve">
+    <value>Räkenskapsperiod {0}   ·   {1}</value>
+  </data>
+  <data name="CloseFileButton" xml:space="preserve">
+    <value>S_täng filen</value>
+  </data>
+  <data name="SectionsName" xml:space="preserve">
+    <value>Delar av bokföringen</value>
+  </data>
+  <data name="ChartOfAccounts" xml:space="preserve">
+    <value>Kontoplan</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Inställningar</value>
+  </data>
+  <data name="ComingLater" xml:space="preserve">
+    <value>Ingående balanser och verifikat kommer i de närmaste versionerna.</value>
+  </data>
+  <data name="NewAccountHeading" xml:space="preserve">
+    <value>Nytt konto</value>
+  </data>
+  <data name="AccountNumberLabel" xml:space="preserve">
+    <value>N_ummer</value>
+  </data>
+  <data name="AccountNameLabel" xml:space="preserve">
+    <value>N_amn</value>
+  </data>
+  <data name="AccountTypeLabel" xml:space="preserve">
+    <value>T_yp</value>
+  </data>
+  <data name="AddAccountButton" xml:space="preserve">
+    <value>_Lägg till</value>
+  </data>
+  <data name="SelectedAccountHeading" xml:space="preserve">
+    <value>Valt konto</value>
+  </data>
+  <data name="SelectAccountHint" xml:space="preserve">
+    <value>Välj ett konto i listan för att ändra det.</value>
+  </data>
+  <data name="UnusedAccountHint" xml:space="preserve">
+    <value>Inget är bokfört på kontot än, så du kan ändra allt och ta bort kontot.</value>
+  </data>
+  <data name="UsedAccountHint" xml:space="preserve">
+    <value>Det finns bokföringar på kontot, så numret och typen ligger fast. Du kan byta namn på det eller göra det inaktivt.</value>
+  </data>
+  <data name="ActiveCheckBox" xml:space="preserve">
+    <value>_Kontot är aktivt och kan användas i nya verifikat</value>
+  </data>
+  <data name="SaveAccountButton" xml:space="preserve">
+    <value>_Spara ändringen</value>
+  </data>
+  <data name="RemoveAccountButton" xml:space="preserve">
+    <value>Ta _bort kontot</value>
+  </data>
+  <data name="AccountAdded" xml:space="preserve">
+    <value>Konto {0} {1} har lagts till.</value>
+  </data>
+  <data name="AccountSaved" xml:space="preserve">
+    <value>Ändringen av konto {0} {1} är sparad.</value>
+  </data>
+  <data name="AccountRemoved" xml:space="preserve">
+    <value>Konto {0} {1} har tagits bort.</value>
+  </data>
+  <data name="AccountNeededBySettings" xml:space="preserve">
+    <value>Inställningarna använder konto {0} som momskonto eller betalsätt, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först.</value>
+  </data>
+  <data name="NextFiscalYearHint" xml:space="preserve">
+    <value>Nästa räkenskapsperiod kan läggas till i en senare version av programmet.</value>
+  </data>
+  <data name="VatSection" xml:space="preserve">
+    <value>Momskonton</value>
+  </data>
+  <data name="VatHint" xml:space="preserve">
+    <value>De konton som momsen bokförs på.</value>
+  </data>
+  <data name="InputVatAccountLabel" xml:space="preserve">
+    <value>_Ingående moms (moms på inköp)</value>
+  </data>
+  <data name="OutputVatAccountLabel" xml:space="preserve">
+    <value>_Utgående moms (moms på försäljning)</value>
+  </data>
+  <data name="PaymentMethodsSection" xml:space="preserve">
+    <value>Betalsätt</value>
+  </data>
+  <data name="PaymentMethodsHint" xml:space="preserve">
+    <value>Vem som betalar, och kontot som pengarna går via. Till exempel Betalt privat, som ökar bolagets skuld till dig.</value>
+  </data>
+  <data name="PaymentMethodNameField" xml:space="preserve">
+    <value>Betalsättets namn</value>
+  </data>
+  <data name="PaymentMethodAccountField" xml:space="preserve">
+    <value>Betalsättets konto</value>
+  </data>
+  <data name="RemovePaymentMethodButton" xml:space="preserve">
+    <value>Ta bort</value>
+  </data>
+  <data name="AddPaymentMethodButton" xml:space="preserve">
+    <value>Lägg till _betalsätt</value>
+  </data>
+  <data name="SaveSettingsButton" xml:space="preserve">
+    <value>_Spara inställningarna</value>
+  </data>
+  <data name="SettingsSaved" xml:space="preserve">
+    <value>Inställningarna sparades kl. {0}.</value>
+  </data>
+  <data name="SettingsNotSaved" xml:space="preserve">
+    <value>Inställningarna sparades inte. Rätta felen som visas ovanför.</value>
+  </data>
+  <data name="ChooseAccount" xml:space="preserve">
+    <value>Välj ett konto.</value>
+  </data>
+  <data name="SettingsMissingCompanyName" xml:space="preserve">
+    <value>Skriv bolagets namn.</value>
+  </data>
+  <data name="SettingsUnknownAccount" xml:space="preserve">
+    <value>Konto {0} finns inte i kontoplanen.</value>
+  </data>
+  <data name="SettingsInactiveAccount" xml:space="preserve">
+    <value>Konto {0} är inaktivt. Välj ett aktivt konto.</value>
+  </data>
+  <data name="SettingsNoPaymentMethods" xml:space="preserve">
+    <value>Bolaget behöver minst ett betalsätt.</value>
+  </data>
+  <data name="SettingsMissingPaymentMethodName" xml:space="preserve">
+    <value>Skriv betalsättets namn.</value>
+  </data>
+  <data name="SettingsDuplicatePaymentMethodName" xml:space="preserve">
+    <value>Ett annat betalsätt har redan samma namn.</value>
   </data>
 </root>

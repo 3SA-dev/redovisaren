@@ -2,7 +2,7 @@
 
 Här samlas de regler som programmet bygger på, med källa och datum då de kontrollerades. Enligt CLAUDE.md får ingen regel kodas utan att stå här med källa. Status är antingen **kontrollerad** (läst i officiell källa) eller **att kontrollera** (känd men inte läst i aktuell källa än).
 
-Senast genomgången: 9.12.2026.
+Senast genomgången: 10.12.2026.
 
 ## Mervärdesskatt (moms)
 
@@ -55,6 +55,7 @@ Skatt på inhemsk försäljning enligt skattesatserna; Moms på varuinköp från
 ## Bokföring
 
 - Företag ska normalt föra dubbel bokföring enligt prestationsprincipen. **Kontrollerad.**
+- Räkenskapsperioden är vanligtvis 12 månader. När verksamheten inleds eller läggs ned kan den vara längre eller kortare, men högst 18 månader. Programmet godtar därför ingen räkenskapsperiod som är längre än 18 månader. **Kontrollerad** 10.12.2026. Källa: [vero.fi, Bokföring, räkenskapsperiod och skatteperiod](https://www.vero.fi/sv/foretag-och-samfund/foretagsverksamhet/etablering/bokforing-rakenskapsperiod-och-skatteperiod/) (uppdaterad 16.5.2025).
 - Bokslut, verksamhetsberättelse, bokföringar, kontoplan och förteckning sparas minst 10 år efter räkenskapsperiodens utgång. Verifikationer, korrespondens och annat bokföringsmaterial sparas minst 6 år från utgången av det år då räkenskapsperioden upphörde. **Kontrollerad.** Källa: [vero.fi, Bokföring, räkenskapsperiod och skatteperiod](https://www.vero.fi/sv/foretag-och-samfund/foretagsverksamhet/etablering/bokforing-rakenskapsperiod-och-skatteperiod/) (uppdaterad 16.5.2025). Lagtexten i bokföringslagen 2 kap. 10 § ska läsas innan arkiveringen byggs.
 
 ## Resekostnader (ägarens privata bil)

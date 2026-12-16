@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Redovisaren.Core\Redovisaren.Core.csproj" />
+    <ProjectReference Include="..\Redovisaren.Storage\Redovisaren.Storage.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,7 +23,18 @@
       <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
       <StronglyTypedNamespace>Redovisaren.App.Resources</StronglyTypedNamespace>
       <StronglyTypedClassName>Strings</StronglyTypedClassName>
+      <!-- Public, so that the windows can use the texts directly with {x:Static res:Strings.Name}. -->
+      <PublicClass>true</PublicClass>
     </EmbeddedResource>
   </ItemGroup>
+
+  <!--
+    Before the real build, WPF compiles a temporary copy of this project (*_wpftmp) so that the windows
+    can use the program's own types. The copy skips resource generation and would miss the Strings
+    class, so the resources are generated before every compile. The real build has done it by then.
+  -->
+  <Target Name="GenerateResourcesBeforeCompile"
+          BeforeTargets="CoreCompile"
+          DependsOnTargets="PrepareResourceNames;CoreResGen" />
 
 </Project>

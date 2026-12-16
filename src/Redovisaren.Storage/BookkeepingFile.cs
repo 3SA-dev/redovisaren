@@ -223,63 +223,86 @@ public sealed class BookkeepingFile : IDisposable
         Write(transaction => Execute(transaction, "UPDATE fiscal_year SET is_locked = 1 WHERE id = $year", ("$year", yearId)));
     }
 
-    /// <summary>Adds an account. Its number cannot change later.</summary>
+    /// <summary>Adds an account.</summary>
     /// <exception cref="ArgumentException">An account with the same number already exists.</exception>
     public void AddAccount(Account account)
     {
         ArgumentNullException.ThrowIfNull(account);
-        if (Chart().TryGet(account.Number, out _))
-        {
-            throw new ArgumentException($"Account {account.Number} already exists.", nameof(account));
-        }
-
+        RequireFreeNumber(Chart(), account);
         Write(transaction => InsertAccount(transaction, account));
     }
 
-    /// <summary>Renames an account, or makes it inactive or active again. On errors nothing is written.</summary>
-    /// <returns>What the change would break in the company settings: an account they use stays active.</returns>
-    /// <exception cref="ArgumentException">There is no such account, or the name is empty.</exception>
-    public IReadOnlyList<SettingsError> UpdateAccount(string number, string name, bool isActive)
+    /// <summary>
+    /// Whether something is booked on the account in any fiscal year: a voucher line or an opening
+    /// balance. A used account keeps its number and type and stays in the chart, so that what is
+    /// booked on it keeps its meaning.
+    /// </summary>
+    public bool IsAccountUsed(string number)
     {
         ArgumentNullException.ThrowIfNull(number);
-        var chart = Chart();
-        if (!chart.TryGet(number, out var existing))
+        return Query(
+            "SELECT EXISTS (SELECT 1 FROM used_account WHERE account_number = $number)",
+            row => row.GetBoolean(0),
+            ("$number", number)).Single();
+    }
+
+    /// <summary>
+    /// Changes an account: its name and whether it is active, and while it is unused also its number
+    /// and type. Settings that use the account follow it to its new number. On errors nothing is written.
+    /// </summary>
+    /// <param name="number">The account's number before the change.</param>
+    /// <param name="changed">The account as it should be.</param>
+    /// <returns>What the change would break in the company settings: an account they use stays active.</returns>
+    /// <exception cref="ArgumentException">There is no such account, or another account has the new number.</exception>
+    /// <exception cref="InvalidOperationException">The account is used, and the change would give it another number or type.</exception>
+    public IReadOnlyList<SettingsError> UpdateAccount(string number, Account changed)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
+        var (chart, existing) = RequireAccount(number);
+        RequireFreeNumber(chart, changed, replacing: number);
+        if ((changed.Number != number || changed.Type != existing.Type) && IsAccountUsed(number))
         {
-            throw new ArgumentException($"There is no account {number}.", nameof(number));
+            throw new InvalidOperationException($"Account {number} is used, so its number and type cannot change.");
         }
 
-        // Built by the core library, so that the same rules apply as to a new account.
-        var updated = new Account(number, name, existing.Type, isActive);
-        var chartAfterChange = new ChartOfAccounts(chart.Accounts.Select(a => a.Number == number ? updated : a));
-        var errors = CompanySettingsValidator.Validate(Settings(), chartAfterChange);
-        if (errors.Count == 0)
+        // The file moves the settings to a new number by itself (see Schema), so a new number cannot
+        // break them. They are checked against the changed account under its present number.
+        var asChanged = new Account(number, changed.Name, changed.Type, changed.IsActive);
+        var chartAfterChange = new ChartOfAccounts(chart.Accounts.Select(a => a.Number == number ? asChanged : a));
+        return WriteIfSettingsHold(Settings(), chartAfterChange, transaction => Execute(
+            transaction,
+            "UPDATE account SET number = $new_number, name = $name, type = $type, is_active = $active WHERE number = $number",
+            ("$new_number", changed.Number),
+            ("$name", changed.Name),
+            ("$type", changed.Type.ToString()),
+            ("$active", changed.IsActive),
+            ("$number", number)));
+    }
+
+    /// <summary>Removes an unused account, for example one added by mistake. On errors nothing is written.</summary>
+    /// <returns>What removing it would break in the company settings: an account they use stays.</returns>
+    /// <exception cref="ArgumentException">There is no such account.</exception>
+    /// <exception cref="InvalidOperationException">The account is used (see <see cref="IsAccountUsed"/>).</exception>
+    public IReadOnlyList<SettingsError> RemoveAccount(string number)
+    {
+        var (chart, _) = RequireAccount(number);
+        if (IsAccountUsed(number))
         {
-            Write(transaction => Execute(
-                transaction,
-                "UPDATE account SET name = $name, is_active = $active WHERE number = $number",
-                ("$name", updated.Name),
-                ("$active", updated.IsActive),
-                ("$number", number)));
+            throw new InvalidOperationException($"Account {number} is used, so it cannot be removed.");
         }
 
-        return errors;
+        var chartAfterChange = new ChartOfAccounts(chart.Accounts.Where(a => a.Number != number));
+        return WriteIfSettingsHold(
+            Settings(),
+            chartAfterChange,
+            transaction => Execute(transaction, "DELETE FROM account WHERE number = $number", ("$number", number)));
     }
 
     /// <summary>Replaces the company settings. On errors nothing is written.</summary>
     public IReadOnlyList<SettingsError> UpdateSettings(CompanySettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var errors = CompanySettingsValidator.Validate(settings, Chart());
-        if (errors.Count == 0)
-        {
-            Write(transaction =>
-            {
-                Execute(transaction, "DELETE FROM payment_method; DELETE FROM company;");
-                WriteSettings(transaction, settings);
-            });
-        }
-
-        return errors;
+        return WriteIfSettingsHold(settings, Chart(), transaction => ReplaceSettings(transaction, settings));
     }
 
     /// <summary>
@@ -537,7 +560,7 @@ public sealed class BookkeepingFile : IDisposable
             InsertAccount(transaction, account);
         }
 
-        WriteSettings(transaction, settings);
+        ReplaceSettings(transaction, settings);
         Execute(
             transaction,
             "INSERT INTO fiscal_year (start_date, end_date, is_locked) VALUES ($start, $end, $locked)",
@@ -571,7 +594,6 @@ public sealed class BookkeepingFile : IDisposable
         catch (InvalidBooksException e)
         {
             throw new BookkeepingFileException(
-                BookkeepingFileErrorKind.InvalidBooks,
                 $"The books for the fiscal year starting {stored.Start:yyyy-MM-dd} break a bookkeeping rule.",
                 e);
         }
@@ -713,8 +735,9 @@ public sealed class BookkeepingFile : IDisposable
         ("$type", account.Type.ToString()),
         ("$active", account.IsActive));
 
-    private void WriteSettings(SqliteTransaction transaction, CompanySettings settings)
+    private void ReplaceSettings(SqliteTransaction transaction, CompanySettings settings)
     {
+        Execute(transaction, "DELETE FROM payment_method; DELETE FROM company;");
         Execute(
             transaction,
             "INSERT INTO company (id, name, business_id, input_vat_account, output_vat_account) VALUES (1, $name, $business, $input, $output)",
@@ -731,6 +754,43 @@ public sealed class BookkeepingFile : IDisposable
                 ("$name", settings.PaymentMethods[i].Name),
                 ("$account", settings.PaymentMethods[i].AccountNumber));
         }
+    }
+
+    /// <summary>Makes sure that no other account in the chart has the number of <paramref name="account"/>.</summary>
+    /// <param name="replacing">The account that is being changed, which may keep its number.</param>
+    /// <exception cref="ArgumentException">Another account has the number.</exception>
+    private static void RequireFreeNumber(ChartOfAccounts chart, Account account, string? replacing = null)
+    {
+        if (chart.CheckAccount(account.Number, account.Name, replacing).Contains(AccountErrorKind.NumberInUse))
+        {
+            throw new ArgumentException($"Account {account.Number} already exists.", nameof(account));
+        }
+    }
+
+    /// <summary>The chart, and the account in it with a number.</summary>
+    /// <exception cref="ArgumentException">There is no such account.</exception>
+    private (ChartOfAccounts Chart, Account Account) RequireAccount(string number)
+    {
+        ArgumentNullException.ThrowIfNull(number);
+        var chart = Chart();
+        return chart.TryGet(number, out var account)
+            ? (chart, account)
+            : throw new ArgumentException($"There is no account {number}.", nameof(number));
+    }
+
+    /// <summary>
+    /// Makes a change if the company settings still follow the rules afterwards, with the chart as it
+    /// will be. Returns what the change would break.
+    /// </summary>
+    private IReadOnlyList<SettingsError> WriteIfSettingsHold(CompanySettings settings, ChartOfAccounts chart, Action<SqliteTransaction> change)
+    {
+        var errors = CompanySettingsValidator.Validate(settings, chart);
+        if (errors.Count == 0)
+        {
+            Write(change);
+        }
+
+        return errors;
     }
 
     /// <summary>Makes a change in one transaction: either all of it is written, or none of it.</summary>
