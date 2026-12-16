@@ -112,7 +112,7 @@ public sealed class Ledger : IReadOnlyLedger
             return BookingResult.Refused([new VoucherError(VoucherErrorKind.CorrectedVoucherNotFound)]);
         }
 
-        var reversed = new VoucherDraft(date, description, original.Lines.Select(l => new VoucherLine(l.AccountNumber, -l.Amount, l.Vat)));
+        var reversed = new VoucherDraft(date, description, original.ReversedLines());
         return BookChecked(reversed, VoucherValidator.ValidateCorrection(reversed, _chart, FiscalYear), originalNumber);
     }
 

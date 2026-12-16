@@ -48,6 +48,9 @@ public sealed record Voucher
     /// <summary>For a correction voucher, the number of the voucher it corrects.</summary>
     public int? CorrectsNumber { get; }
 
+    /// <summary>The lines of a correction: every line again, with the opposite amount and the same VAT facts.</summary>
+    public IEnumerable<VoucherLine> ReversedLines() => Lines.Select(l => new VoucherLine(l.AccountNumber, -l.Amount, l.Vat));
+
     /// <summary>
     /// Recreates a voucher that was booked earlier, for example when the books are read from disk.
     /// The ledger checks it again before accepting it.
