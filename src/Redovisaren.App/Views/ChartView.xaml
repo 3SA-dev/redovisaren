@@ -7,6 +7,7 @@
         <!--
             The fields of one account, for a new account and for the chosen one. The number and the name
             share a row, so that both forms fit next to the list without scrolling at the window's starting size.
+            A long name wraps in its narrow field, so that all of it shows.
         -->
         <DataTemplate DataType="{x:Type vm:AccountForm}">
             <StackPanel>
@@ -18,7 +19,7 @@
                     </StackPanel>
                     <StackPanel>
                         <Label Content="{x:Static res:Strings.AccountNameLabel}" Target="{Binding ElementName=Name}" />
-                        <TextBox x:Name="Name" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox x:Name="Name" TextWrapping="Wrap" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </DockPanel>
                 <TextBlock Style="{StaticResource Error}" Text="{Binding NumberError}" />
@@ -48,16 +49,26 @@
         <TextBlock Grid.ColumnSpan="3" Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.ChartOfAccounts}" />
         <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
 
+        <!--
+            The other columns are as wide as their text, so the name gets the rest of the width. A name that
+            still does not fit wraps onto another line, and the row grows, instead of being cut off.
+        -->
         <DataGrid Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource DividerBrush}"
-                  CanUserResizeRows="False" RowHeight="28" KeyboardNavigation.TabNavigation="Once"
+                  CanUserResizeRows="False" MinRowHeight="28" KeyboardNavigation.TabNavigation="Once"
                   ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.ChartOfAccounts}">
             <DataGrid.Columns>
-                <DataGridTextColumn Width="90" Header="{x:Static res:Strings.NumberColumn}" Binding="{Binding Number}" />
-                <DataGridTextColumn Width="*" Header="{x:Static res:Strings.NameColumn}" Binding="{Binding Name}" />
-                <DataGridTextColumn Width="130" Header="{x:Static res:Strings.TypeColumn}" Binding="{Binding TypeName}" />
-                <DataGridTextColumn Width="90" Header="{x:Static res:Strings.StateColumn}" Binding="{Binding State}" />
+                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.NumberColumn}" Binding="{Binding Number}" />
+                <DataGridTextColumn Width="*" Header="{x:Static res:Strings.NameColumn}" Binding="{Binding Name}">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
+                            <Setter Property="TextWrapping" Value="Wrap" />
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.TypeColumn}" Binding="{Binding TypeName}" />
+                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.StateColumn}" Binding="{Binding State}" />
             </DataGrid.Columns>
         </DataGrid>
 
