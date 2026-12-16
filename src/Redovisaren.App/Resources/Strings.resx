@@ -515,6 +515,9 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="VoucherBooked" xml:space="preserve">
     <value>Verifikat {1} bokfördes kl. {0}.</value>
   </data>
+  <data name="VoucherBookedWithoutDocuments" xml:space="preserve">
+    <value>Verifikat {1} bokfördes kl. {0} utan underlag. Välj verifikatet i listan och bifoga underlaget när du har det.</value>
+  </data>
   <data name="VoucherNotBooked" xml:space="preserve">
     <value>Verifikatet bokfördes inte. Rätta felen som visas ovanför.</value>
   </data>
