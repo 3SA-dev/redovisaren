@@ -124,6 +124,9 @@
         <DataTemplate DataType="{x:Type vm:BooksViewModel}">
             <views:BooksView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:VouchersViewModel}">
+            <views:VouchersView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:OpeningBalancesViewModel}">
             <views:OpeningBalancesView />
         </DataTemplate>

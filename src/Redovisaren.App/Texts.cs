@@ -2,6 +2,8 @@ using System.Globalization;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
+using Redovisaren.Core.Vat;
 using Redovisaren.Storage;
 
 namespace Redovisaren.App;
@@ -12,6 +14,9 @@ namespace Redovisaren.App;
 /// </summary>
 public static class Texts
 {
+    /// <summary>Numbers with a decimal comma, the Finnish-Swedish way, whatever the computer's settings.</summary>
+    private static readonly NumberFormatInfo DecimalComma = new() { NumberDecimalSeparator = "," };
+
     /// <summary>Fills in a text from Strings.resx that has places such as {0}.</summary>
     public static string Format(string text, params object?[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
 
@@ -19,7 +24,16 @@ public static class Texts
     /// Fills in the time now, as in "kl. 16.42", in a text that says that something was saved. The text
     /// stays in sight while the fields are changed again, so it says when the save was.
     /// </summary>
-    public static string SavedNow(string text) => Format(text, DateTime.Now.ToString("H.mm", CultureInfo.InvariantCulture));
+    /// <param name="text">The text, with the time as {0}.</param>
+    /// <param name="values">The text's other values, {1} and on, such as the number of a booked voucher.</param>
+    public static string SavedNow(string text, params object?[] values) =>
+        Format(text, [DateTime.Now.ToString("H.mm", CultureInfo.InvariantCulture), .. values]);
+
+    /// <summary>An amount with the euro sign: "1 234,56 €".</summary>
+    public static string Euros(Money amount) => Format(Strings.Euros, amount);
+
+    /// <summary>A VAT rate: "25,5 %".</summary>
+    public static string Percent(decimal percent) => Format(Strings.Percent, percent.ToString("0.##", DecimalComma));
 
     /// <summary>A fiscal year as "1.1.2026–31.12.2026".</summary>
     public static string Period(FiscalYear year) => $"{DateText.Format(year.Start)}–{DateText.Format(year.End)}";
@@ -98,6 +112,68 @@ public static class Texts
         OpeningBalanceErrorKind.FiscalYearLocked => Strings.OpeningBalancesLocked,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
+
+    /// <summary>
+    /// A VAT code with its rate, as a receipt offers it: "Inhemskt köp, 25,5 %".
+    /// </summary>
+    /// <param name="percent">The rate on the receipt's date, or null when it is not known; then the kind of rate is named.</param>
+    public static string VatChoice(VatCode code, VatRateKind kind, decimal? percent)
+    {
+        var rate = percent is { } known ? Percent(known) : RateKindName(kind);
+        return code switch
+        {
+            VatCode.None => Strings.VatNone,
+            VatCode.DomesticPurchase => Format(Strings.VatDomesticPurchase, rate),
+            VatCode.DomesticSale => Format(Strings.VatDomesticSale, rate),
+            VatCode.ForeignServicePurchase => Format(Strings.VatForeignServicePurchase, rate),
+            _ => throw new ArgumentOutOfRangeException(nameof(code)),
+        };
+    }
+
+    private static string RateKindName(VatRateKind kind) => kind switch
+    {
+        VatRateKind.General => Strings.VatRateGeneral,
+        VatRateKind.Reduced => Strings.VatRateReduced,
+        VatRateKind.Lowest => Strings.VatRateLowest,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    /// <summary>Why the fields of a receipt give no voucher lines, said where the lines would be.</summary>
+    /// <remarks>The form has no field for a VAT amount, so the errors about one never come from it.</remarks>
+    public static string EntryError(EntryErrorKind kind) => kind switch
+    {
+        EntryErrorKind.ZeroAmount => Strings.ReceiptZeroAmount,
+        EntryErrorKind.VatCodeDoesNotMatchDirection => Strings.VatCodeDoesNotMatchAccount,
+        EntryErrorKind.NoVatRateForDate => Strings.NoVatRateForDate,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    /// <summary>Why a voucher or a correction was not booked, said next to the field it is about or next to the button.</summary>
+    /// <param name="error">What is wrong.</param>
+    /// <param name="year">The fiscal year the voucher was booked in.</param>
+    public static string VoucherError(VoucherError error, FiscalYear year) => error.Kind switch
+    {
+        VoucherErrorKind.MissingDescription => Strings.VoucherMissingDescription,
+        VoucherErrorKind.TooFewLines => Strings.VoucherTooFewLines,
+        VoucherErrorKind.ZeroAmountLine => Strings.VoucherZeroAmountLine,
+        VoucherErrorKind.Unbalanced => Strings.VoucherUnbalanced,
+        VoucherErrorKind.UnknownAccount => Format(Strings.VoucherUnknownAccount, error.AccountNumber),
+        VoucherErrorKind.InactiveAccount => Format(Strings.VoucherInactiveAccount, error.AccountNumber),
+        VoucherErrorKind.DateOutsideFiscalYear => Format(Strings.VoucherDateOutsideFiscalYear, Period(year)),
+        VoucherErrorKind.FiscalYearLocked => Strings.VoucherFiscalYearLocked,
+        VoucherErrorKind.CorrectedVoucherNotFound => Strings.CorrectedVoucherNotFound,
+        VoucherErrorKind.VoucherAlreadyCorrected => Strings.VoucherAlreadyCorrected,
+        _ => throw new ArgumentOutOfRangeException(nameof(error)),
+    };
+
+    /// <summary>
+    /// What a form says next to its button when a voucher was not booked: the first error that has no field of its
+    /// own, or else that the errors are shown next to the fields.
+    /// </summary>
+    /// <param name="others">The errors that are not shown next to a field.</param>
+    /// <param name="year">The fiscal year the voucher was booked in.</param>
+    public static string VoucherNotBooked(IReadOnlyList<VoucherError> others, FiscalYear year) =>
+        others.Count > 0 ? VoucherError(others[0], year) : Strings.VoucherNotBooked;
 
     /// <summary>Why a bookkeeping file could not be opened or created, as a sentence about the file.</summary>
     public static string FileError(BookkeepingFileException error) => error.Kind switch

@@ -1,0 +1,129 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Windows.Input;
+using Redovisaren.App.Resources;
+using Redovisaren.Core;
+using Redovisaren.Core.Accounting;
+using Redovisaren.Storage;
+
+namespace Redovisaren.App.ViewModels;
+
+/// <summary>A voucher in the list, with its date and amount as the program shows them.</summary>
+public sealed class VoucherRow(Voucher voucher)
+{
+    public Voucher Voucher { get; } = voucher;
+
+    public int Number => Voucher.Number;
+
+    public string Date => DateText.Format(Voucher.Date);
+
+    public string Description => Voucher.Description;
+
+    public string Amount => Texts.Euros(Voucher.Total);
+}
+
+/// <summary>
+/// The vouchers (verifikat) of the fiscal year: the list in number order, and next to it a panel with the form for
+/// a new voucher, the voucher chosen in the list, or the form that corrects it.
+/// </summary>
+public sealed class VouchersViewModel : ObservableObject
+{
+    private readonly VoucherBooks _books;
+    private readonly VoucherForm _form;
+    private IReadOnlyLedger _ledger;
+    private IReadOnlyList<VoucherRow> _rows = [];
+    private VoucherRow? _selected;
+    private object _panel;
+
+    public VouchersViewModel(BookkeepingFile file)
+    {
+        _books = new VoucherBooks(file);
+        _form = new VoucherForm(_books, AddBooked);
+        _panel = _form;
+        Reload();
+        NewCommand = new RelayCommand(ShowForm);
+    }
+
+    /// <summary>Tells the page that a form is shown, or ready for the next voucher, so that it can put the cursor in its first field.</summary>
+    public event EventHandler? FormShown;
+
+    /// <summary>Tells the page the row of a voucher that the form booked, so that it can scroll to it.</summary>
+    public event EventHandler<VoucherRow>? RowAdded;
+
+    public IReadOnlyList<VoucherRow> Rows
+    {
+        get => _rows;
+        private set => SetProperty(ref _rows, value);
+    }
+
+    /// <summary>The voucher chosen in the list, or null while none is.</summary>
+    public VoucherRow? Selected
+    {
+        get => _selected;
+        set
+        {
+            // The list loses its choice when it is read again, or with Ctrl and a click; the panel stays then.
+            if (SetProperty(ref _selected, value) && value is not null)
+            {
+                ShowDetails(value.Voucher, status: null);
+            }
+        }
+    }
+
+    /// <summary>
+    /// What the panel next to the list shows: the <see cref="VoucherForm"/> for a new voucher, the
+    /// <see cref="VoucherDetails"/> of the chosen voucher, or a <see cref="CorrectionForm"/>.
+    /// </summary>
+    public object Panel
+    {
+        get => _panel;
+        private set => SetProperty(ref _panel, value);
+    }
+
+    public ICommand NewCommand { get; }
+
+    /// <summary>Reads the vouchers from the file again, after one is booked.</summary>
+    [MemberNotNull(nameof(_ledger))]
+    private void Reload()
+    {
+        _ledger = _books.Ledger();
+        Rows = [.. _ledger.Vouchers.Select(voucher => new VoucherRow(voucher))];
+    }
+
+    /// <summary>Shows the form for a new voucher. What was typed in it before is still there.</summary>
+    private void ShowForm()
+    {
+        SetProperty(ref _selected, null, nameof(Selected));
+        Panel = _form;
+        FormShown?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ShowDetails(Voucher voucher, string? status) =>
+        Panel = new VoucherDetails(voucher, _ledger.CorrectionOf(voucher.Number), _books.Chart, status, ShowCorrection);
+
+    private void ShowCorrection(Voucher original)
+    {
+        Panel = new CorrectionForm(_books, original, AddCorrection, cancel: () => ShowDetails(original, status: null));
+        FormShown?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Shows a voucher that the form booked in the list, and keeps the form for the next voucher.</summary>
+    private void AddBooked()
+    {
+        Reload();
+
+        // A booked voucher gets the next number, so it is the last row.
+        RowAdded?.Invoke(this, Rows[^1]);
+        FormShown?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Chooses a booked correction in the list, so that the panel shows it.</summary>
+    private void AddCorrection()
+    {
+        Reload();
+
+        // Like any booked voucher, the correction is the last row.
+        var row = Rows[^1];
+        SetProperty(ref _selected, row, nameof(Selected));
+        ShowDetails(row.Voucher, Texts.SavedNow(Strings.CorrectionBooked, row.Number));
+    }
+}

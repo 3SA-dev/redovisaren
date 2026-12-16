@@ -1,0 +1,198 @@
+using Redovisaren.App.Resources;
+using Redovisaren.Core;
+using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
+using Redovisaren.Core.Vat;
+
+namespace Redovisaren.App.ViewModels;
+
+/// <summary>
+/// The Kvitto tab: a receipt as the owner reads it, with the amount, the VAT code, the account and who paid. The
+/// program works out the VAT and shows the lines it will book while the fields are filled in.
+/// </summary>
+public sealed class ReceiptFields : ObservableObject
+{
+    private readonly VoucherBooks _books;
+
+    /// <summary>The voucher's date, which decides the VAT rate, or null while it is not a date.</summary>
+    private DateOnly? _date;
+
+    public ReceiptFields(VoucherBooks books, DateOnly? date)
+    {
+        _books = books;
+        ShowDate(date);
+    }
+
+    /// <summary>The amount on the receipt: with VAT on a Finnish receipt, and the invoice amount on a foreign service.</summary>
+    public string Amount
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                UpdateLines();
+            }
+        }
+    } = "";
+
+    public string? AmountError
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    public IReadOnlyList<VatChoice> VatChoices { get; } = VatChoice.All();
+
+    public VatChoice? Vat
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                UpdateLines();
+            }
+        }
+    }
+
+    public string? VatError
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    public IReadOnlyList<AccountChoice> Accounts => _books.AccountChoices;
+
+    /// <summary>The cost or income account, or null until the owner chooses one.</summary>
+    public string? AccountNumber
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                UpdateLines();
+            }
+        }
+    }
+
+    public string? AccountError
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    public IReadOnlyList<PaymentMethod> PaymentMethods => _books.Settings.PaymentMethods;
+
+    /// <summary>Who paid, or where the money came in.</summary>
+    public PaymentMethod? PaymentMethod
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                UpdateLines();
+            }
+        }
+    }
+
+    public string? PaymentMethodError
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>The lines that will be booked, or none while a field is missing.</summary>
+    public IReadOnlyList<LineRow> Lines
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasLines));
+            }
+        }
+    } = [];
+
+    public bool HasLines => Lines.Count > 0;
+
+    /// <summary>What is needed before the lines show, while a field is missing.</summary>
+    public string? LinesHint
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Why the fields give no lines, such as a VAT code for sales on a cost account.</summary>
+    public string? LinesError
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Follows the voucher's date, which decides the VAT rates.</summary>
+    /// <param name="date">The date, or null while it is not a date.</param>
+    public void ShowDate(DateOnly? date)
+    {
+        _date = date;
+        foreach (var choice in VatChoices)
+        {
+            choice.ShowRateOn(date);
+        }
+
+        UpdateLines();
+    }
+
+    /// <summary>The lines of the receipt, or null after saying next to each field what is missing.</summary>
+    /// <param name="date">The voucher's date, or null when it is not a date; the date field says so.</param>
+    public IReadOnlyList<VoucherLine>? TryBuildLines(DateOnly? date)
+    {
+        AmountError = Money.TryParse(Amount, out _) ? null : Strings.AmountNotAnAmount;
+        VatError = Vat is null ? Strings.ChooseVatCode : null;
+        AccountError = AccountNumber is null ? Strings.ChooseAccount : null;
+        PaymentMethodError = PaymentMethod is null ? Strings.ChoosePaymentMethod : null;
+
+        // An error in how the fields go together is shown under the lines already, as soon as the fields are filled in.
+        return date is { } day ? Build(day)?.Draft?.Lines : null;
+    }
+
+    /// <summary>
+    /// Empties the fields for the next receipt. Who paid stays, since receipts often come several from one
+    /// statement, while the amount, the VAT code and the account are the receipt's own.
+    /// </summary>
+    public void Clear()
+    {
+        Amount = "";
+        Vat = null;
+        AccountNumber = null;
+        AmountError = VatError = AccountError = PaymentMethodError = null;
+    }
+
+    /// <summary>Shows the lines that the fields give, or what is missing or wrong.</summary>
+    private void UpdateLines()
+    {
+        var result = _date is { } date ? Build(date) : null;
+        Lines = result?.Draft is { } draft ? LineRow.For(draft.Lines, _books.Chart) : [];
+        LinesHint = result is null ? Strings.ReceiptLinesHint : null;
+        LinesError = result?.Error is { } error ? Texts.EntryError(error) : null;
+    }
+
+    /// <summary>Makes the lines of the receipt on a date, or returns null while a field is missing or not an amount.</summary>
+    private EntryResult? Build(DateOnly date)
+    {
+        if (!Money.TryParse(Amount, out var amount) || Vat is not { } vat || AccountNumber is not { } accountNumber || PaymentMethod is not { } paidWith)
+        {
+            return null;
+        }
+
+        // The account is one of the choices, which come from the chart. If it were missing, booking would say so.
+        var direction = _books.Chart.TryGet(accountNumber, out var account) ? EntryDirections.For(account.Type) : EntryDirection.Expense;
+
+        // The description is the form's, so the entry gets none; only its lines are used.
+        var entry = new SimpleEntry(date, "", direction, amount, accountNumber, paidWith.AccountNumber, vat.Code, vat.Kind);
+        return SimpleEntryBuilder.Build(entry, _books.Settings.Vat, VatRateTable.Finland);
+    }
+}
