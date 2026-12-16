@@ -41,6 +41,16 @@ public class MoneyTests
         Assert.False(Money.TryParse(text, out _));
     }
 
+    [Theory]
+    [InlineData("999 999 999 999,99", true)]
+    [InlineData("-999 999 999 999,99", true)]
+    [InlineData("1 000 000 000 000,00", false)]
+    [InlineData("-1 000 000 000 000", false)]
+    public void ReadsOnlyAmountsSmallEnoughToAddUpWithoutOverflow(string text, bool readable)
+    {
+        Assert.Equal(readable, Money.TryParse(text, out _));
+    }
+
     [Fact]
     public void ReadsBackWhatItFormats()
     {

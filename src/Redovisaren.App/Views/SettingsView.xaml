@@ -67,12 +67,6 @@
                 <TextBlock Style="{StaticResource Error}" Text="{Binding PaymentMethodsError}" />
             </StackPanel>
         </ScrollViewer>
-        <Border Grid.Row="1" Style="{StaticResource ButtonBar}" Padding="24,12">
-            <StackPanel>
-                <TextBlock Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
-                <TextBlock Style="{StaticResource Error}" Margin="0,0,0,10" Text="{Binding Problem}" />
-                <Button HorizontalAlignment="Left" Content="{x:Static res:Strings.SaveSettingsButton}" Command="{Binding SaveCommand}" />
-            </StackPanel>
-        </Border>
+        <ContentControl Grid.Row="1" Style="{StaticResource SaveBar}" Content="{x:Static res:Strings.SaveSettingsButton}" />
     </Grid>
 </UserControl>

@@ -5,9 +5,15 @@ internal static class OpeningBalanceValidator
 {
     /// <summary>
     /// The rules new opening balances must meet: the rules in <see cref="ValidateRestored"/>, plus an
-    /// open fiscal year and active accounts.
+    /// open fiscal year and no new balance on an inactive account.
     /// </summary>
-    public static List<OpeningBalanceError> Validate(IReadOnlyDictionary<string, Money> balances, ChartOfAccounts chart, FiscalYear fiscalYear)
+    /// <param name="balances">The new balances, without zeros.</param>
+    /// <param name="current">The balances they replace.</param>
+    public static List<OpeningBalanceError> Validate(
+        IReadOnlyDictionary<string, Money> balances,
+        IReadOnlyDictionary<string, Money> current,
+        ChartOfAccounts chart,
+        FiscalYear fiscalYear)
     {
         var errors = ValidateRestored(balances, chart);
         if (fiscalYear.IsLocked)
@@ -15,9 +21,11 @@ internal static class OpeningBalanceValidator
             errors.Add(new OpeningBalanceError(OpeningBalanceErrorKind.FiscalYearLocked));
         }
 
-        foreach (var number in balances.Keys)
+        foreach (var (number, amount) in balances)
         {
-            if (chart.TryGet(number, out var account) && !account.IsActive)
+            // An account made inactive keeps the balance it has, so that the other balances can still be saved,
+            // just as a voucher on it can still be corrected. It gets no new or changed balance.
+            if (chart.TryGet(number, out var account) && !account.IsActive && current.GetValueOrDefault(number) != amount)
             {
                 errors.Add(new OpeningBalanceError(OpeningBalanceErrorKind.InactiveAccount, number));
             }

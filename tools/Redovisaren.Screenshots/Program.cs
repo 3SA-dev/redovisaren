@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Redovisaren.App;
+using Redovisaren.App.Resources;
 using Redovisaren.App.ViewModels;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
@@ -21,6 +22,9 @@ namespace Redovisaren.Screenshots;
 /// </summary>
 internal static class Program
 {
+    /// <summary>A made-up account that the screenshots add, for the result of earlier fiscal years.</summary>
+    private const string RetainedEarnings = "2250";
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -64,16 +68,36 @@ internal static class Program
         Save(main, output, "3-new-file.png", wholePage: true);
 
         form.CreateCommand.Execute(null);
-        var chart = (ChartViewModel)PageOf<BooksViewModel>(main).Section;
+        var books = PageOf<BooksViewModel>(main);
+        var chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
         Add(chart, Accounts().Single(account => account.Number == OfficeSupplies));
         // Made-up long names. The first fits on its row. The second has to wrap, both in the list and in the
         // form for the chosen account, since the account added last is the chosen one.
-        Add(chart, new("2250", "Vinst/förlust från tidigare perioder", AccountType.Equity));
+        Add(chart, new(RetainedEarnings, "Vinst/förlust från tidigare perioder", AccountType.Equity));
         Add(chart, new("2620", "Utgående moms på tjänster köpta från länder utanför EU (omvänd skatteskyldighet)", AccountType.Liability));
         Save(main, output, "4-chart-of-accounts.png");
 
+        // Made-up opening balances: first with a mistake of each kind, then with two digits swapped, and then right.
+        var balances = Choose<OpeningBalancesViewModel>(books, Strings.OpeningBalances);
+        Type(balances, Bank, "2 400,00", "100");
+        Type(balances, RetainedEarnings, "", "-815,20");
+        Type(balances, OwnerLoan, "", "3.000,00");
+        Type(balances, OutputVat, "", "215,20");
+        balances.SaveCommand.Execute(null);
+        Save(main, output, "5-opening-balances-errors.png", wholePage: true);
+
+        Type(balances, Bank, "2 400,00", "");
+        Type(balances, RetainedEarnings, "851,20", "");
+        Type(balances, OwnerLoan, "", "3000");
+        balances.SaveCommand.Execute(null);
+        Save(main, output, "6-opening-balances-unbalanced.png", wholePage: true);
+
+        Type(balances, RetainedEarnings, "815,20", "");
+        balances.SaveCommand.Execute(null);
+        Save(main, output, "7-opening-balances.png", wholePage: true);
+
         // Vouchers come in a later version of the program, so the purchase is booked straight in the file.
-        PageOf<BooksViewModel>(main).CloseCommand.Execute(null);
+        books.CloseCommand.Execute(null);
         using (var file = BookkeepingFile.Open(filePath))
         {
             if (!file.Book(Year2026(), Purchase(12.40m)).Succeeded)
@@ -83,13 +107,13 @@ internal static class Program
         }
 
         PageOf<StartViewModel>(main).OpenFileCommand.Execute(null);
-        var books = PageOf<BooksViewModel>(main);
-        chart = (ChartViewModel)books.Section;
+        books = PageOf<BooksViewModel>(main);
+        chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
         chart.Selected = chart.Accounts.Single(row => row.Number == OfficeSupplies);
-        Save(main, output, "5-used-account.png");
+        Save(main, output, "8-used-account.png");
 
-        books.SelectedSection = books.Sections[1];
-        Save(main, output, "6-settings.png", wholePage: true);
+        Choose<SettingsViewModel>(books, Strings.Settings);
+        Save(main, output, "9-settings.png", wholePage: true);
     }
 
     /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>
@@ -126,11 +150,31 @@ internal static class Program
         chart.AddCommand.Execute(null);
     }
 
-    /// <summary>The page the program shows now, which the step expects to be a <typeparamref name="TPage"/>.</summary>
+    /// <summary>Types an opening balance in the row of an account, the way the owner would.</summary>
+    private static void Type(OpeningBalancesViewModel page, string account, string debit, string credit)
+    {
+        var row = page.Rows.Single(row => row.Number == account);
+        row.Debit = debit;
+        row.Credit = credit;
+    }
+
+    /// <summary>The page the program shows now.</summary>
     private static TPage PageOf<TPage>(MainViewModel main)
+        where TPage : ObservableObject => Expect<TPage>(main.Page);
+
+    /// <summary>Chooses a part of the books on the left, the way the owner would, and returns its page.</summary>
+    private static TPage Choose<TPage>(BooksViewModel books, string name)
+        where TPage : ObservableObject
+    {
+        books.SelectedSection = books.Sections.Single(section => section.Name == name);
+        return Expect<TPage>(books.Section);
+    }
+
+    /// <summary>A page, which the step expects to be a <typeparamref name="TPage"/>.</summary>
+    private static TPage Expect<TPage>(ObservableObject page)
         where TPage : ObservableObject =>
-        main.Page as TPage
-        ?? throw new InvalidOperationException($"Expected the page {typeof(TPage).Name}, but the program shows {main.Page.GetType().Name}.");
+        page as TPage
+        ?? throw new InvalidOperationException($"Expected the page {typeof(TPage).Name}, but the program shows {page.GetType().Name}.");
 
     /// <summary>
     /// Draws the program's window, on the page it shows now, to a PNG file. With <paramref name="wholePage"/>,
