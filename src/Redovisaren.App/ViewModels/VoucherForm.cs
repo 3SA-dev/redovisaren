@@ -12,11 +12,11 @@ namespace Redovisaren.App.ViewModels;
 public sealed class VoucherForm : ObservableObject
 {
     private readonly VoucherBooks _books;
-    private readonly Action _booked;
+    private readonly Action<Voucher> _booked;
 
     /// <param name="books">Where vouchers are booked.</param>
-    /// <param name="booked">Called after the form has booked a voucher.</param>
-    public VoucherForm(VoucherBooks books, Action booked)
+    /// <param name="booked">Called with the voucher after the form has booked it.</param>
+    public VoucherForm(VoucherBooks books, Action<Voucher> booked)
     {
         _books = books;
         _booked = booked;
@@ -99,6 +99,6 @@ public sealed class VoucherForm : ObservableObject
         Free.Clear();
         Documents.Clear();
         Status = Texts.SavedNow(Strings.VoucherBooked, voucher.Number);
-        _booked();
+        _booked(voucher);
     }
 }

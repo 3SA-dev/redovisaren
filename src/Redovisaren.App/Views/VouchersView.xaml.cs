@@ -41,13 +41,4 @@ public partial class VouchersView : UserControl
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () => KeyboardFocus.MoveToFirst(PanelHost));
 
     private void ScrollToRow(object? sender, VoucherRow row) => List.ScrollIntoView(row);
-
-    /// <summary>Shows the chosen voucher also when the program chooses it, such as a correction that was just booked.</summary>
-    private void ScrollToSelected(object sender, SelectionChangedEventArgs e)
-    {
-        if (List.SelectedItem is { } row)
-        {
-            List.ScrollIntoView(row);
-        }
-    }
 }

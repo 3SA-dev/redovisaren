@@ -46,7 +46,7 @@ public sealed class VouchersViewModel : ObservableObject
     /// <summary>Tells the page that a form is shown, or ready for the next voucher, so that it can put the cursor in its first field.</summary>
     public event EventHandler? FormShown;
 
-    /// <summary>Tells the page the row of a voucher that the form booked, so that it can scroll to it.</summary>
+    /// <summary>Tells the page the row of a voucher that was just booked, so that it can scroll to it.</summary>
     public event EventHandler<VoucherRow>? RowAdded;
 
     public IReadOnlyList<VoucherRow> Rows
@@ -92,7 +92,7 @@ public sealed class VouchersViewModel : ObservableObject
     /// <summary>Shows the form for a new voucher. What was typed in it before is still there.</summary>
     private void ShowForm()
     {
-        SetProperty(ref _selected, null, nameof(Selected));
+        Selected = null;
         Panel = _form;
         FormShown?.Invoke(this, EventArgs.Empty);
     }
@@ -107,23 +107,24 @@ public sealed class VouchersViewModel : ObservableObject
     }
 
     /// <summary>Shows a voucher that the form booked in the list, and keeps the form for the next voucher.</summary>
-    private void AddBooked()
+    private void AddBooked(Voucher voucher)
     {
         Reload();
-
-        // A booked voucher gets the next number, so it is the last row.
-        RowAdded?.Invoke(this, Rows[^1]);
+        RowAdded?.Invoke(this, RowOf(voucher));
         FormShown?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Chooses a booked correction in the list, so that the panel shows it.</summary>
-    private void AddCorrection()
+    /// <summary>Chooses a booked correction in the list, and shows it with a sentence that says it was booked.</summary>
+    private void AddCorrection(Voucher correction)
     {
         Reload();
+        var row = RowOf(correction);
 
-        // Like any booked voucher, the correction is the last row.
-        var row = Rows[^1];
+        // The choice is set past the setter, which would first show the correction without the sentence.
         SetProperty(ref _selected, row, nameof(Selected));
         ShowDetails(row.Voucher, Texts.SavedNow(Strings.CorrectionBooked, row.Number));
+        RowAdded?.Invoke(this, row);
     }
+
+    private VoucherRow RowOf(Voucher voucher) => Rows.Single(row => row.Number == voucher.Number);
 }

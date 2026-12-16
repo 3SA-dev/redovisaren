@@ -13,13 +13,13 @@ public sealed class CorrectionForm : ObservableObject
 {
     private readonly VoucherBooks _books;
     private readonly Voucher _original;
-    private readonly Action _booked;
+    private readonly Action<Voucher> _booked;
 
     /// <param name="books">Where the correction is booked.</param>
     /// <param name="original">The voucher to correct.</param>
-    /// <param name="booked">Called after the correction is booked.</param>
+    /// <param name="booked">Called with the correction after it is booked.</param>
     /// <param name="cancel">Closes the form without booking anything.</param>
-    public CorrectionForm(VoucherBooks books, Voucher original, Action booked, Action cancel)
+    public CorrectionForm(VoucherBooks books, Voucher original, Action<Voucher> booked, Action cancel)
     {
         _books = books;
         _original = original;
@@ -68,12 +68,12 @@ public sealed class CorrectionForm : ObservableObject
         }
 
         var result = _books.File.BookCorrection(_books.Year, _original.Number, date, Header.TrimmedDescription);
-        if (!result.Succeeded)
+        if (result.Voucher is not { } correction)
         {
             Problem = Texts.VoucherNotBooked(Header.ShowErrors(result.Errors, _books.Year), _books.Year);
             return;
         }
 
-        _booked();
+        _booked(correction);
     }
 }
