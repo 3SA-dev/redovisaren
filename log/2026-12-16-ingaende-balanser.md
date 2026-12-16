@@ -11,3 +11,17 @@ Steg 2 i planen "De första fönstren i Redovisaren": de ingående balanserna.
 - Listen under sidan, med meddelandena och spara-knappen, är nu en stil som inställningarna och de ingående balanserna delar. Tiden i "sparades kl. 16.42" skrivs på ett ställe.
 - Startsidan och listan till vänster säger nu att verifikat kommer i nästa version.
 - Skärmbildsverktyget skriver in påhittade balanser: först med ett fel av varje slag, sedan med två siffror som bytt plats, och sist rätt. Skärmbilderna efter dem har fått nya nummer.
+
+Efter granskningen med `/simplify` (fyra granskare: återanvändning, förenkling, effektivitet och om problemen löses på rätt nivå):
+
+- Kärnan vägrade varje ingående balans på ett inaktivt konto, också en som inte hade ändrats. När ett konto med saldo hade gjorts inaktivt, till exempel ett avslutat bankkonto, gick inga andra balanser att spara igen förrän kontot gjordes aktivt. Nu behåller ett inaktivt konto sitt saldo, och bara ett nytt eller ändrat saldo vägras. Två tester skyddar det.
+- Ett saldo på noll räknas som inget saldo redan innan reglerna kontrolleras, så en tömd rad tar bort saldot, också på ett inaktivt konto.
+- Ett belopp som skrivs in läses bara upp till 999 999 999 999,99 €. Annars kunde två orimligt stora belopp få summorna att flöda över, och då visade programmet rutan för oväntade fel. Ett test skyddar gränsen.
+- Summorna av kolumnerna räknas i kärnan (`DebitCredit.Totals`), där de testas, och meningen om skillnaden finns i `Texts`. Verifikationerna i steg 3 kan använda båda.
+- Raderna i tabellen är enklare: sidan lyssnar på ändringar i raderna, i stället för att varje rad får en metod att anropa.
+- Ett test som läste tillbaka skrivna belopp i en slinga togs bort, eftersom det mest upprepade ett test för `Money`.
+- Inte ändrat: sidan läser hela årets bokföring för att få de ingående balanserna, vilket inte märks förrän det finns många verifikationer. Status, problem och spara-knappens kommando finns både i inställningarna och här, eftersom en gemensam basklass för två sidor vore mer kod än den sparar. Tabellens fyra kolumner står tre gånger i sidans XAML, eftersom WPF inte kan dela kolumner mellan flera rutnät.
+
+Efter buggranskningen med `/code-review`:
+
+- I en låst räkenskapsperiod kunde sidan först be om rättelser av raderna eller av skillnaden och säga att perioden är låst först efteråt, eller inte alls. Nu säger den det direkt. Låsning kommer i fas 2, så det kan inte hända ännu. Det finns inget test för det, eftersom fönstren saknar testprojekt.
