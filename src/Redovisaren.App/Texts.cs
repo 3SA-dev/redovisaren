@@ -15,6 +15,12 @@ public static class Texts
     /// <summary>Fills in a text from Strings.resx that has places such as {0}.</summary>
     public static string Format(string text, params object?[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
 
+    /// <summary>
+    /// Fills in the time now, as in "kl. 16.42", in a text that says that something was saved. The text
+    /// stays in sight while the fields are changed again, so it says when the save was.
+    /// </summary>
+    public static string SavedNow(string text) => Format(text, DateTime.Now.ToString("H.mm", CultureInfo.InvariantCulture));
+
     /// <summary>A fiscal year as "1.1.2026–31.12.2026".</summary>
     public static string Period(FiscalYear year) => $"{DateText.Format(year.Start)}–{DateText.Format(year.End)}";
 
