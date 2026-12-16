@@ -24,6 +24,11 @@ Inga ändringar för 2027 nämns på sidan. Källa: [vero.fi, Arvonlisäveropros
 - Deklaration och betalning senast sista dagen i februari året efter. Infaller dagen på en lördag, söndag eller helgdag flyttas den till nästa vardag. Förlängd tid beviljas inte. Momsen för 2026 ska alltså deklareras och betalas senast **1.3.2027**. **Kontrollerad.** Källa: [vero.fi, Deklarera och betala moms](https://vero.fi/sv/foretag-och-samfund/skatter-och-avgifter/momsbeskattning/deklarera-och-betala-moms/) (uppdaterad 1.1.2026).
 - Omsättningsgräns för kalenderår: högst 30 000 euro. **Att kontrollera** i aktuell källa (uppgiften kommer från en äldre deklarationsanvisning).
 
+### Rättelse av fel i momsdeklarationen
+
+- Ett fel rättas med en ersättande deklaration för den skatteperiod som felet gäller. Är felet i en periods moms högst 500 euro får det i stället rättas i deklarationen för nästa period, före den deklarationens förfallodag. Fel ska rättas inom 3 år från utgången av den räkenskapsperiod eller det skatteår som momsen gäller. **Kontrollerad** 16.12.2026. Källa: [vero.fi, Instructions for filing](https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/when-to-file-and-pay/) (uppdaterad 1.1.2026).
+- Därför får ett rättelseverifikat samma datum som verifikatet det rättar, om ägaren inte skriver ett annat. Då hamnar rättelsen i samma skatteperiod som felet.
+
 ### Lättnad vid nedre gränsen (alarajahuojennus)
 
 - Avskaffad från 1.1.2025. Gäller inte räkenskapsperioder som börjar 1.1.2025 eller senare. Programmet behöver alltså inte räkna ut den. **Kontrollerad.** Källa: [vero.fi, Alarajahuojennus](https://vero.fi/yritykset-ja-yhteisot/verot-ja-maksut/arvonlisaverotus/alarajahuojennus/) (uppdaterad 15.4.2026).
