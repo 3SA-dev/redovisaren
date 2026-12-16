@@ -70,8 +70,18 @@ public sealed class VoucherForm : ObservableObject
 
     public ICommand SaveCommand { get; }
 
+    /// <summary>Whether nothing is typed or attached since the form was emptied. The date and who paid stay, so they do not count.</summary>
+    private bool IsEmpty => string.IsNullOrWhiteSpace(Header.Description) && Receipt.IsEmpty && Free.IsEmpty && Documents.Rows.Count == 0;
+
     private void Book()
     {
+        // A second press right after a booking, such as the second click of a double-click, finds the form emptied.
+        // Then the form keeps saying what was booked, instead of what the empty form lacks.
+        if (Status is not null && IsEmpty)
+        {
+            return;
+        }
+
         Status = Problem = null;
         var date = Header.ReadDate();
         var lines = IsFreeTab ? Free.TryBuildLines() : Receipt.TryBuildLines();

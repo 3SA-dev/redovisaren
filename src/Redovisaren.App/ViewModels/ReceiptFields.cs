@@ -96,6 +96,9 @@ public sealed class ReceiptFields : ObservableObject
 
     public bool HasLines => Lines.Count > 0;
 
+    /// <summary>Whether the receipt's own fields are empty. Who paid is left out, since it stays from the last receipt.</summary>
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Amount) && Vat is null && AccountNumber is null;
+
     /// <summary>What is needed before the lines show, while a field is missing.</summary>
     public string? LinesHint
     {

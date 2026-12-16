@@ -58,6 +58,9 @@ public sealed class FreeLines : ObservableObject
 
     public ICommand AddRowCommand { get; }
 
+    /// <summary>Whether nothing is chosen or typed on any row.</summary>
+    public bool IsEmpty => Rows.All(row => row.IsEmpty);
+
     /// <summary>The typed lines, or null after saying next to each row what is wrong. Empty rows are left out.</summary>
     public IReadOnlyList<VoucherLine>? TryBuildLines()
     {
