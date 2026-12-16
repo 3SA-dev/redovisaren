@@ -1,0 +1,95 @@
+<UserControl x:Class="Redovisaren.App.Views.OpeningBalancesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Redovisaren.App.Resources">
+    <UserControl.Resources>
+        <!-- The width of the debit and the credit column, shared by the headings, the rows and the sums. -->
+        <GridLength x:Key="AmountWidth">150</GridLength>
+        <!-- An amount field. The space on its left keeps it apart from the column before it. -->
+        <Style x:Key="AmountField" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Margin" Value="10,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+        <!-- A heading or a sum in an amount column. It ends where the text in the fields ends, so that the digits line up. -->
+        <Style x:Key="AmountText" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,5,0" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+            <!--
+                The headings, the rows and the sums are separate grids with the same columns. The number column
+                is as wide as the widest number in any of them, and the name gets what the amounts leave.
+                Enter in any of the fields saves the balances.
+            -->
+            <StackPanel Margin="24,20" MaxWidth="760" HorizontalAlignment="Left" Grid.IsSharedSizeScope="True">
+                <StackPanel.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding SaveCommand}" />
+                </StackPanel.InputBindings>
+                <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.OpeningBalances}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{Binding Hint}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.OpeningBalancesResultHint}" />
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Number" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="{StaticResource AmountWidth}" />
+                        <ColumnDefinition Width="{StaticResource AmountWidth}" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="0,0,12,0" FontWeight="SemiBold" Text="{x:Static res:Strings.NumberColumn}" />
+                    <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{x:Static res:Strings.NameColumn}" />
+                    <TextBlock Grid.Column="2" Style="{StaticResource AmountText}" Text="{x:Static res:Strings.DebitColumn}" />
+                    <TextBlock Grid.Column="3" Style="{StaticResource AmountText}" Text="{x:Static res:Strings.CreditColumn}" />
+                </Grid>
+                <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,6,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Number" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="{StaticResource AmountWidth}" />
+                                        <ColumnDefinition Width="{StaticResource AmountWidth}" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" Text="{Binding Number}" />
+                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Name}" />
+                                    <TextBox Grid.Column="2" Style="{StaticResource AmountField}"
+                                             Text="{Binding Debit, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{Binding DebitName}" />
+                                    <TextBox Grid.Column="3" Style="{StaticResource AmountField}"
+                                             Text="{Binding Credit, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{Binding CreditName}" />
+                                </Grid>
+                                <TextBlock Style="{StaticResource Error}" Text="{Binding Error}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Margin="0,10,0,0" Padding="0,8,0,0" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Number" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="{StaticResource AmountWidth}" />
+                            <ColumnDefinition Width="{StaticResource AmountWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{x:Static res:Strings.TotalRow}" />
+                        <TextBlock Grid.Column="2" Style="{StaticResource AmountText}" Text="{Binding DebitTotal}" />
+                        <TextBlock Grid.Column="3" Style="{StaticResource AmountText}" Text="{Binding CreditTotal}" />
+                    </Grid>
+                </Border>
+                <TextBlock Style="{StaticResource Paragraph}" Margin="0,8,0,0" Text="{Binding Difference}" />
+            </StackPanel>
+        </ScrollViewer>
+        <ContentControl Grid.Row="1" Style="{StaticResource SaveBar}" Content="{x:Static res:Strings.SaveOpeningBalancesButton}" />
+    </Grid>
+</UserControl>

@@ -66,6 +66,29 @@ public static class Texts
         _ => throw new ArgumentOutOfRangeException(nameof(error)),
     };
 
+    /// <summary>Why the debit and the credit of a row cannot be read, said next to the row.</summary>
+    public static string DebitCreditError(DebitCreditErrorKind kind) => kind switch
+    {
+        DebitCreditErrorKind.NotAnAmount => Strings.AmountNotAnAmount,
+        DebitCreditErrorKind.Negative => Strings.AmountNegative,
+        DebitCreditErrorKind.BothSides => Strings.AmountOnBothSides,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    /// <summary>
+    /// Why opening balances were not saved. An error about an account is said next to the account's row,
+    /// the others next to the save button.
+    /// </summary>
+    public static string OpeningBalanceError(OpeningBalanceErrorKind kind) => kind switch
+    {
+        OpeningBalanceErrorKind.Unbalanced => Strings.OpeningBalancesUnbalanced,
+        OpeningBalanceErrorKind.UnknownAccount => Strings.OpeningBalanceUnknownAccount,
+        OpeningBalanceErrorKind.InactiveAccount => Strings.OpeningBalanceInactiveAccount,
+        OpeningBalanceErrorKind.NotABalanceSheetAccount => Strings.OpeningBalanceNotABalanceSheetAccount,
+        OpeningBalanceErrorKind.FiscalYearLocked => Strings.OpeningBalancesLocked,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
     /// <summary>Why a bookkeeping file could not be opened or created, as a sentence about the file.</summary>
     public static string FileError(BookkeepingFileException error) => error.Kind switch
     {

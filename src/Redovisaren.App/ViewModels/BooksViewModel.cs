@@ -21,6 +21,7 @@ public sealed class BooksViewModel : ObservableObject
         _file = file;
         Sections =
         [
+            new BooksSection(Strings.OpeningBalances, () => new OpeningBalancesViewModel(file)),
             new BooksSection(Strings.ChartOfAccounts, () => new ChartViewModel(file)),
             new BooksSection(Strings.Settings, () => new SettingsViewModel(file, saved: () => OnPropertyChanged(nameof(CompanyName)))),
         ];
@@ -50,7 +51,10 @@ public sealed class BooksViewModel : ObservableObject
         }
     }
 
-    /// <summary>The page of the chosen part: a <see cref="ChartViewModel"/> or a <see cref="SettingsViewModel"/>.</summary>
+    /// <summary>
+    /// The page of the chosen part: an <see cref="OpeningBalancesViewModel"/>, a <see cref="ChartViewModel"/>
+    /// or a <see cref="SettingsViewModel"/>.
+    /// </summary>
     public ObservableObject Section
     {
         get => _section;

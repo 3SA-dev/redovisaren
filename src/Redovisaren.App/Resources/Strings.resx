@@ -24,7 +24,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Redovisaren sparar bolagets bokföring i en enda bokföringsfil. Skapa en ny fil för bolaget, eller öppna en fil som du redan har.</value>
   </data>
   <data name="ThisVersionCan" xml:space="preserve">
-    <value>I den här versionen kan du skapa filen och lägga in bolagets uppgifter, kontoplan, momskonton och betalsätt.</value>
+    <value>I den här versionen kan du skapa filen och lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt och ingående balanser.</value>
   </data>
   <data name="NewFileButton" xml:space="preserve">
     <value>_Ny bokföringsfil…</value>
@@ -249,7 +249,76 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inställningar</value>
   </data>
   <data name="ComingLater" xml:space="preserve">
-    <value>Ingående balanser och verifikat kommer i de närmaste versionerna.</value>
+    <value>Verifikat kommer i nästa version.</value>
+  </data>
+  <data name="OpeningBalances" xml:space="preserve">
+    <value>Ingående balanser</value>
+  </data>
+  <data name="OpeningBalancesHint" xml:space="preserve">
+    <value>Skriv in balanskontonas saldon per {0} från balansräkningen i förra räkenskapsperiodens bokslut, vart och ett antingen i debet eller i kredit. Ett konto utan saldo lämnar du tomt. Saknas ett konto, lägg till det under Kontoplan.</value>
+  </data>
+  <data name="OpeningBalancesResultHint" xml:space="preserve">
+    <value>Räkenskapsperiodens vinst eller förlust i bokslutet räknas ihop med saldot på kontot för vinst eller förlust från tidigare räkenskapsperioder. En förlust är debet och en vinst kredit. Balanserna sparas bara när debet och kredit går jämnt ut.</value>
+  </data>
+  <data name="DebitColumn" xml:space="preserve">
+    <value>Debet</value>
+  </data>
+  <data name="CreditColumn" xml:space="preserve">
+    <value>Kredit</value>
+  </data>
+  <data name="DebitField" xml:space="preserve">
+    <value>Debet för {0} {1}</value>
+  </data>
+  <data name="CreditField" xml:space="preserve">
+    <value>Kredit för {0} {1}</value>
+  </data>
+  <data name="TotalRow" xml:space="preserve">
+    <value>Summa</value>
+  </data>
+  <data name="DebitEqualsCredit" xml:space="preserve">
+    <value>Debet och kredit går jämnt ut.</value>
+  </data>
+  <data name="DebitExceedsCredit" xml:space="preserve">
+    <value>Debet är {0}&#160;€ större än kredit.</value>
+  </data>
+  <data name="CreditExceedsDebit" xml:space="preserve">
+    <value>Kredit är {0}&#160;€ större än debet.</value>
+  </data>
+  <data name="DifferenceUnknown" xml:space="preserve">
+    <value>Skillnaden kan inte räknas ut, eftersom ett fält inte är ett belopp.</value>
+  </data>
+  <data name="AmountNotAnAmount" xml:space="preserve">
+    <value>Skriv ett belopp, till exempel 1&#160;234,56.</value>
+  </data>
+  <data name="AmountNegative" xml:space="preserve">
+    <value>Skriv ett minusbelopp utan minustecken i den andra kolumnen.</value>
+  </data>
+  <data name="AmountOnBothSides" xml:space="preserve">
+    <value>Skriv saldot antingen i debet eller i kredit, inte i båda.</value>
+  </data>
+  <data name="OpeningBalanceUnknownAccount" xml:space="preserve">
+    <value>Kontot finns inte i kontoplanen.</value>
+  </data>
+  <data name="OpeningBalanceInactiveAccount" xml:space="preserve">
+    <value>Kontot är inaktivt. Gör det aktivt i kontoplanen, eller ta bort saldot.</value>
+  </data>
+  <data name="OpeningBalanceNotABalanceSheetAccount" xml:space="preserve">
+    <value>Bara balanskonton kan ha en ingående balans.</value>
+  </data>
+  <data name="OpeningBalancesUnbalanced" xml:space="preserve">
+    <value>De ingående balanserna sparades inte, eftersom debet och kredit inte går jämnt ut.</value>
+  </data>
+  <data name="OpeningBalancesLocked" xml:space="preserve">
+    <value>De ingående balanserna sparades inte, eftersom räkenskapsperioden är låst.</value>
+  </data>
+  <data name="OpeningBalancesNotSaved" xml:space="preserve">
+    <value>De ingående balanserna sparades inte. Rätta felen som visas ovanför.</value>
+  </data>
+  <data name="OpeningBalancesSaved" xml:space="preserve">
+    <value>De ingående balanserna sparades kl. {0}.</value>
+  </data>
+  <data name="SaveOpeningBalancesButton" xml:space="preserve">
+    <value>_Spara balanserna</value>
   </data>
   <data name="NewAccountHeading" xml:space="preserve">
     <value>Nytt konto</value>
