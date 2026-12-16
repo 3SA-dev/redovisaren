@@ -24,7 +24,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Redovisaren sparar bolagets bokföring i en enda bokföringsfil. Skapa en ny fil för bolaget, eller öppna en fil som du redan har.</value>
   </data>
   <data name="ThisVersionCan" xml:space="preserve">
-    <value>I den här versionen kan du skapa filen, lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt och ingående balanser och bokföra verifikat.</value>
+    <value>I den här versionen kan du skapa filen, lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt och ingående balanser och bokföra verifikat med kvitton som PDF eller bild.</value>
   </data>
   <data name="NewFileButton" xml:space="preserve">
     <value>_Ny bokföringsfil…</value>
@@ -610,5 +610,53 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="CorrectionBooked" xml:space="preserve">
     <value>Rättelsen bokfördes som verifikat {1} kl. {0}.</value>
+  </data>
+  <data name="DocumentsHeading" xml:space="preserve">
+    <value>Underlag</value>
+  </data>
+  <data name="DocumentsHint" xml:space="preserve">
+    <value>Bifoga kvittot, fakturan eller kontoutdraget som PDF eller bild.</value>
+  </data>
+  <data name="NoDocuments" xml:space="preserve">
+    <value>Inget underlag är bifogat.</value>
+  </data>
+  <data name="AttachFileButton" xml:space="preserve">
+    <value>B_ifoga fil…</value>
+  </data>
+  <data name="OpenDocumentButton" xml:space="preserve">
+    <value>Öppna</value>
+  </data>
+  <data name="RemoveDocumentButton" xml:space="preserve">
+    <value>Ta bort</value>
+  </data>
+  <data name="DocumentAlsoBelongsTo" xml:space="preserve">
+    <value>Hör också till verifikat {0}.</value>
+  </data>
+  <data name="DocumentAlreadyAttached" xml:space="preserve">
+    <value>Filen är redan bifogad.</value>
+  </data>
+  <data name="DocumentFiles" xml:space="preserve">
+    <value>PDF-filer och bilder</value>
+  </data>
+  <data name="AttachDocumentDialogTitle" xml:space="preserve">
+    <value>Bifoga underlag</value>
+  </data>
+  <data name="DocumentUnsupportedType" xml:space="preserve">
+    <value>Programmet hanterar bara PDF-filer och bilder i formaten JPEG och PNG.</value>
+  </data>
+  <data name="DocumentTooLarge" xml:space="preserve">
+    <value>Filen är större än {0} MB. Ett kvitto eller en faktura är oftast mycket mindre, så kontrollera att det är rätt fil.</value>
+  </data>
+  <data name="DocumentEmpty" xml:space="preserve">
+    <value>Filen är tom.</value>
+  </data>
+  <data name="DocumentCannotRead" xml:space="preserve">
+    <value>Filen kunde inte läsas. Den kan ha flyttats, vara öppen i ett annat program eller vara skyddad.</value>
+  </data>
+  <data name="DocumentCannotWrite" xml:space="preserve">
+    <value>Underlaget kunde inte öppnas, eftersom det inte gick att spara i datorns mapp för tillfälliga filer. Disken kan vara full.</value>
+  </data>
+  <data name="DocumentNoViewer" xml:space="preserve">
+    <value>Filen kunde inte öppnas. Det finns kanske inget program på datorn som visar den här typen av filer.</value>
   </data>
 </root>

@@ -5,20 +5,24 @@ using Redovisaren.Core.Accounting;
 
 namespace Redovisaren.App.ViewModels;
 
-/// <summary>A booked voucher, chosen in the list: what it says, and whether it corrects another voucher or is corrected.</summary>
+/// <summary>
+/// A booked voucher, chosen in the list: what it says, its documents, and whether it corrects another voucher or is
+/// corrected.
+/// </summary>
 public sealed class VoucherDetails
 {
+    /// <param name="books">Where the voucher is booked.</param>
     /// <param name="voucher">The voucher.</param>
     /// <param name="correction">The voucher that corrects it, or null while it is not corrected.</param>
-    /// <param name="chart">The accounts, for the names of the lines' accounts.</param>
     /// <param name="status">What was just done, such as booking this voucher, or null.</param>
     /// <param name="correct">Opens the form that corrects the voucher.</param>
-    public VoucherDetails(Voucher voucher, Voucher? correction, ChartOfAccounts chart, string? status, Action<Voucher> correct)
+    public VoucherDetails(VoucherBooks books, Voucher voucher, Voucher? correction, string? status, Action<Voucher> correct)
     {
         Heading = Texts.Format(Strings.VoucherHeading, voucher.Number);
         Date = DateText.Format(voucher.Date);
         Description = voucher.Description;
-        Lines = LineRow.For(voucher.Lines, chart);
+        Lines = LineRow.For(voucher.Lines, books.Chart);
+        Documents = new BookedDocuments(books, voucher.Number);
         CorrectsNote = voucher.CorrectsNumber is { } corrected ? Texts.Format(Strings.CorrectsNote, corrected) : null;
         CorrectedNote = correction is null ? null : Texts.Format(Strings.CorrectedNote, correction.Number);
         Status = status;
@@ -34,6 +38,8 @@ public sealed class VoucherDetails
     public string Description { get; }
 
     public IReadOnlyList<LineRow> Lines { get; }
+
+    public BookedDocuments Documents { get; }
 
     /// <summary>Which voucher this one corrects, if it is a correction.</summary>
     public string? CorrectsNote { get; }

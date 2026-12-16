@@ -165,6 +165,41 @@
             </StackPanel>
         </DataTemplate>
 
+        <!--
+            The documents of a voucher, in the form for a new voucher and for a booked voucher: each file with a button
+            that opens it and, before the voucher is booked, one that removes it.
+        -->
+        <DataTemplate DataType="{x:Type vm:DocumentList}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.DocumentsHeading}" />
+                <TextBlock Style="{StaticResource SubtleNote}" Text="{Binding Hint}" />
+                <ItemsControl Focusable="False" ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding FileName}" ToolTip="{Binding FileName}" />
+                                    <Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static res:Strings.OpenDocumentButton}" Command="{Binding OpenCommand}"
+                                            AutomationProperties.HelpText="{Binding FileName}" />
+                                    <Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static res:Strings.RemoveDocumentButton}" Command="{Binding RemoveCommand}"
+                                            Visibility="{Binding CanRemove, Converter={StaticResource VisibleWhenTrue}}"
+                                            AutomationProperties.HelpText="{Binding FileName}" />
+                                </Grid>
+                                <TextBlock Style="{StaticResource SubtleNote}" Margin="0,2,0,0" Text="{Binding Note}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Margin="0,2,0,0" HorizontalAlignment="Left" Content="{x:Static res:Strings.AttachFileButton}" Command="{Binding AttachCommand}" />
+                <TextBlock Style="{StaticResource Error}" Text="{Binding Error}" />
+            </StackPanel>
+        </DataTemplate>
+
         <!-- The form for a new voucher. Ctrl+Enter books it, wherever the cursor is in the form. -->
         <DataTemplate DataType="{x:Type vm:VoucherForm}">
             <Border Style="{StaticResource PanelFrame}">
@@ -188,6 +223,7 @@
                                     <ContentControl Margin="8,10" Focusable="False" Content="{Binding Free}" />
                                 </TabItem>
                             </TabControl>
+                            <ContentControl Focusable="False" Content="{Binding Documents}" />
                         </StackPanel>
                     </ScrollViewer>
                     <ContentControl Grid.Row="1" Style="{StaticResource SaveBar}" Padding="16,12" Content="{x:Static res:Strings.BookButton}" />
@@ -219,6 +255,7 @@
                         <TextBlock Style="{StaticResource Note}" Text="{Binding CorrectsNote}" />
                         <TextBlock Style="{StaticResource Note}" Text="{Binding CorrectedNote}" />
                         <ContentControl Margin="0,8,0,0" Focusable="False" Content="{Binding Lines}" ContentTemplate="{StaticResource LineTable}" />
+                        <ContentControl Focusable="False" Content="{Binding Documents}" />
                         <TextBlock Style="{StaticResource Hint}" Margin="0,24,0,8" Text="{x:Static res:Strings.CorrectHint}" />
                         <Button HorizontalAlignment="Left" Content="{x:Static res:Strings.CorrectButton}" Command="{Binding CorrectCommand}" />
                     </StackPanel>

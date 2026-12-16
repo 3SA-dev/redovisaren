@@ -34,9 +34,9 @@ public sealed class VouchersViewModel : ObservableObject
     private VoucherRow? _selected;
     private object _panel;
 
-    public VouchersViewModel(BookkeepingFile file)
+    public VouchersViewModel(BookkeepingFile file, IFileDialogs dialogs)
     {
-        _books = new VoucherBooks(file);
+        _books = new VoucherBooks(file, dialogs);
         _form = new VoucherForm(_books, AddBooked);
         _panel = _form;
         Reload();
@@ -98,7 +98,7 @@ public sealed class VouchersViewModel : ObservableObject
     }
 
     private void ShowDetails(Voucher voucher, string? status) =>
-        Panel = new VoucherDetails(voucher, _ledger.CorrectionOf(voucher.Number), _books.Chart, status, ShowCorrection);
+        Panel = new VoucherDetails(_books, voucher, _ledger.CorrectionOf(voucher.Number), status, ShowCorrection);
 
     private void ShowCorrection(Voucher original)
     {

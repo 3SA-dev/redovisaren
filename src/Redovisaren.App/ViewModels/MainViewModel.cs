@@ -72,7 +72,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _file?.Dispose();
         _file = file;
         _recentFile.Save(file.Path);
-        Page = new BooksViewModel(this, file);
+        Page = new BooksViewModel(this, file, _dialogs);
     }
 
     /// <summary>Closes the open file and goes back to the start page.</summary>

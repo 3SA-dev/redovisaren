@@ -239,4 +239,12 @@ internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
     public string? ChooseNewFile(string companyName) => FilePath;
 
     public string? ChooseFileToOpen() => FilePath;
+
+    /// <summary>A made-up receipt next to the bookkeeping file. Only its type and size are checked, so a few bytes do.</summary>
+    public string? ChooseDocument()
+    {
+        var path = Path.Combine(Path.GetDirectoryName(FilePath)!, "kvitto-kontorsmaterial.pdf");
+        File.WriteAllText(path, "%PDF-1.4\n% Ett påhittat kvitto för skärmbilderna.\n%%EOF\n");
+        return path;
+    }
 }

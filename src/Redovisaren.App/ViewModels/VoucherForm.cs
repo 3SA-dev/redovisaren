@@ -6,8 +6,8 @@ using Redovisaren.Core.Accounting;
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>
-/// The form for a new voucher: the date and the description, and the lines from one of two tabs, Kvitto or Fri.
-/// The form is the draft. Nothing is saved until the voucher is booked, and then it can no longer be changed.
+/// The form for a new voucher: the date and the description, the lines from one of two tabs, Kvitto or Fri, and the
+/// documents. The form is the draft. The voucher is saved when it is booked, and then it can no longer be changed.
 /// </summary>
 public sealed class VoucherForm : ObservableObject
 {
@@ -29,6 +29,7 @@ public sealed class VoucherForm : ObservableObject
         Header = new DateAndDescription(books.Year.Contains(today) ? DateText.Format(today) : "", "");
         Receipt = new ReceiptFields(books, Header.TypedDate);
         Free = new FreeLines(books.AccountChoices);
+        Documents = new DraftDocuments(books);
         Header.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(DateAndDescription.Date))
@@ -46,6 +47,8 @@ public sealed class VoucherForm : ObservableObject
     public ReceiptFields Receipt { get; }
 
     public FreeLines Free { get; }
+
+    public DraftDocuments Documents { get; }
 
     /// <summary><see cref="ReceiptTab"/> or <see cref="FreeTab"/>: the tab whose lines are booked.</summary>
     public int SelectedTab
@@ -81,7 +84,7 @@ public sealed class VoucherForm : ObservableObject
             return;
         }
 
-        var result = _books.File.Book(_books.Year, new VoucherDraft(day, Header.TrimmedDescription, lines));
+        var result = _books.File.Book(_books.Year, new VoucherDraft(day, Header.TrimmedDescription, lines), Documents.Ids);
         if (result.Voucher is not { } voucher)
         {
             var others = Header.ShowErrors(result.Errors, _books.Year);
@@ -97,6 +100,7 @@ public sealed class VoucherForm : ObservableObject
         Header.ClearDescription();
         Receipt.Clear();
         Free.Clear();
+        Documents.Clear();
         Status = Texts.SavedNow(Strings.VoucherBooked, voucher.Number);
         _booked();
     }

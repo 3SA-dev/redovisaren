@@ -16,12 +16,12 @@ public sealed class BooksViewModel : ObservableObject
     private BooksSection _selectedSection;
     private ObservableObject _section;
 
-    public BooksViewModel(MainViewModel main, BookkeepingFile file)
+    public BooksViewModel(MainViewModel main, BookkeepingFile file, IFileDialogs dialogs)
     {
         _file = file;
         Sections =
         [
-            new BooksSection(Strings.Vouchers, () => new VouchersViewModel(file)),
+            new BooksSection(Strings.Vouchers, () => new VouchersViewModel(file, dialogs)),
             new BooksSection(Strings.OpeningBalances, () => new OpeningBalancesViewModel(file)),
             new BooksSection(Strings.ChartOfAccounts, () => new ChartViewModel(file)),
             new BooksSection(Strings.Settings, () => new SettingsViewModel(file, saved: () => OnPropertyChanged(nameof(CompanyName)))),

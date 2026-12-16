@@ -175,6 +175,30 @@ public static class Texts
     public static string VoucherNotBooked(IReadOnlyList<VoucherError> others, FiscalYear year) =>
         others.Count > 0 ? VoucherError(others[0], year) : Strings.VoucherNotBooked;
 
+    /// <summary>Why a file could not be attached, or why a document could not be shown.</summary>
+    public static string DocumentFileError(DocumentFileErrorKind kind) => kind switch
+    {
+        DocumentFileErrorKind.UnsupportedType => Strings.DocumentUnsupportedType,
+        DocumentFileErrorKind.TooLarge => Format(Strings.DocumentTooLarge, DocumentFiles.MaxMegabytes),
+        DocumentFileErrorKind.Empty => Strings.DocumentEmpty,
+        DocumentFileErrorKind.CannotRead => Strings.DocumentCannotRead,
+        DocumentFileErrorKind.CannotWrite => Strings.DocumentCannotWrite,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    /// <summary>
+    /// Which other vouchers of the fiscal year a document belongs to, as in "Hör också till verifikat 3, 7.", or null
+    /// when it belongs to no other.
+    /// </summary>
+    /// <param name="vouchers">The vouchers the document belongs to.</param>
+    /// <param name="year">The fiscal year on the page.</param>
+    /// <param name="except">The voucher on the page, which is not mentioned.</param>
+    public static string? AlsoBelongsTo(IEnumerable<VoucherReference> vouchers, FiscalYear year, int? except = null)
+    {
+        var numbers = vouchers.Where(voucher => voucher.FiscalYearStart == year.Start && voucher.Number != except).Select(voucher => voucher.Number).ToList();
+        return numbers.Count > 0 ? Format(Strings.DocumentAlsoBelongsTo, string.Join(", ", numbers)) : null;
+    }
+
     /// <summary>Why a bookkeeping file could not be opened or created, as a sentence about the file.</summary>
     public static string FileError(BookkeepingFileException error) => error.Kind switch
     {

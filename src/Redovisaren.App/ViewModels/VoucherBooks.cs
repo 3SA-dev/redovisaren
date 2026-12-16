@@ -5,14 +5,16 @@ using Redovisaren.Storage;
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>
-/// What the vouchers page reads from the file when it opens: the fiscal year that vouchers are booked in, the
-/// accounts and the settings. Nothing on the page changes them, so they are read once.
+/// What the vouchers page works with: the file, and what it reads from the file when it opens, which is the fiscal
+/// year that vouchers are booked in, the accounts and the settings. Nothing on the page changes those, so they are
+/// read once.
 /// </summary>
 public sealed class VoucherBooks
 {
-    public VoucherBooks(BookkeepingFile file)
+    public VoucherBooks(BookkeepingFile file, IFileDialogs dialogs)
     {
         File = file;
+        Dialogs = dialogs;
 
         // Vouchers go in the newest fiscal year. Until the program can add a year, that is the only one.
         Year = file.FiscalYears()[^1];
@@ -22,6 +24,9 @@ public sealed class VoucherBooks
     }
 
     public BookkeepingFile File { get; }
+
+    /// <summary>The window where the user chooses a document to attach.</summary>
+    public IFileDialogs Dialogs { get; }
 
     public FiscalYear Year { get; }
 
