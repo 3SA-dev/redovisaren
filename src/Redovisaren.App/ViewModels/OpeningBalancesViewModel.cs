@@ -139,6 +139,14 @@ public sealed class OpeningBalancesViewModel : ObservableObject
     private void Save()
     {
         Status = Problem = null;
+
+        // Nothing in a locked year can change, so that is the reason to give, whatever else is wrong on the page.
+        if (_year.IsLocked)
+        {
+            Problem = Strings.OpeningBalancesLocked;
+            return;
+        }
+
         if (ReadBalances() is not { } balances)
         {
             Problem = Strings.OpeningBalancesNotSaved;
