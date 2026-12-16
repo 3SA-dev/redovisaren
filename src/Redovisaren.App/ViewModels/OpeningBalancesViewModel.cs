@@ -9,20 +9,14 @@ namespace Redovisaren.App.ViewModels;
 /// <summary>A balance sheet account in the table, with its opening balance in the debit or the credit column.</summary>
 public sealed class OpeningBalanceRow : ObservableObject
 {
-    private readonly Action _changed;
-    private string _debit;
-    private string _credit;
-
     /// <param name="balance">The balance saved in the file: a debit above zero, a credit below.</param>
-    /// <param name="changed">Called when the user changes the debit or the credit, so that the sums follow.</param>
-    public OpeningBalanceRow(Account account, Money balance, Action changed)
+    public OpeningBalanceRow(Account account, Money balance)
     {
         Number = account.Number;
         Name = account.Name;
         DebitName = Texts.Format(Strings.DebitField, account.Number, account.Name);
         CreditName = Texts.Format(Strings.CreditField, account.Number, account.Name);
-        (_debit, _credit) = DebitCredit.Write(balance);
-        _changed = changed;
+        Show(balance);
     }
 
     public string Number { get; }
@@ -36,27 +30,15 @@ public sealed class OpeningBalanceRow : ObservableObject
 
     public string Debit
     {
-        get => _debit;
-        set
-        {
-            if (SetProperty(ref _debit, value))
-            {
-                _changed();
-            }
-        }
-    }
+        get;
+        set => SetProperty(ref field, value);
+    } = "";
 
     public string Credit
     {
-        get => _credit;
-        set
-        {
-            if (SetProperty(ref _credit, value))
-            {
-                _changed();
-            }
-        }
-    }
+        get;
+        set => SetProperty(ref field, value);
+    } = "";
 
     public string? Error
     {
@@ -92,8 +74,14 @@ public sealed class OpeningBalancesViewModel : ObservableObject
         [
             .. file.Chart().Accounts
                 .Where(account => account.IsBalanceSheetAccount && (account.IsActive || balances.ContainsKey(account.Number)))
-                .Select(account => new OpeningBalanceRow(account, balances.GetValueOrDefault(account.Number), UpdateTotals)),
+                .Select(account => new OpeningBalanceRow(account, balances.GetValueOrDefault(account.Number))),
         ];
+        foreach (var row in Rows)
+        {
+            // The sums follow what the user types.
+            row.PropertyChanged += (_, _) => UpdateTotals();
+        }
+
         SaveCommand = new RelayCommand(Save);
         UpdateTotals();
     }
@@ -166,14 +154,14 @@ public sealed class OpeningBalancesViewModel : ObservableObject
 
         foreach (var row in Rows)
         {
-            row.Show(balances.GetValueOrDefault(row.Number));
+            row.Show(balances[row.Number]);
         }
 
         Status = Texts.SavedNow(Strings.OpeningBalancesSaved);
     }
 
     /// <summary>Reads the balance of every row, and shows next to each row that cannot be read what is wrong.</summary>
-    /// <returns>The balances that are not zero, or null when a row cannot be read.</returns>
+    /// <returns>The balance of each row, zero for an empty row, or null when a row cannot be read.</returns>
     private Dictionary<string, Money>? ReadBalances()
     {
         var balances = new Dictionary<string, Money>();
@@ -181,10 +169,7 @@ public sealed class OpeningBalancesViewModel : ObservableObject
         {
             var error = DebitCredit.Read(row.Debit, row.Credit, out var balance);
             row.Error = error is { } kind ? Texts.DebitCreditError(kind) : null;
-            if (!balance.IsZero)
-            {
-                balances.Add(row.Number, balance);
-            }
+            balances.Add(row.Number, balance);
         }
 
         return Rows.All(row => row.Error is null) ? balances : null;
