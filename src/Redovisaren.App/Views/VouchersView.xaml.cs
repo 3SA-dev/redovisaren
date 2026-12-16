@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Redovisaren.App.ViewModels;
@@ -44,14 +45,16 @@ public partial class VouchersView : UserControl
     private void ScrollToRow(object? sender, VoucherRow row) => List.ScrollIntoView(row);
 
     /// <summary>
-    /// Runs a form's shortcut, such as Ctrl+Enter, before the control with the cursor gets the key. A button takes
-    /// Enter, also with Ctrl, as a press of itself, so Ctrl+Enter on "Bifoga fil…" or "Ta bort" would otherwise press
-    /// that button instead of booking. The key is used up also while the shortcut cannot run.
+    /// Runs a form's shortcut, such as Ctrl+Enter, when the cursor is on a button. A button takes Enter, also with
+    /// Ctrl, as a press of itself, so Ctrl+Enter on "Bifoga fil…" or "Ta bort" would otherwise press that button
+    /// instead of booking. Other controls get the key first as usual, so that Enter in an open list chooses the
+    /// highlighted item before anything is booked. The key is used up also while the shortcut cannot run.
     /// </summary>
-    private void RunShortcutFirst(object sender, KeyEventArgs e)
+    private void RunShortcutOnButton(object sender, KeyEventArgs e)
     {
         var form = (UIElement)sender;
-        if (form.InputBindings.OfType<InputBinding>().FirstOrDefault(binding => binding.Gesture.Matches(form, e)) is not { } shortcut)
+        if (e.OriginalSource is not ButtonBase
+            || form.InputBindings.OfType<InputBinding>().FirstOrDefault(binding => binding.Gesture.Matches(form, e)) is not { } shortcut)
         {
             return;
         }
