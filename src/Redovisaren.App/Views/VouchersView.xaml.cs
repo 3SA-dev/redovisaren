@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Redovisaren.App.ViewModels;
 
@@ -41,4 +42,25 @@ public partial class VouchersView : UserControl
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () => KeyboardFocus.MoveToFirst(PanelHost));
 
     private void ScrollToRow(object? sender, VoucherRow row) => List.ScrollIntoView(row);
+
+    /// <summary>
+    /// Runs a form's shortcut, such as Ctrl+Enter, before the control with the cursor gets the key. A button takes
+    /// Enter, also with Ctrl, as a press of itself, so Ctrl+Enter on "Bifoga fil…" or "Ta bort" would otherwise press
+    /// that button instead of booking. The key is used up also while the shortcut cannot run.
+    /// </summary>
+    private void RunShortcutFirst(object sender, KeyEventArgs e)
+    {
+        var form = (UIElement)sender;
+        if (form.InputBindings.OfType<InputBinding>().FirstOrDefault(binding => binding.Gesture.Matches(form, e)) is not { } shortcut)
+        {
+            return;
+        }
+
+        if (shortcut.Command.CanExecute(shortcut.CommandParameter))
+        {
+            shortcut.Command.Execute(shortcut.CommandParameter);
+        }
+
+        e.Handled = true;
+    }
 }
