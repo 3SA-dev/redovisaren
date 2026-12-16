@@ -94,14 +94,14 @@ public sealed class VoucherForm : ObservableObject
         Status = Problem = null;
         var date = Header.ReadDate();
         var lines = IsFreeTab ? Free.TryBuildLines() : Receipt.TryBuildLines();
-        if (date is not { } day || lines is null)
+        var hasDocument = Documents.RequireOne();
+        if (date is not { } day || lines is null || !hasDocument)
         {
             Problem = Strings.VoucherNotBooked;
             return;
         }
 
-        var documents = Documents.Ids;
-        var result = _books.File.Book(_books.Year, new VoucherDraft(day, Header.TrimmedDescription, lines), documents);
+        var result = _books.File.Book(_books.Year, new VoucherDraft(day, Header.TrimmedDescription, lines), Documents.Ids);
         if (result.Voucher is not { } voucher)
         {
             var others = Header.ShowErrors(result.Errors, _books.Year);
@@ -119,9 +119,7 @@ public sealed class VoucherForm : ObservableObject
         Free.Clear();
         Documents.Clear();
         _keptFromBooking = (Header.Date, Receipt.PaymentMethod);
-
-        // The underlag can come later, such as a receipt found afterwards, but the owner must see that it is missing.
-        Status = Texts.SavedNow(documents.Count > 0 ? Strings.VoucherBooked : Strings.VoucherBookedWithoutDocuments, voucher.Number);
+        Status = Texts.SavedNow(Strings.VoucherBooked, voucher.Number);
         _booked(voucher);
     }
 }

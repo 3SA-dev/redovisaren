@@ -515,9 +515,6 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="VoucherBooked" xml:space="preserve">
     <value>Verifikat {1} bokfördes kl. {0}.</value>
   </data>
-  <data name="VoucherBookedWithoutDocuments" xml:space="preserve">
-    <value>Verifikat {1} bokfördes kl. {0} utan underlag. Välj verifikatet i listan och bifoga underlaget när du har det.</value>
-  </data>
   <data name="VoucherNotBooked" xml:space="preserve">
     <value>Verifikatet bokfördes inte. Rätta felen som visas ovanför.</value>
   </data>
@@ -622,6 +619,9 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="NoDocuments" xml:space="preserve">
     <value>Inget underlag är bifogat.</value>
+  </data>
+  <data name="DocumentRequired" xml:space="preserve">
+    <value>Bifoga underlaget innan du bokför, till exempel kvittot, fakturan eller kontoutdraget.</value>
   </data>
   <data name="AttachFileButton" xml:space="preserve">
     <value>B_ifoga fil…</value>

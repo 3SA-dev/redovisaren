@@ -16,6 +16,16 @@ public sealed class DraftDocuments : DocumentList
     /// <summary>The documents to link to the voucher when it is booked.</summary>
     public IReadOnlyList<long> Ids => [.. Rows.Select(row => row.Document.Id)];
 
+    /// <summary>
+    /// Whether at least one document is attached. If none is, says so under the list, since every voucher is linked to
+    /// its underlag (CLAUDE.md rule 8).
+    /// </summary>
+    public bool RequireOne()
+    {
+        Error = Rows.Count > 0 ? null : Strings.DocumentRequired;
+        return Error is null;
+    }
+
     /// <summary>Empties the list when the voucher is booked. The documents stay with the voucher.</summary>
     public void Clear()
     {
