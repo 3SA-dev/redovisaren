@@ -14,6 +14,12 @@ public sealed class VoucherForm : ObservableObject
     private readonly VoucherBooks _books;
     private readonly Action<Voucher> _booked;
 
+    /// <summary>
+    /// The fields that stay for the next voucher, the date and who paid, as the last booking left them. Null once the
+    /// form has been tried again.
+    /// </summary>
+    private (string Date, PaymentMethod? PaidWith)? _keptFromBooking;
+
     /// <param name="books">Where vouchers are booked.</param>
     /// <param name="booked">Called with the voucher after the form has booked it.</param>
     public VoucherForm(VoucherBooks books, Action<Voucher> booked)
@@ -70,18 +76,21 @@ public sealed class VoucherForm : ObservableObject
 
     public ICommand SaveCommand { get; }
 
-    /// <summary>Whether nothing is typed or attached since the form was emptied. The date and who paid stay, so they do not count.</summary>
-    private bool IsEmpty => string.IsNullOrWhiteSpace(Header.Description) && Receipt.IsEmpty && Free.IsEmpty && Documents.Rows.Count == 0;
+    /// <summary>Whether the form is still as the last booking left it: emptied, with the same date and the same payer.</summary>
+    private bool IsAsBookingLeftIt =>
+        _keptFromBooking == (Header.Date, Receipt.PaymentMethod)
+        && string.IsNullOrWhiteSpace(Header.Description) && Receipt.IsEmpty && Free.IsEmpty && Documents.Rows.Count == 0;
 
     private void Book()
     {
-        // A second press right after a booking, such as the second click of a double-click, finds the form emptied.
-        // Then the form keeps saying what was booked, instead of what the empty form lacks.
-        if (Status is not null && IsEmpty)
+        // A second press while the form is as the booking left it, such as the second click of a double-click, keeps
+        // saying what was booked, instead of what the empty form lacks.
+        if (IsAsBookingLeftIt)
         {
             return;
         }
 
+        _keptFromBooking = null;
         Status = Problem = null;
         var date = Header.ReadDate();
         var lines = IsFreeTab ? Free.TryBuildLines() : Receipt.TryBuildLines();
@@ -108,6 +117,7 @@ public sealed class VoucherForm : ObservableObject
         Receipt.Clear();
         Free.Clear();
         Documents.Clear();
+        _keptFromBooking = (Header.Date, Receipt.PaymentMethod);
         Status = Texts.SavedNow(Strings.VoucherBooked, voucher.Number);
         _booked(voucher);
     }
