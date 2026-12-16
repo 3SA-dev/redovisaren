@@ -79,7 +79,7 @@ public sealed class BookkeepingFileTests : IDisposable
         var path = CreateAndClose(file =>
         {
             Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 100m), (OwnerLoan, -100m))));
-            var receipt = file.AddAttachment("kvitto.jpg", "image/jpeg", [1, 2, 3]);
+            var receipt = file.AddAttachment("kvitto.jpg", [1, 2, 3]);
             Assert.True(file.Book(Year2026(), PurchaseWithVat(), [receipt.Attachment.Id]).Succeeded);
         });
 
@@ -96,7 +96,7 @@ public sealed class BookkeepingFileTests : IDisposable
         {
             file.Book(Year2026(), PurchaseWithVat());
             file.LockFiscalYear(Year2026());
-            receiptId = file.AddAttachment("kvitto.pdf", "application/pdf", [7]).Attachment.Id;
+            receiptId = file.AddAttachment("kvitto.pdf", [7]).Attachment.Id;
 
             Assert.Contains(file.Book(Year2026(), PurchaseWithVat()).Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
             Assert.Throws<InvalidOperationException>(() => file.AttachToVoucher(Year2026(), 1, receiptId));
@@ -282,7 +282,7 @@ public sealed class BookkeepingFileTests : IDisposable
     public void ReceiptsWaitInTheInboxUntilTheyAreBooked()
     {
         using var file = CreateFile(_folder);
-        var receipt = file.AddAttachment("kvitto.pdf", "application/pdf", [10, 20, 30]);
+        var receipt = file.AddAttachment("kvitto.pdf", [10, 20, 30]);
         Assert.Equal([receipt.Attachment.Id], file.Inbox().Select(a => a.Id));
 
         file.Book(Year2026(), PurchaseWithVat(), [receipt.Attachment.Id]);
@@ -298,7 +298,7 @@ public sealed class BookkeepingFileTests : IDisposable
     {
         using var file = CreateFile(_folder);
         file.Book(Year2026(), PurchaseWithVat());
-        var receipt = file.AddAttachment("kvitto.pdf", "application/pdf", [4, 5, 6]);
+        var receipt = file.AddAttachment("kvitto.pdf", [4, 5, 6]);
 
         file.AttachToVoucher(Year2026(), 1, receipt.Attachment.Id);
 
@@ -311,10 +311,10 @@ public sealed class BookkeepingFileTests : IDisposable
     public void TheSameReceiptIsStoredOnlyOnceAndPointsToItsVouchers()
     {
         using var file = CreateFile(_folder);
-        var first = file.AddAttachment("kvitto.jpg", "image/jpeg", [1, 2, 3]);
+        var first = file.AddAttachment("kvitto.jpg", [1, 2, 3]);
         file.Book(Year2026(), PurchaseWithVat(), [first.Attachment.Id]);
 
-        var again = file.AddAttachment("samma-kvitto.jpg", "image/jpeg", [1, 2, 3]);
+        var again = file.AddAttachment("samma-kvitto.jpg", [1, 2, 3]);
 
         Assert.True(again.AlreadyExisted);
         Assert.Equal(first.Attachment.Id, again.Attachment.Id);
@@ -325,7 +325,7 @@ public sealed class BookkeepingFileTests : IDisposable
     public void AReceiptCanBeBookedAgainAfterACorrection()
     {
         using var file = CreateFile(_folder);
-        var receipt = file.AddAttachment("kvitto.jpg", "image/jpeg", [1, 2, 3]).Attachment;
+        var receipt = file.AddAttachment("kvitto.jpg", [1, 2, 3]).Attachment;
         file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]);
         file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 20), "Rättelse av ver. 1: fel belopp");
 
@@ -340,8 +340,8 @@ public sealed class BookkeepingFileTests : IDisposable
     public void AReceiptCanBeRemovedFromTheInboxButNotFromAVoucher()
     {
         using var file = CreateFile(_folder);
-        var stray = file.AddAttachment("fel-bild.jpg", "image/jpeg", [9]);
-        var receipt = file.AddAttachment("kvitto.jpg", "image/jpeg", [1]);
+        var stray = file.AddAttachment("fel-bild.jpg", [9]);
+        var receipt = file.AddAttachment("kvitto.jpg", [1]);
         file.Book(Year2026(), PurchaseWithVat(), [receipt.Attachment.Id]);
 
         file.RemoveFromInbox(stray.Attachment.Id);

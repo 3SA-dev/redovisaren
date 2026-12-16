@@ -70,11 +70,14 @@ public static class DocumentFiles
     {
         ArgumentNullException.ThrowIfNull(data);
         var name = SafeFileName(fileName);
-        ContentTypeOf(name);
+
+        // The computer opens the file with the program for its type, and the name may have been changed outside the
+        // program, so only a type that the program takes is written.
+        _ = ContentTypeOf(name);
 
         // A folder per content keeps documents with the same name apart. It is named by a fingerprint of the
         // content, worked out here rather than read from the bookkeeping file, so that it can be no other document's.
-        var path = Path.Combine(folder, Convert.ToHexStringLower(SHA256.HashData(data)), name);
+        var path = Path.Combine(folder, Fingerprint(data), name);
         try
         {
             // The file is compared with the document, because another program may have changed it, for example a
@@ -93,26 +96,41 @@ public static class DocumentFiles
         }
     }
 
-    /// <summary>Reads a file to attach, after checking its type and its size.</summary>
-    /// <exception cref="DocumentFileException">The file cannot be attached.</exception>
-    internal static (string ContentType, byte[] Data) Read(string path)
+    /// <summary>
+    /// Checks that a document can be attached: that it is of a type that the program takes, not empty and not too large.
+    /// </summary>
+    /// <param name="fileName">The name of the file the document comes from, whose extension gives its type.</param>
+    /// <param name="size">The document's size in bytes.</param>
+    /// <returns>The document's content type, such as "application/pdf".</returns>
+    /// <exception cref="DocumentFileException">The document cannot be attached.</exception>
+    internal static string Check(string fileName, long size)
     {
-        var contentType = ContentTypeOf(path);
+        var contentType = ContentTypeOf(fileName);
+        return size switch
+        {
+            0 => throw new DocumentFileException(DocumentFileErrorKind.Empty, $"{fileName} is empty."),
+            > MaxBytes => throw new DocumentFileException(DocumentFileErrorKind.TooLarge, $"{fileName} is larger than {MaxMegabytes} MB."),
+            _ => contentType,
+        };
+    }
+
+    /// <summary>Reads a file to attach. Its type and size are checked first, so that a file that cannot be attached is never read.</summary>
+    /// <exception cref="DocumentFileException">The file cannot be read or attached.</exception>
+    internal static byte[] Read(string path)
+    {
         try
         {
-            if (new FileInfo(path).Length > MaxBytes)
-            {
-                throw new DocumentFileException(DocumentFileErrorKind.TooLarge, $"{path} is larger than {MaxMegabytes} MB.");
-            }
-
-            var data = File.ReadAllBytes(path);
-            return data.Length > 0 ? (contentType, data) : throw new DocumentFileException(DocumentFileErrorKind.Empty, $"{path} is empty.");
+            Check(path, new FileInfo(path).Length);
+            return File.ReadAllBytes(path);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new DocumentFileException(DocumentFileErrorKind.CannotRead, $"{path} could not be read.", e);
         }
     }
+
+    /// <summary>A fingerprint of a document's content, which tells documents apart and finds the same document twice.</summary>
+    internal static string Fingerprint(byte[] data) => Convert.ToHexStringLower(SHA256.HashData(data));
 
     /// <exception cref="DocumentFileException">The program does not take files of the type.</exception>
     private static string ContentTypeOf(string fileName) =>

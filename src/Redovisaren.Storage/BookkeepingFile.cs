@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
@@ -306,20 +305,19 @@ public sealed class BookkeepingFile : IDisposable
     }
 
     /// <summary>
-    /// Stores a document in the inbox. Exactly the same document is stored only once; then the
-    /// existing one is returned, with the vouchers it belongs to.
+    /// Stores a document in the inbox, if it is a PDF file or a JPEG or PNG image that is not empty and not too
+    /// large. Exactly the same document is stored only once; then the existing one is returned, with the vouchers
+    /// it belongs to.
     /// </summary>
-    public AddAttachmentResult AddAttachment(string fileName, string contentType, byte[] data)
+    /// <param name="fileName">The name of the file the document comes from, whose extension gives its type.</param>
+    /// <param name="data">The document's content.</param>
+    /// <exception cref="DocumentFileException">The document cannot be attached.</exception>
+    public AddAttachmentResult AddAttachment(string fileName, byte[] data)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
         ArgumentNullException.ThrowIfNull(data);
-        if (data.Length == 0)
-        {
-            throw new ArgumentException("A document cannot be empty.", nameof(data));
-        }
-
-        var sha256 = Convert.ToHexStringLower(SHA256.HashData(data));
+        var contentType = DocumentFiles.Check(fileName, data.Length);
+        var sha256 = DocumentFiles.Fingerprint(data);
         var existing = DocumentWithHash(sha256);
         if (existing is not null)
         {
@@ -337,16 +335,12 @@ public sealed class BookkeepingFile : IDisposable
         return new AddAttachmentResult(DocumentWithHash(sha256)!, AlreadyExisted: false);
     }
 
-    /// <summary>
-    /// Stores a file on the computer in the inbox, as <see cref="AddAttachment"/> does, if it is a PDF file or a JPEG
-    /// or PNG image that is not empty and not too large.
-    /// </summary>
-    /// <exception cref="DocumentFileException">The file cannot be attached.</exception>
+    /// <summary>Stores a file on the computer in the inbox, as <see cref="AddAttachment"/> does.</summary>
+    /// <exception cref="DocumentFileException">The file cannot be read or attached.</exception>
     public AddAttachmentResult AddAttachmentFrom(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var (contentType, data) = DocumentFiles.Read(path);
-        return AddAttachment(path, contentType, data);
+        return AddAttachment(path, DocumentFiles.Read(path));
     }
 
     /// <summary>Documents that do not belong to any voucher yet, oldest first.</summary>

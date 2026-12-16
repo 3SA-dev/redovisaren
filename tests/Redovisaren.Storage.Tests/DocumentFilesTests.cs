@@ -27,7 +27,7 @@ public sealed class DocumentFilesTests : IDisposable
     [InlineData("kvitto", 3, DocumentFileErrorKind.UnsupportedType)]
     [InlineData("tom.pdf", 0, DocumentFileErrorKind.Empty)]
     [InlineData("stor.pdf", (DocumentFiles.MaxMegabytes * 1024L * 1024L) + 1, DocumentFileErrorKind.TooLarge)]
-    public void RefusesAFileThatCannotBeAReceipt(string name, long size, DocumentFileErrorKind expected)
+    public void RefusesADocumentThatCannotBeAReceipt(string name, long size, DocumentFileErrorKind expected)
     {
         using var file = CreateFile(_folder);
         var path = _folder.File(name);
@@ -36,9 +36,11 @@ public sealed class DocumentFilesTests : IDisposable
             stream.SetLength(size);
         }
 
-        var error = Assert.Throws<DocumentFileException>(() => file.AddAttachmentFrom(path));
+        // A document that comes without a file on the computer, such as a photo from the phone, is checked the same way.
+        var fromFile = Assert.Throws<DocumentFileException>(() => file.AddAttachmentFrom(path));
+        var fromContent = Assert.Throws<DocumentFileException>(() => file.AddAttachment(name, new byte[size]));
 
-        Assert.Equal(expected, error.Kind);
+        Assert.Equal((expected, expected), (fromFile.Kind, fromContent.Kind));
         Assert.Empty(file.Inbox());
     }
 
