@@ -36,8 +36,8 @@ public partial class VouchersView : UserControl
     private void FocusPanel(object? sender, EventArgs e) => FocusPanel();
 
     /// <summary>
-    /// Puts the cursor in the first field of the panel. A panel that was just chosen gets its fields when WPF
-    /// lays out the page, so the cursor is moved after that.
+    /// Puts the cursor in the panel: in a form's first field, or in a booked voucher's scrolling area. A panel that was
+    /// just chosen gets its controls when WPF lays out the page, so the cursor is moved after that.
     /// </summary>
     private void FocusPanel() =>
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () => KeyboardFocus.MoveToFirst(PanelHost));
@@ -47,8 +47,8 @@ public partial class VouchersView : UserControl
     /// <summary>
     /// Runs a form's shortcut, such as Ctrl+Enter, when the cursor is on a button. A button takes Enter, also with
     /// Ctrl, as a press of itself, so Ctrl+Enter on "Bifoga fil…" or "Ta bort" would otherwise press that button
-    /// instead of booking. Other controls get the key first as usual, so that Enter in an open list chooses the
-    /// highlighted item before anything is booked. The key is used up also while the shortcut cannot run.
+    /// instead of booking. Other controls get the key first as usual: in an open list, Ctrl+Enter only chooses the
+    /// highlighted item, and the next Ctrl+Enter books. The key is used up also while the shortcut cannot run.
     /// </summary>
     private void RunShortcutOnButton(object sender, KeyEventArgs e)
     {

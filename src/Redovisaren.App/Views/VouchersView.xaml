@@ -200,7 +200,10 @@
             </StackPanel>
         </DataTemplate>
 
-        <!-- The form for a new voucher. Ctrl+Enter books it, wherever the cursor is in the form. -->
+        <!--
+            The form for a new voucher. Ctrl+Enter books it, wherever the cursor is in the form, except in an open list,
+            where it first chooses the highlighted item.
+        -->
         <DataTemplate DataType="{x:Type vm:VoucherForm}">
             <Border Style="{StaticResource PanelFrame}" PreviewKeyDown="RunShortcutOnButton">
                 <Border.InputBindings>
@@ -266,7 +269,7 @@
             </Border>
         </DataTemplate>
 
-        <!-- The form that corrects a voucher. Ctrl+Enter books the correction, and Esc closes the form. -->
+        <!-- The form that corrects a voucher. Ctrl+Enter books the correction, also on a button, and Esc closes the form. -->
         <DataTemplate DataType="{x:Type vm:CorrectionForm}">
             <Border Style="{StaticResource PanelFrame}" PreviewKeyDown="RunShortcutOnButton">
                 <Border.InputBindings>
