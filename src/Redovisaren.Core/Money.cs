@@ -19,6 +19,13 @@ public readonly record struct Money(long Cents)
         NumberGroupSeparator = "\u00A0",
     };
 
+    /// <summary>
+    /// The largest amount <see cref="TryParse"/> reads, 999 999 999 999,99 €. It is far more than any
+    /// amount in the books, and small enough that tens of thousands of such amounts add up without
+    /// overflow, so that a sum of typed amounts never fails.
+    /// </summary>
+    private const long MaxParsedCents = 99_999_999_999_999;
+
     public static Money Zero => default;
 
     public bool IsZero => Cents == 0;
@@ -78,7 +85,8 @@ public readonly record struct Money(long Cents)
 
     /// <summary>
     /// Reads an amount typed by a person, such as "1 234,56", "1234.5", "-12" or "12,00 €".
-    /// Returns false for anything that is not an amount with at most two decimals.
+    /// Returns false for anything that is not an amount with at most two decimals, and for an
+    /// amount larger than 999 999 999 999,99 € either way.
     /// </summary>
     public static bool TryParse(string? text, out Money amount)
     {
@@ -130,6 +138,11 @@ public readonly record struct Money(long Cents)
                 ? 0
                 : long.Parse(fractionPart.PadRight(2, '0'), NumberStyles.None, CultureInfo.InvariantCulture);
             var cents = checked((whole * 100) + fraction);
+            if (cents > MaxParsedCents)
+            {
+                return false;
+            }
+
             amount = new Money(negative ? -cents : cents);
             return true;
         }
