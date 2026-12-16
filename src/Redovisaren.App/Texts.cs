@@ -14,9 +14,6 @@ namespace Redovisaren.App;
 /// </summary>
 public static class Texts
 {
-    /// <summary>Numbers with a decimal comma, the Finnish-Swedish way, whatever the computer's settings.</summary>
-    private static readonly NumberFormatInfo DecimalComma = new() { NumberDecimalSeparator = "," };
-
     /// <summary>Fills in a text from Strings.resx that has places such as {0}.</summary>
     public static string Format(string text, params object?[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
 
@@ -31,9 +28,6 @@ public static class Texts
 
     /// <summary>An amount with the euro sign: "1 234,56 €".</summary>
     public static string Euros(Money amount) => Format(Strings.Euros, amount);
-
-    /// <summary>A VAT rate: "25,5 %".</summary>
-    public static string Percent(decimal percent) => Format(Strings.Percent, percent.ToString("0.##", DecimalComma));
 
     /// <summary>A fiscal year as "1.1.2026–31.12.2026".</summary>
     public static string Period(FiscalYear year) => $"{DateText.Format(year.Start)}–{DateText.Format(year.End)}";
@@ -129,6 +123,9 @@ public static class Texts
             _ => throw new ArgumentOutOfRangeException(nameof(code)),
         };
     }
+
+    /// <summary>A VAT rate: "25,5 %".</summary>
+    private static string Percent(decimal percent) => Format(Strings.Percent, NumberText.Format(percent, "0.##"));
 
     private static string RateKindName(VatRateKind kind) => kind switch
     {
