@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
@@ -27,13 +28,7 @@ public sealed class ReceiptFields : ObservableObject
     public string Amount
     {
         get;
-        set
-        {
-            if (SetProperty(ref field, value))
-            {
-                UpdateLines();
-            }
-        }
+        set => SetInput(ref field, value);
     } = "";
 
     public string? AmountError
@@ -47,13 +42,7 @@ public sealed class ReceiptFields : ObservableObject
     public VatChoice? Vat
     {
         get;
-        set
-        {
-            if (SetProperty(ref field, value))
-            {
-                UpdateLines();
-            }
-        }
+        set => SetInput(ref field, value);
     }
 
     public string? VatError
@@ -68,13 +57,7 @@ public sealed class ReceiptFields : ObservableObject
     public string? AccountNumber
     {
         get;
-        set
-        {
-            if (SetProperty(ref field, value))
-            {
-                UpdateLines();
-            }
-        }
+        set => SetInput(ref field, value);
     }
 
     public string? AccountError
@@ -89,13 +72,7 @@ public sealed class ReceiptFields : ObservableObject
     public PaymentMethod? PaymentMethod
     {
         get;
-        set
-        {
-            if (SetProperty(ref field, value))
-            {
-                UpdateLines();
-            }
-        }
+        set => SetInput(ref field, value);
     }
 
     public string? PaymentMethodError
@@ -146,9 +123,11 @@ public sealed class ReceiptFields : ObservableObject
         UpdateLines();
     }
 
-    /// <summary>The lines of the receipt, or null after saying next to each field what is missing.</summary>
-    /// <param name="date">The voucher's date, or null when it is not a date; the date field says so.</param>
-    public IReadOnlyList<VoucherLine>? TryBuildLines(DateOnly? date)
+    /// <summary>
+    /// The lines of the receipt, or null after saying next to each field what is missing. Without a date there are no
+    /// lines; the date field says so.
+    /// </summary>
+    public IReadOnlyList<VoucherLine>? TryBuildLines()
     {
         AmountError = Money.TryParse(Amount, out _) ? null : Strings.AmountNotAnAmount;
         VatError = Vat is null ? Strings.ChooseVatCode : null;
@@ -156,7 +135,7 @@ public sealed class ReceiptFields : ObservableObject
         PaymentMethodError = PaymentMethod is null ? Strings.ChoosePaymentMethod : null;
 
         // An error in how the fields go together is shown under the lines already, as soon as the fields are filled in.
-        return date is { } day ? Build(day)?.Draft?.Lines : null;
+        return _date is { } date ? Build(date)?.Draft?.Lines : null;
     }
 
     /// <summary>
@@ -169,6 +148,15 @@ public sealed class ReceiptFields : ObservableObject
         Vat = null;
         AccountNumber = null;
         AmountError = VatError = AccountError = PaymentMethodError = null;
+    }
+
+    /// <summary>Sets a field that the lines are made from, and shows the lines again if it changed.</summary>
+    private void SetInput<T>(ref T field, T value, [CallerMemberName] string propertyName = "")
+    {
+        if (SetProperty(ref field, value, propertyName))
+        {
+            UpdateLines();
+        }
     }
 
     /// <summary>Shows the lines that the fields give, or what is missing or wrong.</summary>

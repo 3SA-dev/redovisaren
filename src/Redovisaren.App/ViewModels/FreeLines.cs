@@ -35,9 +35,6 @@ public sealed class FreeLineRow : DebitCreditRow
 /// </summary>
 public sealed class FreeLines : ObservableObject
 {
-    /// <summary>The rows that the last lines were made from, in the order of the lines, so that an error about a line is shown next to its row.</summary>
-    private List<FreeLineRow> _builtRows = [];
-
     /// <param name="accounts">The accounts that the rows can use.</param>
     public FreeLines(IReadOnlyList<AccountChoice> accounts)
     {
@@ -69,9 +66,9 @@ public sealed class FreeLines : ObservableObject
             row.Error = null;
         }
 
-        _builtRows = [.. Rows.Where(row => !row.IsEmpty)];
+        var filled = FilledRows();
         var lines = new List<VoucherLine>();
-        foreach (var row in _builtRows)
+        foreach (var row in filled)
         {
             if (!row.TryReadAmount(out var amount))
             {
@@ -88,19 +85,19 @@ public sealed class FreeLines : ObservableObject
             }
         }
 
-        return lines.Count == _builtRows.Count ? lines : null;
+        return lines.Count == filled.Count ? lines : null;
     }
 
-    /// <summary>Shows next to each row the errors about its line.</summary>
-    /// <param name="errors">Why the voucher made of the last lines was not booked.</param>
+    /// <summary>Shows next to each row the errors about its line, right after the lines were made and booking refused them.</summary>
+    /// <param name="errors">Why the voucher made of the lines was not booked.</param>
     /// <param name="year">The fiscal year the voucher was booked in.</param>
     /// <returns>The errors that are not about one line, which the form shows elsewhere.</returns>
     public IReadOnlyList<VoucherError> ShowErrors(IReadOnlyList<VoucherError> errors, FiscalYear year)
     {
-        for (var i = 0; i < _builtRows.Count; i++)
+        // The lines were made from the filled rows, in the same order.
+        foreach (var (line, row) in FilledRows().Index())
         {
-            var line = i;
-            _builtRows[i].Error = errors.Where(e => e.LineIndex == line).Select(e => Texts.VoucherError(e, year)).FirstOrDefault();
+            row.Error = errors.Where(e => e.LineIndex == line).Select(e => Texts.VoucherError(e, year)).FirstOrDefault();
         }
 
         return [.. errors.Where(e => e.LineIndex is null)];
@@ -112,6 +109,9 @@ public sealed class FreeLines : ObservableObject
         Rows.Clear();
         AddEmptyRows();
     }
+
+    /// <summary>The rows that something is chosen or typed on. The empty rows are left out of the voucher.</summary>
+    private List<FreeLineRow> FilledRows() => [.. Rows.Where(row => !row.IsEmpty)];
 
     /// <summary>A voucher has at least two lines, so the tab starts with two empty rows.</summary>
     private void AddEmptyRows()

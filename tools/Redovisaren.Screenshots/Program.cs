@@ -110,14 +110,14 @@ internal static class Program
 
         // After the booking the form waits for the next voucher. Made-up lines on the Fri tab, with a digit too few.
         voucher.SaveCommand.Execute(null);
-        voucher.SelectedTab = VoucherForm.FreeTab;
+        voucher.IsFreeTab = true;
         voucher.Header.Description = "Webbhotell för ett år";
         TypeLine(voucher.Free.Rows[0], ItServices, "120,00", "");
         TypeLine(voucher.Free.Rows[1], Bank, "", "12,00");
         Save(main, output, "09-free-unbalanced.png", wholePage: true);
 
         // Another receipt, with a date that does not exist, an amount with a letter in it and no VAT code or account.
-        voucher.SelectedTab = VoucherForm.ReceiptTab;
+        voucher.IsFreeTab = false;
         voucher.Header.Date = "31.2.2026";
         voucher.Header.Description = "Kontorsmaterial";
         TypeReceipt(voucher.Receipt, "12,4o", vat: null, account: null);

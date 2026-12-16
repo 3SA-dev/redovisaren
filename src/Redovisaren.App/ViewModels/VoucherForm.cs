@@ -11,9 +11,6 @@ namespace Redovisaren.App.ViewModels;
 /// </summary>
 public sealed class VoucherForm : ObservableObject
 {
-    public const int ReceiptTab = 0;
-    public const int FreeTab = 1;
-
     private readonly VoucherBooks _books;
     private readonly Action _booked;
 
@@ -39,7 +36,7 @@ public sealed class VoucherForm : ObservableObject
         };
 
         // The lines of a receipt always balance, so there the button is pressed to see what is missing.
-        SaveCommand = new RelayCommand(Book, () => SelectedTab == ReceiptTab || Free.IsBalanced);
+        SaveCommand = new RelayCommand(Book, () => !IsFreeTab || Free.IsBalanced);
     }
 
     public DateAndDescription Header { get; }
@@ -50,8 +47,8 @@ public sealed class VoucherForm : ObservableObject
 
     public DraftDocuments Documents { get; }
 
-    /// <summary><see cref="ReceiptTab"/> or <see cref="FreeTab"/>: the tab whose lines are booked.</summary>
-    public int SelectedTab
+    /// <summary>Whether the Fri tab is chosen, so that its lines are booked instead of the receipt's.</summary>
+    public bool IsFreeTab
     {
         get;
         set => SetProperty(ref field, value);
@@ -77,7 +74,7 @@ public sealed class VoucherForm : ObservableObject
     {
         Status = Problem = null;
         var date = Header.ReadDate();
-        var lines = SelectedTab == ReceiptTab ? Receipt.TryBuildLines(date) : Free.TryBuildLines();
+        var lines = IsFreeTab ? Free.TryBuildLines() : Receipt.TryBuildLines();
         if (date is not { } day || lines is null)
         {
             Problem = Strings.VoucherNotBooked;
@@ -88,7 +85,7 @@ public sealed class VoucherForm : ObservableObject
         if (result.Voucher is not { } voucher)
         {
             var others = Header.ShowErrors(result.Errors, _books.Year);
-            if (SelectedTab == FreeTab)
+            if (IsFreeTab)
             {
                 others = Free.ShowErrors(others, _books.Year);
             }
