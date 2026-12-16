@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using Redovisaren.App;
 using Redovisaren.App.ViewModels;
 using Redovisaren.Core;
+using Redovisaren.Core.Accounting;
 using Redovisaren.Storage;
 using static Redovisaren.Tests.TestBooks;
 
@@ -64,11 +65,11 @@ internal static class Program
 
         form.CreateCommand.Execute(null);
         var chart = (ChartViewModel)PageOf<BooksViewModel>(main).Section;
-        var supplies = Accounts().Single(account => account.Number == OfficeSupplies);
-        chart.NewAccount.Number = supplies.Number;
-        chart.NewAccount.Name = supplies.Name;
-        chart.NewAccount.Type = supplies.Type;
-        chart.AddCommand.Execute(null);
+        Add(chart, Accounts().Single(account => account.Number == OfficeSupplies));
+        // Made-up long names. The first fits on its row. The second has to wrap, both in the list and in the
+        // form for the chosen account, since the account added last is the chosen one.
+        Add(chart, new("2250", "Vinst/förlust från tidigare perioder", AccountType.Equity));
+        Add(chart, new("2620", "Utgående moms på tjänster köpta från länder utanför EU (omvänd skatteskyldighet)", AccountType.Liability));
         Save(main, output, "4-chart-of-accounts.png");
 
         // Vouchers come in a later version of the program, so the purchase is booked straight in the file.
@@ -114,6 +115,15 @@ internal static class Program
         form.OwnerLoan.Form.Number = OwnerLoan;
         form.InputVat.Form.Number = InputVat;
         form.OutputVat.Form.Number = OutputVat;
+    }
+
+    /// <summary>Adds an account the way the owner would, with the form for a new account.</summary>
+    private static void Add(ChartViewModel chart, Account account)
+    {
+        chart.NewAccount.Number = account.Number;
+        chart.NewAccount.Name = account.Name;
+        chart.NewAccount.Type = account.Type;
+        chart.AddCommand.Execute(null);
     }
 
     /// <summary>The page the program shows now, which the step expects to be a <typeparamref name="TPage"/>.</summary>
