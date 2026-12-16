@@ -38,13 +38,18 @@ public class DebitCreditTests
     }
 
     [Fact]
-    public void ReadsBackWhatItWrites()
+    public void AddsUpEachColumnAsTyped()
     {
-        for (var cents = -250_000L; cents <= 250_000L; cents += 997)
-        {
-            var (debit, credit) = DebitCredit.Write(new Money(cents));
-            Assert.Null(DebitCredit.Read(debit, credit, out var amount));
-            Assert.Equal(cents, amount.Cents);
-        }
+        var totals = DebitCredit.Totals([("2 400,00", ""), ("", "100"), ("-15,00", "3 000"), ("", " ")]);
+
+        Assert.Equal(new DebitCreditTotals(new Money(238500), new Money(310000), AllRead: true), totals);
+    }
+
+    [Fact]
+    public void LeavesFieldsThatAreNotAmountsOutOfTheSumsAndSaysSo()
+    {
+        var totals = DebitCredit.Totals([("2 400,00", ""), ("", "3.000,00")]);
+
+        Assert.Equal(new DebitCreditTotals(new Money(240000), Money.Zero, AllRead: false), totals);
     }
 }

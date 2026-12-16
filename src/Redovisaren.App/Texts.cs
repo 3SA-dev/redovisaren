@@ -66,6 +66,13 @@ public static class Texts
         _ => throw new ArgumentOutOfRangeException(nameof(error)),
     };
 
+    /// <summary>A sentence that says whether the debit and the credit column add up to the same, or how much they differ.</summary>
+    public static string Difference(DebitCreditTotals totals) =>
+        !totals.AllRead ? Strings.DifferenceUnknown
+        : totals.Difference.IsZero ? Strings.DebitEqualsCredit
+        : totals.Difference.IsPositive ? Format(Strings.DebitExceedsCredit, totals.Difference)
+        : Format(Strings.CreditExceedsDebit, totals.Difference.Negate());
+
     /// <summary>Why the debit and the credit of a row cannot be read, said next to the row.</summary>
     public static string DebitCreditError(DebitCreditErrorKind kind) => kind switch
     {

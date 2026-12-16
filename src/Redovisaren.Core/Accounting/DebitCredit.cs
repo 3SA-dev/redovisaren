@@ -16,6 +16,16 @@ public enum DebitCreditErrorKind
     BothSides,
 }
 
+/// <summary>The sums of a debit and a credit column, each added up as typed.</summary>
+/// <param name="Debit">The sum of the debit column.</param>
+/// <param name="Credit">The sum of the credit column.</param>
+/// <param name="AllRead">Whether every field is empty or an amount. The sums leave out the fields that are not.</param>
+public sealed record DebitCreditTotals(Money Debit, Money Credit, bool AllRead)
+{
+    /// <summary>Debit minus credit: zero when the columns are equal.</summary>
+    public Money Difference => Debit - Credit;
+}
+
 /// <summary>
 /// An amount as people write it in a bokslut: in one of two columns, debit or credit. The books
 /// store it with a sign instead, a debit as a positive amount and a credit as a negative one (see
@@ -58,9 +68,35 @@ public static class DebitCredit
     public static (string Debit, string Credit) Write(Money amount) =>
         (amount.IsPositive ? amount.ToString() : "", amount.IsNegative ? amount.Negate().ToString() : "");
 
+    /// <summary>
+    /// Adds up the debit column and the credit column of some rows, each as typed: a minus sign counts,
+    /// and a row may have an amount in both columns. The rules for one row are in <see cref="Read"/>.
+    /// </summary>
+    public static DebitCreditTotals Totals(IEnumerable<(string Debit, string Credit)> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var debit = Money.Zero;
+        var credit = Money.Zero;
+        var allRead = true;
+        foreach (var row in rows)
+        {
+            debit += AmountIn(row.Debit);
+            credit += AmountIn(row.Credit);
+        }
+
+        return new DebitCreditTotals(debit, credit, allRead);
+
+        // A field that is not an amount adds nothing to its sum.
+        Money AmountIn(string column)
+        {
+            allRead &= TryReadColumn(column, out var amount);
+            return amount;
+        }
+    }
+
     /// <summary>Reads one column on its own, where an empty column is zero.</summary>
-    /// <returns>Whether the column is empty or holds an amount.</returns>
-    public static bool TryReadColumn(string? text, out Money amount)
+    /// <returns>Whether the column is empty or holds an amount. When it does not, <paramref name="amount"/> is zero.</returns>
+    private static bool TryReadColumn(string? text, out Money amount)
     {
         amount = Money.Zero;
         return string.IsNullOrWhiteSpace(text) || Money.TryParse(text, out amount);

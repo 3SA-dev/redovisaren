@@ -142,35 +142,10 @@ public sealed class OpeningBalancesViewModel : ObservableObject
 
     private void UpdateTotals()
     {
-        var debitsRead = TrySum(row => row.Debit, out var debit);
-        var creditsRead = TrySum(row => row.Credit, out var credit);
-        DebitTotal = debit.ToString();
-        CreditTotal = credit.ToString();
-        Difference = !debitsRead || !creditsRead ? Strings.DifferenceUnknown
-            : debit == credit ? Strings.DebitEqualsCredit
-            : debit > credit ? Texts.Format(Strings.DebitExceedsCredit, debit - credit)
-            : Texts.Format(Strings.CreditExceedsDebit, credit - debit);
-    }
-
-    /// <summary>Adds up one column as typed, leaving out the fields that are not amounts.</summary>
-    /// <returns>Whether every field in the column is empty or an amount.</returns>
-    private bool TrySum(Func<OpeningBalanceRow, string> column, out Money sum)
-    {
-        sum = Money.Zero;
-        var allRead = true;
-        foreach (var row in Rows)
-        {
-            if (DebitCredit.TryReadColumn(column(row), out var amount))
-            {
-                sum += amount;
-            }
-            else
-            {
-                allRead = false;
-            }
-        }
-
-        return allRead;
+        var totals = DebitCredit.Totals(Rows.Select(row => (row.Debit, row.Credit)));
+        DebitTotal = totals.Debit.ToString();
+        CreditTotal = totals.Credit.ToString();
+        Difference = Texts.Difference(totals);
     }
 
     private void Save()
