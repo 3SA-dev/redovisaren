@@ -315,21 +315,14 @@
         <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.Vouchers}" />
 
         <!-- The description gets the rest of the width, and a long one wraps onto another line instead of being cut off. -->
-        <DataGrid x:Name="List" Grid.Row="1" Margin="0,0,0,20" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
-                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource DividerBrush}"
-                  CanUserResizeRows="False" CanUserSortColumns="False" MinRowHeight="28" KeyboardNavigation.TabNavigation="Once"
+        <DataGrid x:Name="List" Grid.Row="1" Margin="0,0,0,20" CanUserSortColumns="False"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.Vouchers}">
             <DataGrid.Columns>
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.VoucherNumberColumn}" Binding="{Binding Number}" />
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />
-                <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
-                            <Setter Property="TextWrapping" Value="Wrap" />
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
+                <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
+                                    ElementStyle="{StaticResource WrappingCell}" />
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader">
