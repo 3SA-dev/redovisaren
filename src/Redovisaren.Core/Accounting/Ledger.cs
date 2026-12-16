@@ -34,6 +34,9 @@ public interface IReadOnlyLedger
     /// <summary>The voucher with a number, or null if there is none.</summary>
     Voucher? FindVoucher(int number);
 
+    /// <summary>The correction of the voucher with a number, or null while it is not corrected.</summary>
+    Voucher? CorrectionOf(int number);
+
     /// <summary>The balance of an account: its opening balance plus debits minus credits of all booked vouchers.</summary>
     Money Balance(string accountNumber);
 
@@ -133,6 +136,8 @@ public sealed class Ledger : IReadOnlyLedger
     public Voucher? FindVoucher(int number) =>
         number >= 1 && number <= _vouchers.Count ? _vouchers[number - 1] : null;
 
+    public Voucher? CorrectionOf(int number) => _vouchers.Find(v => v.CorrectsNumber == number);
+
     public Money Balance(string accountNumber)
     {
         ArgumentNullException.ThrowIfNull(accountNumber);
@@ -201,7 +206,7 @@ public sealed class Ledger : IReadOnlyLedger
             return [new VoucherError(VoucherErrorKind.CorrectedVoucherNotFound)];
         }
 
-        return _vouchers.Exists(v => v.CorrectsNumber == number)
+        return CorrectionOf(number) is not null
             ? [new VoucherError(VoucherErrorKind.VoucherAlreadyCorrected)]
             : [];
     }
