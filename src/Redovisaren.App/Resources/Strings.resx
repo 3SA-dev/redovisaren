@@ -621,7 +621,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inget underlag är bifogat.</value>
   </data>
   <data name="DocumentRequired" xml:space="preserve">
-    <value>Bifoga underlaget innan du bokför, till exempel kvittot, fakturan eller kontoutdraget.</value>
+    <value>Bifoga underlaget innan du bokför.</value>
   </data>
   <data name="AttachFileButton" xml:space="preserve">
     <value>B_ifoga fil…</value>

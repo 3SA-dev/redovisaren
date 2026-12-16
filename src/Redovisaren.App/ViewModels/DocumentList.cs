@@ -54,7 +54,7 @@ public abstract class DocumentList : ObservableObject
         protected set => SetProperty(ref field, value);
     }
 
-    /// <summary>Why the last file was not attached, or why a document could not be opened.</summary>
+    /// <summary>Why the last file was not attached, why a document could not be opened, or that a document is needed.</summary>
     public string? Error
     {
         get;
