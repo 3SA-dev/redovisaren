@@ -36,8 +36,8 @@ public partial class VouchersView : UserControl
     private void FocusPanel(object? sender, EventArgs e) => FocusPanel();
 
     /// <summary>
-    /// Puts the cursor in the panel: in a form's first field, or in a booked voucher's scrolling area. A panel that was
-    /// just chosen gets its controls when WPF lays out the page, so the cursor is moved after that.
+    /// Puts the cursor on the first control in the panel that takes it. A panel that was just chosen gets its controls
+    /// when WPF lays out the page, so the cursor is moved after that.
     /// </summary>
     private void FocusPanel() =>
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () => KeyboardFocus.MoveToFirst(PanelHost));

@@ -43,10 +43,7 @@ public sealed class VouchersViewModel : ObservableObject
         NewCommand = new RelayCommand(ShowForm);
     }
 
-    /// <summary>
-    /// Tells the page that the panel shows something that the owner did not choose in the list, such as a form or a
-    /// booked correction, or a form that is ready for the next voucher, so that it can put the cursor in the panel.
-    /// </summary>
+    /// <summary>Tells the page that the panel shows something that the owner did not choose in the list, so that it can put the cursor there.</summary>
     public event EventHandler? PanelShown;
 
     /// <summary>Tells the page the row of a voucher that was just booked, so that it can scroll to it.</summary>
