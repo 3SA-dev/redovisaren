@@ -337,6 +337,18 @@ public sealed class BookkeepingFile : IDisposable
         return new AddAttachmentResult(DocumentWithHash(sha256)!, AlreadyExisted: false);
     }
 
+    /// <summary>
+    /// Stores a file on the computer in the inbox, as <see cref="AddAttachment"/> does, if it is a PDF file or a JPEG
+    /// or PNG image that is not empty and not too large.
+    /// </summary>
+    /// <exception cref="DocumentFileException">The file cannot be attached.</exception>
+    public AddAttachmentResult AddAttachmentFrom(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var (contentType, data) = DocumentFiles.Read(path);
+        return AddAttachment(path, contentType, data);
+    }
+
     /// <summary>Documents that do not belong to any voucher yet, oldest first.</summary>
     public IReadOnlyList<AttachmentInfo> Inbox() => QueryAttachments("a.id NOT IN (SELECT attachment_id FROM voucher_attachment)");
 
