@@ -55,6 +55,22 @@
         <Style TargetType="TextBox">
             <Setter Property="Padding" Value="4,3" />
         </Style>
+        <!-- An amount field in a column of amounts. The space on its left keeps it apart from the column before it. -->
+        <Style x:Key="AmountField" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Margin" Value="10,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+        <!--
+            A heading or a sum in a column of amount fields. It ends where the text in the fields ends, so that the
+            digits line up: 1 pixel of border, the 4 pixels of padding that the text box style above gives, and the
+            2 pixels that WPF keeps inside a text box. Change the 7 if that padding changes.
+        -->
+        <Style x:Key="AmountText" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,7,0" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
         <Style TargetType="ComboBox">
             <Setter Property="Padding" Value="6,4" />
         </Style>
