@@ -231,10 +231,13 @@
             </Border>
         </DataTemplate>
 
-        <!-- A booked voucher, chosen in the list. -->
+        <!--
+            A booked voucher, chosen in the list. When the panel gets the cursor, the scrolling area takes it, where the
+            arrow keys scroll and Enter does nothing, instead of the first button, such as "Bifoga fil…".
+        -->
         <DataTemplate DataType="{x:Type vm:VoucherDetails}">
             <Border Style="{StaticResource PanelFrame}">
-                <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{Binding Heading}">
                     <StackPanel Margin="16">
                         <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{Binding Heading}" />
                         <TextBlock Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
