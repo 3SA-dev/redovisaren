@@ -36,9 +36,8 @@ internal static class TestFiles
         SimpleEntryBuilder.Build(PurchaseEntry(12.55m), VatBooking, VatRateTable.Finland).Draft!;
 
     /// <summary>
-    /// Books a voucher in 2026 with a made-up receipt as its underlag, for a test about something else than the
-    /// documents. A voucher is only booked with its underlag (CLAUDE.md rule 8), and the receipt is the same document
-    /// each time.
+    /// Books a voucher in 2026 with a made-up receipt, for a test about something else than the documents. Every call
+    /// links the same document.
     /// </summary>
     public static BookingResult BookWithReceipt(this BookkeepingFile file, VoucherDraft draft) =>
         file.Book(Year2026(), draft, [file.AddAttachment("underlag.pdf", [42]).Attachment.Id]);

@@ -141,10 +141,7 @@ public sealed class BookkeepingFile : IDisposable
     /// Books a voucher and links its documents to it, from the inbox or ones that already belong to
     /// other vouchers. On refusal nothing is written.
     /// </summary>
-    /// <param name="attachmentIds">
-    /// The voucher's underlag, at least one document, since every voucher is linked to its underlag
-    /// (CLAUDE.md rule 8). A correction refers to the voucher it corrects instead, see <see cref="BookCorrection"/>.
-    /// </param>
+    /// <param name="attachmentIds">The voucher's underlag: at least one document (CLAUDE.md rule 8).</param>
     /// <exception cref="ArgumentException">No document is given, or a document is unknown.</exception>
     public BookingResult Book(FiscalYear year, VoucherDraft draft, IEnumerable<long> attachmentIds)
     {
@@ -152,8 +149,8 @@ public sealed class BookkeepingFile : IDisposable
         ArgumentNullException.ThrowIfNull(attachmentIds);
         List<long> documents = [.. attachmentIds.Distinct()];
 
-        // The form says so before it books. The file repeats the rule for any other way of booking, as its triggers
-        // repeat that a voucher balances.
+        // Checked here rather than by a trigger, since the links are written after the voucher. They can never be
+        // removed, so a voucher booked with a document keeps one.
         if (documents.Count == 0)
         {
             throw new ArgumentException("A voucher is booked with at least one document as its underlag.", nameof(attachmentIds));
@@ -168,7 +165,10 @@ public sealed class BookkeepingFile : IDisposable
         return SaveIfBooked(yearId, ledger.Book(draft), documents);
     }
 
-    /// <summary>Books a correction that reverses an earlier voucher. On refusal nothing is written.</summary>
+    /// <summary>
+    /// Books a correction that reverses an earlier voucher. On refusal nothing is written. The correction is the
+    /// company's own verification and refers to the voucher it corrects, so it links no documents (docs/regler.md).
+    /// </summary>
     public BookingResult BookCorrection(FiscalYear year, int originalNumber, DateOnly date, string description)
     {
         var (yearId, ledger) = ReadBooks(year);

@@ -56,6 +56,9 @@ public sealed class BookkeepingFileTests : IDisposable
         using var reopened = BookkeepingFile.Open(path);
 
         Assert.Empty(reopened.Ledger(Year2026()).Vouchers);
+
+        // The receipt was stored before the booking, and it waits in the inbox without a link.
+        Assert.Single(reopened.Inbox());
     }
 
     [Theory]
