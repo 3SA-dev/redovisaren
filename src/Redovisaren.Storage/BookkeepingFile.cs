@@ -138,14 +138,27 @@ public sealed class BookkeepingFile : IDisposable
     public IReadOnlyLedger Ledger(FiscalYear year) => ReadBooks(year).Ledger;
 
     /// <summary>
-    /// Books a voucher and links documents to it, from the inbox or ones that already belong to
+    /// Books a voucher and links its documents to it, from the inbox or ones that already belong to
     /// other vouchers. On refusal nothing is written.
     /// </summary>
-    /// <exception cref="ArgumentException">A document is unknown.</exception>
-    public BookingResult Book(FiscalYear year, VoucherDraft draft, IEnumerable<long>? attachmentIds = null)
+    /// <param name="attachmentIds">
+    /// The voucher's underlag, at least one document, since every voucher is linked to its underlag
+    /// (CLAUDE.md rule 8). A correction refers to the voucher it corrects instead, see <see cref="BookCorrection"/>.
+    /// </param>
+    /// <exception cref="ArgumentException">No document is given, or a document is unknown.</exception>
+    public BookingResult Book(FiscalYear year, VoucherDraft draft, IEnumerable<long> attachmentIds)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        List<long> documents = [.. (attachmentIds ?? []).Distinct()];
+        ArgumentNullException.ThrowIfNull(attachmentIds);
+        List<long> documents = [.. attachmentIds.Distinct()];
+
+        // The form says so before it books. The file repeats the rule for any other way of booking, as its triggers
+        // repeat that a voucher balances.
+        if (documents.Count == 0)
+        {
+            throw new ArgumentException("A voucher is booked with at least one document as its underlag.", nameof(attachmentIds));
+        }
+
         foreach (var id in documents)
         {
             RequireDocument(id, nameof(attachmentIds));

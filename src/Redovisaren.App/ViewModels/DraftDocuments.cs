@@ -17,8 +17,8 @@ public sealed class DraftDocuments : DocumentList
     public IReadOnlyList<long> Ids => [.. Rows.Select(row => row.Document.Id)];
 
     /// <summary>
-    /// Whether at least one document is attached. If none is, says so under the list, since every voucher is linked to
-    /// its underlag (CLAUDE.md rule 8).
+    /// Whether at least one document is attached. If none is, says so under the list. Every voucher is linked to its
+    /// underlag (CLAUDE.md rule 8), and the bookkeeping file refuses a voucher without one, so the form asks first.
     /// </summary>
     public bool RequireOne()
     {

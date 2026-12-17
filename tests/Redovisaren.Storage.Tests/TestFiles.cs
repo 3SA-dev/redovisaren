@@ -36,6 +36,14 @@ internal static class TestFiles
         SimpleEntryBuilder.Build(PurchaseEntry(12.55m), VatBooking, VatRateTable.Finland).Draft!;
 
     /// <summary>
+    /// Books a voucher in 2026 with a made-up receipt as its underlag, for a test about something else than the
+    /// documents. A voucher is only booked with its underlag (CLAUDE.md rule 8), and the receipt is the same document
+    /// each time.
+    /// </summary>
+    public static BookingResult BookWithReceipt(this BookkeepingFile file, VoucherDraft draft) =>
+        file.Book(Year2026(), draft, [file.AddAttachment("underlag.pdf", [42]).Attachment.Id]);
+
+    /// <summary>
     /// Opens the file directly with SQLite, past all the program's checks. Like most SQLite tools it
     /// does not check foreign keys, so only the file's own triggers stand in the way.
     /// </summary>
