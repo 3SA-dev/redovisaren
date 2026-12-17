@@ -7,9 +7,6 @@ using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
-/// <summary>An active account to choose in a list, shown as "1910 Bankkonto".</summary>
-public sealed record AccountChoice(string Number, string Text);
-
 /// <summary>One payment method as the user changes it.</summary>
 public sealed class PaymentMethodRow : ObservableObject
 {
@@ -60,7 +57,7 @@ public sealed class SettingsViewModel : ObservableObject
         Company.Name = settings.CompanyName;
         Company.BusinessId = settings.BusinessId ?? "";
         FiscalYears = Texts.Periods(file.FiscalYears());
-        AccountChoices = [.. file.Chart().Accounts.Where(a => a.IsActive).Select(a => new AccountChoice(a.Number, $"{a.Number} {a.Name}"))];
+        AccountChoices = AccountChoice.ActiveIn(file.Chart());
         InputVatAccount = settings.Vat.InputVatAccount;
         OutputVatAccount = settings.Vat.OutputVatAccount;
         PaymentMethods = [.. settings.PaymentMethods.Select(m => new PaymentMethodRow(this, m.Name, m.AccountNumber))];

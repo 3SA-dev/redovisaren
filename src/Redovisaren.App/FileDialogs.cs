@@ -17,6 +17,9 @@ public interface IFileDialogs
 
     /// <summary>Asks which bookkeeping file to open. Null when the user cancels.</summary>
     string? ChooseFileToOpen();
+
+    /// <summary>Asks which file to attach to a voucher, such as a receipt. Null when the user cancels.</summary>
+    string? ChooseDocument();
 }
 
 /// <summary>The file windows of Windows itself.</summary>
@@ -43,6 +46,13 @@ public sealed class FileDialogs : IFileDialogs
     public string? ChooseFileToOpen()
     {
         var dialog = new OpenFileDialog { Title = Strings.OpenFileDialogTitle, Filter = Filter };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    public string? ChooseDocument()
+    {
+        var patterns = string.Join(";", DocumentFiles.Extensions.Select(extension => "*" + extension));
+        var dialog = new OpenFileDialog { Title = Strings.AttachDocumentDialogTitle, Filter = $"{Strings.DocumentFiles} ({patterns})|{patterns}" };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 

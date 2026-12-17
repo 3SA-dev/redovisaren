@@ -10,16 +10,6 @@ namespace Redovisaren.Core;
 public readonly record struct Money(long Cents)
 {
     /// <summary>
-    /// The Finnish-Swedish way to write numbers: a decimal comma, and a no-break space between
-    /// thousands so that an amount never wraps.
-    /// </summary>
-    private static readonly NumberFormatInfo DisplayFormat = new()
-    {
-        NumberDecimalSeparator = ",",
-        NumberGroupSeparator = "\u00A0",
-    };
-
-    /// <summary>
     /// The largest amount <see cref="TryParse"/> reads, 999 999 999 999,99 €. It is far more than any
     /// amount in the books, and small enough that tens of thousands of such amounts add up without
     /// overflow, so that a sum of typed amounts never fails.
@@ -81,7 +71,7 @@ public readonly record struct Money(long Cents)
     public static bool operator >=(Money left, Money right) => left.Cents >= right.Cents;
 
     /// <summary>Formats the amount the Finnish-Swedish way, without the currency sign: "-1 234,56".</summary>
-    public override string ToString() => ToEuros().ToString("N2", DisplayFormat);
+    public override string ToString() => NumberText.Format(ToEuros(), "N2");
 
     /// <summary>
     /// Reads an amount typed by a person, such as "1 234,56", "1234.5", "-12" or "12,00 €".

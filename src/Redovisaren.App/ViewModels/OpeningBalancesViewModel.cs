@@ -7,7 +7,7 @@ using Redovisaren.Storage;
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>A balance sheet account in the table, with its opening balance in the debit or the credit column.</summary>
-public sealed class OpeningBalanceRow : ObservableObject
+public sealed class OpeningBalanceRow : DebitCreditRow
 {
     /// <param name="balance">The balance saved in the file: a debit above zero, a credit below.</param>
     public OpeningBalanceRow(Account account, Money balance)
@@ -27,24 +27,6 @@ public sealed class OpeningBalanceRow : ObservableObject
     public string DebitName { get; }
 
     public string CreditName { get; }
-
-    public string Debit
-    {
-        get;
-        set => SetProperty(ref field, value);
-    } = "";
-
-    public string Credit
-    {
-        get;
-        set => SetProperty(ref field, value);
-    } = "";
-
-    public string? Error
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
 
     /// <summary>Shows a saved balance the way the program writes amounts, such as "1 234,56" for "1234.56".</summary>
     public void Show(Money balance) => (Debit, Credit) = DebitCredit.Write(balance);
@@ -79,11 +61,11 @@ public sealed class OpeningBalancesViewModel : ObservableObject
         foreach (var row in Rows)
         {
             // The sums follow what the user types.
-            row.PropertyChanged += (_, _) => UpdateTotals();
+            row.PropertyChanged += (_, _) => Sums.Update(Rows);
         }
 
         SaveCommand = new RelayCommand(Save);
-        UpdateTotals();
+        Sums.Update(Rows);
     }
 
     /// <summary>Where the balances come from, and the day they are for.</summary>
@@ -91,26 +73,8 @@ public sealed class OpeningBalancesViewModel : ObservableObject
 
     public IReadOnlyList<OpeningBalanceRow> Rows { get; }
 
-    /// <summary>The sum of the debit column as typed, without the fields that are not amounts.</summary>
-    public string DebitTotal
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = "";
-
-    /// <summary>The sum of the credit column as typed, without the fields that are not amounts.</summary>
-    public string CreditTotal
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = "";
-
-    /// <summary>A sentence that says whether debit and credit are equal, or how much they differ.</summary>
-    public string Difference
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = "";
+    /// <summary>The sums of the columns. A page without balances can be saved, so they are always compared.</summary>
+    public DebitCreditSums Sums { get; } = new(quietUntilTyped: false);
 
     /// <summary>What the last save did.</summary>
     public string? Status
@@ -127,14 +91,6 @@ public sealed class OpeningBalancesViewModel : ObservableObject
     }
 
     public ICommand SaveCommand { get; }
-
-    private void UpdateTotals()
-    {
-        var totals = DebitCredit.Totals(Rows.Select(row => (row.Debit, row.Credit)));
-        DebitTotal = totals.Debit.ToString();
-        CreditTotal = totals.Credit.ToString();
-        Difference = Texts.Difference(totals);
-    }
 
     private void Save()
     {
@@ -175,8 +131,7 @@ public sealed class OpeningBalancesViewModel : ObservableObject
         var balances = new Dictionary<string, Money>();
         foreach (var row in Rows)
         {
-            var error = DebitCredit.Read(row.Debit, row.Credit, out var balance);
-            row.Error = error is { } kind ? Texts.DebitCreditError(kind) : null;
+            row.TryReadAmount(out var balance);
             balances.Add(row.Number, balance);
         }
 

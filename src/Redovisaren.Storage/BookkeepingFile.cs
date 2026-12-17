@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
@@ -139,14 +138,24 @@ public sealed class BookkeepingFile : IDisposable
     public IReadOnlyLedger Ledger(FiscalYear year) => ReadBooks(year).Ledger;
 
     /// <summary>
-    /// Books a voucher and links documents to it, from the inbox or ones that already belong to
+    /// Books a voucher and links its documents to it, from the inbox or ones that already belong to
     /// other vouchers. On refusal nothing is written.
     /// </summary>
-    /// <exception cref="ArgumentException">A document is unknown.</exception>
-    public BookingResult Book(FiscalYear year, VoucherDraft draft, IEnumerable<long>? attachmentIds = null)
+    /// <param name="attachmentIds">The voucher's underlag: at least one document (CLAUDE.md rule 8).</param>
+    /// <exception cref="ArgumentException">No document is given, or a document is unknown.</exception>
+    public BookingResult Book(FiscalYear year, VoucherDraft draft, IEnumerable<long> attachmentIds)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        List<long> documents = [.. (attachmentIds ?? []).Distinct()];
+        ArgumentNullException.ThrowIfNull(attachmentIds);
+        List<long> documents = [.. attachmentIds.Distinct()];
+
+        // Checked here rather than by a trigger, since the links are written after the voucher. They can never be
+        // removed, so a voucher booked with a document keeps one.
+        if (documents.Count == 0)
+        {
+            throw new ArgumentException("A voucher is booked with at least one document as its underlag.", nameof(attachmentIds));
+        }
+
         foreach (var id in documents)
         {
             RequireDocument(id, nameof(attachmentIds));
@@ -156,7 +165,10 @@ public sealed class BookkeepingFile : IDisposable
         return SaveIfBooked(yearId, ledger.Book(draft), documents);
     }
 
-    /// <summary>Books a correction that reverses an earlier voucher. On refusal nothing is written.</summary>
+    /// <summary>
+    /// Books a correction that reverses an earlier voucher. On refusal nothing is written. The correction is the
+    /// company's own verification and refers to the voucher it corrects, so it links no documents (docs/regler.md).
+    /// </summary>
     public BookingResult BookCorrection(FiscalYear year, int originalNumber, DateOnly date, string description)
     {
         var (yearId, ledger) = ReadBooks(year);
@@ -182,8 +194,7 @@ public sealed class BookkeepingFile : IDisposable
             throw new ArgumentException($"There is no voucher {voucherNumber}.", nameof(voucherNumber));
         }
 
-        var document = RequireDocument(attachmentId, nameof(attachmentId));
-        if (document.Vouchers.Contains(new VoucherReference(ledger.FiscalYear.Start, voucherNumber)))
+        if (RequireDocument(attachmentId, nameof(attachmentId)).BelongsTo(ledger.FiscalYear, voucherNumber))
         {
             throw new ArgumentException($"Document {attachmentId} already belongs to voucher {voucherNumber}.", nameof(attachmentId));
         }
@@ -306,20 +317,19 @@ public sealed class BookkeepingFile : IDisposable
     }
 
     /// <summary>
-    /// Stores a document in the inbox. Exactly the same document is stored only once; then the
-    /// existing one is returned, with the vouchers it belongs to.
+    /// Stores a document in the inbox, if it is a PDF file or a JPEG or PNG image that is not empty and not too
+    /// large. Exactly the same document is stored only once; then the existing one is returned, with the vouchers
+    /// it belongs to.
     /// </summary>
-    public AddAttachmentResult AddAttachment(string fileName, string contentType, byte[] data)
+    /// <param name="fileName">The name of the file the document comes from, whose extension gives its type.</param>
+    /// <param name="data">The document's content.</param>
+    /// <exception cref="DocumentFileException">The document cannot be attached.</exception>
+    public AddAttachmentResult AddAttachment(string fileName, byte[] data)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
         ArgumentNullException.ThrowIfNull(data);
-        if (data.Length == 0)
-        {
-            throw new ArgumentException("A document cannot be empty.", nameof(data));
-        }
-
-        var sha256 = Convert.ToHexStringLower(SHA256.HashData(data));
+        var contentType = DocumentFiles.Check(fileName, data.Length);
+        var sha256 = DocumentFiles.Fingerprint(data);
         var existing = DocumentWithHash(sha256);
         if (existing is not null)
         {
@@ -335,6 +345,14 @@ public sealed class BookkeepingFile : IDisposable
             ("$now", DateTimeOffset.UtcNow),
             ("$data", data)));
         return new AddAttachmentResult(DocumentWithHash(sha256)!, AlreadyExisted: false);
+    }
+
+    /// <summary>Stores a file on the computer in the inbox, as <see cref="AddAttachment"/> does.</summary>
+    /// <exception cref="DocumentFileException">The file cannot be read or attached.</exception>
+    public AddAttachmentResult AddAttachmentFrom(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return AddAttachment(path, DocumentFiles.Read(path));
     }
 
     /// <summary>Documents that do not belong to any voucher yet, oldest first.</summary>
@@ -358,7 +376,7 @@ public sealed class BookkeepingFile : IDisposable
     /// <exception cref="ArgumentException">The document is unknown or belongs to a voucher.</exception>
     public void RemoveFromInbox(long id)
     {
-        if (RequireDocument(id, nameof(id)).Vouchers.Count > 0)
+        if (!RequireDocument(id, nameof(id)).IsInInbox)
         {
             throw new ArgumentException($"Document {id} belongs to a voucher.", nameof(id));
         }

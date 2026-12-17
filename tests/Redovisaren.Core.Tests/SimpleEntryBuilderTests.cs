@@ -165,6 +165,18 @@ public class SimpleEntryBuilderTests
         Assert.Equal(EntryErrorKind.VatAmountNotAllowed, ErrorOf(entry));
     }
 
+    [Theory]
+    [InlineData(AccountType.Revenue, 1)]
+    [InlineData(AccountType.Expense, -1)]
+    [InlineData(AccountType.Asset, -1)]
+    [InlineData(AccountType.Liability, -1)]
+    [InlineData(AccountType.Equity, -1)]
+    public void MoneyComesInOnARevenueAccountAndGoesOutOnAnyOther(AccountType type, int signOnPaymentAccount)
+    {
+        var entry = PurchaseEntry(10m, VatCode.None) with { Direction = EntryDirections.For(type) };
+        Assert.Equal(Euros(10m * signOnPaymentAccount), AmountOn(Build(entry), OwnerLoan));
+    }
+
     [Fact]
     public void RefusesAZeroAmount()
     {

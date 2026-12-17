@@ -2,6 +2,8 @@ using System.Globalization;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
+using Redovisaren.Core.Vat;
 using Redovisaren.Storage;
 
 namespace Redovisaren.App;
@@ -19,13 +21,22 @@ public static class Texts
     /// Fills in the time now, as in "kl. 16.42", in a text that says that something was saved. The text
     /// stays in sight while the fields are changed again, so it says when the save was.
     /// </summary>
-    public static string SavedNow(string text) => Format(text, DateTime.Now.ToString("H.mm", CultureInfo.InvariantCulture));
+    /// <param name="text">The text, with the time as {0}.</param>
+    /// <param name="values">The text's other values, {1} and on, such as the number of a booked voucher.</param>
+    public static string SavedNow(string text, params object?[] values) =>
+        Format(text, [DateTime.Now.ToString("H.mm", CultureInfo.InvariantCulture), .. values]);
+
+    /// <summary>An amount with the euro sign: "1 234,56 €".</summary>
+    public static string Euros(Money amount) => Format(Strings.Euros, amount);
 
     /// <summary>A fiscal year as "1.1.2026–31.12.2026".</summary>
     public static string Period(FiscalYear year) => $"{DateText.Format(year.Start)}–{DateText.Format(year.End)}";
 
     /// <summary>All fiscal years in a file, oldest first.</summary>
     public static string Periods(IEnumerable<FiscalYear> years) => string.Join(", ", years.Select(Period));
+
+    /// <summary>An account as the program shows it: "1910 Bankkonto".</summary>
+    public static string Account(Account account) => $"{account.Number} {account.Name}";
 
     public static string TypeName(AccountType type) => type switch
     {
@@ -95,6 +106,95 @@ public static class Texts
         OpeningBalanceErrorKind.FiscalYearLocked => Strings.OpeningBalancesLocked,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
+
+    /// <summary>
+    /// A VAT code with its rate, as a receipt offers it: "Inhemskt köp, 25,5 %".
+    /// </summary>
+    /// <param name="percent">The rate on the receipt's date, or null when it is not known; then the kind of rate is named.</param>
+    public static string VatChoice(VatCode code, VatRateKind kind, decimal? percent)
+    {
+        var rate = percent is { } known ? Percent(known) : RateKindName(kind);
+        return code switch
+        {
+            VatCode.None => Strings.VatNone,
+            VatCode.DomesticPurchase => Format(Strings.VatDomesticPurchase, rate),
+            VatCode.DomesticSale => Format(Strings.VatDomesticSale, rate),
+            VatCode.ForeignServicePurchase => Format(Strings.VatForeignServicePurchase, rate),
+            _ => throw new ArgumentOutOfRangeException(nameof(code)),
+        };
+    }
+
+    /// <summary>A VAT rate: "25,5 %".</summary>
+    private static string Percent(decimal percent) => Format(Strings.Percent, NumberText.Format(percent, "0.##"));
+
+    private static string RateKindName(VatRateKind kind) => kind switch
+    {
+        VatRateKind.General => Strings.VatRateGeneral,
+        VatRateKind.Reduced => Strings.VatRateReduced,
+        VatRateKind.Lowest => Strings.VatRateLowest,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    /// <summary>Why the fields of a receipt give no voucher lines, said where the lines would be.</summary>
+    /// <remarks>The form has no field for a VAT amount, so the errors about one never come from it.</remarks>
+    public static string EntryError(EntryErrorKind kind) => kind switch
+    {
+        EntryErrorKind.ZeroAmount => Strings.ReceiptZeroAmount,
+        EntryErrorKind.VatCodeDoesNotMatchDirection => Strings.VatCodeDoesNotMatchAccount,
+        EntryErrorKind.NoVatRateForDate => Strings.NoVatRateForDate,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    /// <summary>Why a voucher or a correction was not booked, said next to the field it is about or next to the button.</summary>
+    /// <param name="error">What is wrong.</param>
+    /// <param name="year">The fiscal year the voucher was booked in.</param>
+    public static string VoucherError(VoucherError error, FiscalYear year) => error.Kind switch
+    {
+        VoucherErrorKind.MissingDescription => Strings.VoucherMissingDescription,
+        VoucherErrorKind.TooFewLines => Strings.VoucherTooFewLines,
+        VoucherErrorKind.ZeroAmountLine => Strings.VoucherZeroAmountLine,
+        VoucherErrorKind.Unbalanced => Strings.VoucherUnbalanced,
+        VoucherErrorKind.UnknownAccount => Format(Strings.VoucherUnknownAccount, error.AccountNumber),
+        VoucherErrorKind.InactiveAccount => Format(Strings.VoucherInactiveAccount, error.AccountNumber),
+        VoucherErrorKind.DateOutsideFiscalYear => Format(Strings.VoucherDateOutsideFiscalYear, Period(year)),
+        VoucherErrorKind.FiscalYearLocked => Strings.VoucherFiscalYearLocked,
+        VoucherErrorKind.CorrectedVoucherNotFound => Strings.CorrectedVoucherNotFound,
+        VoucherErrorKind.VoucherAlreadyCorrected => Strings.VoucherAlreadyCorrected,
+        _ => throw new ArgumentOutOfRangeException(nameof(error)),
+    };
+
+    /// <summary>
+    /// What a form says next to its button when a voucher was not booked: the first error that has no field of its
+    /// own, or else that the errors are shown next to the fields.
+    /// </summary>
+    /// <param name="others">The errors that are not shown next to a field.</param>
+    /// <param name="year">The fiscal year the voucher was booked in.</param>
+    public static string VoucherNotBooked(IReadOnlyList<VoucherError> others, FiscalYear year) =>
+        others.Count > 0 ? VoucherError(others[0], year) : Strings.VoucherNotBooked;
+
+    /// <summary>Why a file could not be attached, or why a document could not be shown.</summary>
+    public static string DocumentFileError(DocumentFileErrorKind kind) => kind switch
+    {
+        DocumentFileErrorKind.UnsupportedType => Strings.DocumentUnsupportedType,
+        DocumentFileErrorKind.TooLarge => Format(Strings.DocumentTooLarge, DocumentFiles.MaxMegabytes),
+        DocumentFileErrorKind.Empty => Strings.DocumentEmpty,
+        DocumentFileErrorKind.CannotRead => Strings.DocumentCannotRead,
+        DocumentFileErrorKind.CannotWrite => Strings.DocumentCannotWrite,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    /// <summary>
+    /// Which other vouchers of the fiscal year a document belongs to, as in "Hör också till verifikat 3, 7.", or null
+    /// when it belongs to no other.
+    /// </summary>
+    /// <param name="vouchers">The vouchers the document belongs to.</param>
+    /// <param name="year">The fiscal year on the page.</param>
+    /// <param name="except">The voucher on the page, which is not mentioned.</param>
+    public static string? AlsoBelongsTo(IEnumerable<VoucherReference> vouchers, FiscalYear year, int? except = null)
+    {
+        var numbers = vouchers.Where(voucher => voucher.FiscalYearStart == year.Start && voucher.Number != except).Select(voucher => voucher.Number).ToList();
+        return numbers.Count > 0 ? Format(Strings.DocumentAlsoBelongsTo, string.Join(", ", numbers)) : null;
+    }
 
     /// <summary>Why a bookkeeping file could not be opened or created, as a sentence about the file.</summary>
     public static string FileError(BookkeepingFileException error) => error.Kind switch

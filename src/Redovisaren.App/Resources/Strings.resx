@@ -24,7 +24,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Redovisaren sparar bolagets bokföring i en enda bokföringsfil. Skapa en ny fil för bolaget, eller öppna en fil som du redan har.</value>
   </data>
   <data name="ThisVersionCan" xml:space="preserve">
-    <value>I den här versionen kan du skapa filen och lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt och ingående balanser.</value>
+    <value>I den här versionen kan du skapa filen, lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt och ingående balanser och bokföra verifikat med kvitton som PDF eller bild.</value>
   </data>
   <data name="NewFileButton" xml:space="preserve">
     <value>_Ny bokföringsfil…</value>
@@ -249,7 +249,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inställningar</value>
   </data>
   <data name="ComingLater" xml:space="preserve">
-    <value>Verifikat kommer i nästa version.</value>
+    <value>Backup, momsrapport och rapporter kommer i senare versioner.</value>
   </data>
   <data name="OpeningBalances" xml:space="preserve">
     <value>Ingående balanser</value>
@@ -294,7 +294,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Skriv ett minusbelopp utan minustecken i den andra kolumnen.</value>
   </data>
   <data name="AmountOnBothSides" xml:space="preserve">
-    <value>Skriv saldot antingen i debet eller i kredit, inte i båda.</value>
+    <value>Skriv beloppet antingen i debet eller i kredit, inte i båda.</value>
   </data>
   <data name="OpeningBalanceUnknownAccount" xml:space="preserve">
     <value>Kontot finns inte i kontoplanen.</value>
@@ -430,5 +430,236 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="SettingsDuplicatePaymentMethodName" xml:space="preserve">
     <value>Ett annat betalsätt har redan samma namn.</value>
+  </data>
+  <data name="Vouchers" xml:space="preserve">
+    <value>Verifikat</value>
+  </data>
+  <data name="NewVoucherButton" xml:space="preserve">
+    <value>_Nytt verifikat (Ctrl+N)</value>
+  </data>
+  <data name="VoucherNumberColumn" xml:space="preserve">
+    <value>Nr</value>
+  </data>
+  <data name="DateColumn" xml:space="preserve">
+    <value>Datum</value>
+  </data>
+  <data name="DescriptionColumn" xml:space="preserve">
+    <value>Beskrivning</value>
+  </data>
+  <data name="AmountColumn" xml:space="preserve">
+    <value>Belopp</value>
+  </data>
+  <data name="Euros" xml:space="preserve">
+    <value>{0} €</value>
+  </data>
+  <data name="NewVoucherHeading" xml:space="preserve">
+    <value>Nytt verifikat</value>
+  </data>
+  <data name="VoucherDateLabel" xml:space="preserve">
+    <value>_Datum</value>
+  </data>
+  <data name="VoucherDescriptionLabel" xml:space="preserve">
+    <value>_Vad det gäller</value>
+  </data>
+  <data name="VoucherDateFormatError" xml:space="preserve">
+    <value>Skriv datumet som dag.månad.år, till exempel 15.3.2026.</value>
+  </data>
+  <data name="ReceiptTab" xml:space="preserve">
+    <value>_Kvitto</value>
+  </data>
+  <data name="FreeTab" xml:space="preserve">
+    <value>_Fri</value>
+  </data>
+  <data name="ReceiptHint" xml:space="preserve">
+    <value>Skriv beloppet som det står på kvittot. Programmet räknar ut momsen och gör raderna. På en faktura från ett annat land utan finsk moms räknar programmet ut momsen ovanpå beloppet (omvänd moms).</value>
+  </data>
+  <data name="AmountLabel" xml:space="preserve">
+    <value>Be_lopp med moms</value>
+  </data>
+  <data name="VatCodeLabel" xml:space="preserve">
+    <value>_Momskod</value>
+  </data>
+  <data name="VoucherAccountLabel" xml:space="preserve">
+    <value>K_onto</value>
+  </data>
+  <data name="PaymentMethodLabel" xml:space="preserve">
+    <value>Betal_sätt</value>
+  </data>
+  <data name="ChooseVatCode" xml:space="preserve">
+    <value>Välj en momskod.</value>
+  </data>
+  <data name="ChoosePaymentMethod" xml:space="preserve">
+    <value>Välj ett betalsätt.</value>
+  </data>
+  <data name="LinesHeading" xml:space="preserve">
+    <value>Raderna som bokförs</value>
+  </data>
+  <data name="ReceiptLinesHint" xml:space="preserve">
+    <value>Raderna visas när datum, belopp, momskod, konto och betalsätt är ifyllda.</value>
+  </data>
+  <data name="FreeHint" xml:space="preserve">
+    <value>Skriv kontona och beloppen själv, till exempel när du för över pengar från ditt privata konto till bolagets bankkonto. Raderna får ingen momskod, så bokför det som har moms på fliken Kvitto.</value>
+  </data>
+  <data name="AddLineButton" xml:space="preserve">
+    <value>Lägg till _rad</value>
+  </data>
+  <data name="RemoveLineButton" xml:space="preserve">
+    <value>Ta bort raden</value>
+  </data>
+  <data name="RemoveLineSymbol" xml:space="preserve">
+    <value>×</value>
+  </data>
+  <data name="BookButton" xml:space="preserve">
+    <value>_Bokför (Ctrl+Enter)</value>
+  </data>
+  <data name="VoucherBooked" xml:space="preserve">
+    <value>Verifikat {1} bokfördes kl. {0}.</value>
+  </data>
+  <data name="VoucherNotBooked" xml:space="preserve">
+    <value>Verifikatet bokfördes inte. Rätta felen som visas ovanför.</value>
+  </data>
+  <data name="VatDomesticPurchase" xml:space="preserve">
+    <value>Inhemskt köp, {0}</value>
+  </data>
+  <data name="VatForeignServicePurchase" xml:space="preserve">
+    <value>Utländsk tjänst, omvänd moms {0}</value>
+  </data>
+  <data name="VatNone" xml:space="preserve">
+    <value>Ingen moms</value>
+  </data>
+  <data name="VatDomesticSale" xml:space="preserve">
+    <value>Försäljning, {0}</value>
+  </data>
+  <data name="VatRateGeneral" xml:space="preserve">
+    <value>allmän skattesats</value>
+  </data>
+  <data name="VatRateReduced" xml:space="preserve">
+    <value>nedsatt skattesats</value>
+  </data>
+  <data name="VatRateLowest" xml:space="preserve">
+    <value>lägsta skattesatsen</value>
+  </data>
+  <data name="Percent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="ReceiptZeroAmount" xml:space="preserve">
+    <value>Beloppet kan inte vara noll.</value>
+  </data>
+  <data name="VatCodeDoesNotMatchAccount" xml:space="preserve">
+    <value>Momskoden passar inte kontot. Försäljning bokförs på ett intäktskonto och inköp på andra konton.</value>
+  </data>
+  <data name="NoVatRateForDate" xml:space="preserve">
+    <value>Programmet har ingen momssats för det datumet.</value>
+  </data>
+  <data name="VoucherMissingDescription" xml:space="preserve">
+    <value>Skriv vad verifikatet gäller.</value>
+  </data>
+  <data name="VoucherTooFewLines" xml:space="preserve">
+    <value>Ett verifikat behöver minst två rader med belopp.</value>
+  </data>
+  <data name="VoucherZeroAmountLine" xml:space="preserve">
+    <value>Skriv ett belopp i debet eller i kredit.</value>
+  </data>
+  <data name="VoucherUnbalanced" xml:space="preserve">
+    <value>Verifikatet bokfördes inte, eftersom debet och kredit inte går jämnt ut.</value>
+  </data>
+  <data name="VoucherUnknownAccount" xml:space="preserve">
+    <value>Konto {0} finns inte i kontoplanen.</value>
+  </data>
+  <data name="VoucherInactiveAccount" xml:space="preserve">
+    <value>Konto {0} är inaktivt och kan inte användas i nya verifikat.</value>
+  </data>
+  <data name="VoucherDateOutsideFiscalYear" xml:space="preserve">
+    <value>Datumet ligger utanför räkenskapsperioden {0}.</value>
+  </data>
+  <data name="VoucherFiscalYearLocked" xml:space="preserve">
+    <value>Räkenskapsperioden är låst, så inget kan bokföras i den.</value>
+  </data>
+  <data name="CorrectedVoucherNotFound" xml:space="preserve">
+    <value>Verifikatet som skulle rättas finns inte.</value>
+  </data>
+  <data name="VoucherAlreadyCorrected" xml:space="preserve">
+    <value>Verifikatet är redan rättat.</value>
+  </data>
+  <data name="VoucherHeading" xml:space="preserve">
+    <value>Verifikat {0}</value>
+  </data>
+  <data name="CorrectsNote" xml:space="preserve">
+    <value>Det här verifikatet rättar verifikat {0}.</value>
+  </data>
+  <data name="CorrectedNote" xml:space="preserve">
+    <value>Verifikatet är rättat med verifikat {0}.</value>
+  </data>
+  <data name="CorrectHint" xml:space="preserve">
+    <value>Ett bokfört verifikat kan inte ändras. Med Rätta bokför du ett nytt verifikat som vänder raderna, och sedan bokför du rätt uppgifter som ett nytt verifikat.</value>
+  </data>
+  <data name="CorrectButton" xml:space="preserve">
+    <value>_Rätta…</value>
+  </data>
+  <data name="CorrectionHeading" xml:space="preserve">
+    <value>Rättelse av verifikat {0}</value>
+  </data>
+  <data name="CorrectionHint" xml:space="preserve">
+    <value>Rättelsen bokförs som ett nytt verifikat med samma rader som verifikat {0}, men på motsatt sida, så att de tar ut varandra. Verifikat {0} finns kvar som det är. Rättelsen får samma datum som verifikat {0}, så att den hamnar i samma skatteperiod för momsen. Bokför sedan ett nytt verifikat med rätt uppgifter.</value>
+  </data>
+  <data name="CorrectionDescription" xml:space="preserve">
+    <value>Rättelse av verifikat {0}: {1}</value>
+  </data>
+  <data name="BookCorrectionButton" xml:space="preserve">
+    <value>_Bokför rättelsen (Ctrl+Enter)</value>
+  </data>
+  <data name="CorrectionBooked" xml:space="preserve">
+    <value>Rättelsen bokfördes som verifikat {1} kl. {0}.</value>
+  </data>
+  <data name="DocumentsHeading" xml:space="preserve">
+    <value>Underlag</value>
+  </data>
+  <data name="DocumentsHint" xml:space="preserve">
+    <value>Bifoga kvittot, fakturan eller kontoutdraget som PDF eller bild.</value>
+  </data>
+  <data name="NoDocuments" xml:space="preserve">
+    <value>Inget underlag är bifogat.</value>
+  </data>
+  <data name="DocumentRequired" xml:space="preserve">
+    <value>Bifoga underlaget innan du bokför.</value>
+  </data>
+  <data name="AttachFileButton" xml:space="preserve">
+    <value>B_ifoga fil…</value>
+  </data>
+  <data name="OpenDocumentButton" xml:space="preserve">
+    <value>Öppna</value>
+  </data>
+  <data name="RemoveDocumentButton" xml:space="preserve">
+    <value>Ta bort</value>
+  </data>
+  <data name="DocumentAlsoBelongsTo" xml:space="preserve">
+    <value>Hör också till verifikat {0}.</value>
+  </data>
+  <data name="DocumentAlreadyAttached" xml:space="preserve">
+    <value>Filen är redan bifogad.</value>
+  </data>
+  <data name="DocumentFiles" xml:space="preserve">
+    <value>PDF-filer och bilder</value>
+  </data>
+  <data name="AttachDocumentDialogTitle" xml:space="preserve">
+    <value>Bifoga underlag</value>
+  </data>
+  <data name="DocumentUnsupportedType" xml:space="preserve">
+    <value>Programmet hanterar bara PDF-filer och bilder i formaten JPEG och PNG.</value>
+  </data>
+  <data name="DocumentTooLarge" xml:space="preserve">
+    <value>Filen är större än {0} MB. Ett kvitto eller en faktura är oftast mycket mindre, så kontrollera att det är rätt fil.</value>
+  </data>
+  <data name="DocumentEmpty" xml:space="preserve">
+    <value>Filen är tom.</value>
+  </data>
+  <data name="DocumentCannotRead" xml:space="preserve">
+    <value>Filen kunde inte läsas. Den kan ha flyttats, vara öppen i ett annat program eller vara skyddad.</value>
+  </data>
+  <data name="DocumentCannotWrite" xml:space="preserve">
+    <value>Underlaget kunde inte öppnas, eftersom det inte gick att spara i datorns mapp för tillfälliga filer. Disken kan vara full.</value>
+  </data>
+  <data name="DocumentNoViewer" xml:space="preserve">
+    <value>Filen kunde inte öppnas. Det finns kanske inget program på datorn som visar den här typen av filer.</value>
   </data>
 </root>

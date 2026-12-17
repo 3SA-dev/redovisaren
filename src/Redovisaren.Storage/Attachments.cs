@@ -1,3 +1,5 @@
+using Redovisaren.Core.Accounting;
+
 namespace Redovisaren.Storage;
 
 /// <summary>Points to a booked voucher: the fiscal year, by its start date, and the voucher number.</summary>
@@ -18,7 +20,14 @@ public sealed record AttachmentInfo(
     string Sha256,
     long Size,
     DateTimeOffset AddedAt,
-    IReadOnlyList<VoucherReference> Vouchers);
+    IReadOnlyList<VoucherReference> Vouchers)
+{
+    /// <summary>Whether the document waits in the inbox, because no voucher uses it yet.</summary>
+    public bool IsInInbox => Vouchers.Count == 0;
+
+    /// <summary>Whether the document belongs to a voucher in a fiscal year.</summary>
+    public bool BelongsTo(FiscalYear year, int voucherNumber) => Vouchers.Contains(new VoucherReference(year.Start, voucherNumber));
+}
 
 /// <param name="Attachment">The stored document.</param>
 /// <param name="AlreadyExisted">True when exactly the same document was already in the file; nothing new was stored.</param>

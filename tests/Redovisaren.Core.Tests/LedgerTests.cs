@@ -61,6 +61,38 @@ public class LedgerTests
     }
 
     [Fact]
+    public void FindsTheCorrectionOfAVoucher()
+    {
+        var ledger = NewLedger();
+        var corrected = BookOrFail(ledger, Purchase(5m));
+        var other = BookOrFail(ledger, Purchase(7m));
+        Assert.Null(ledger.CorrectionOf(corrected.Number));
+
+        var correction = ledger.BookCorrection(corrected.Number, new(2026, 4, 1), "Rättelse").Voucher;
+
+        Assert.Same(correction, ledger.CorrectionOf(corrected.Number));
+        Assert.Null(ledger.CorrectionOf(other.Number));
+        Assert.Null(ledger.CorrectionOf(correction!.Number));
+    }
+
+    [Fact]
+    public void TheTotalOfAVoucherAndOfItsCorrectionIsTheSumOfTheDebits()
+    {
+        var ledger = NewLedger();
+        var receipt = BookOrFail(ledger, new VoucherDraft(new(2026, 3, 15), "Kontorsmaterial",
+        [
+            Line(OfficeSupplies, 10m),
+            Line(InputVat, 2.55m),
+            Line(OwnerLoan, -12.55m),
+        ]));
+
+        var correction = ledger.BookCorrection(receipt.Number, new(2026, 3, 20), "Rättelse").Voucher;
+
+        Assert.Equal(Euros(12.55m), receipt.Total);
+        Assert.Equal(Euros(12.55m), correction!.Total);
+    }
+
+    [Fact]
     public void CannotCorrectAVoucherThatDoesNotExist()
     {
         var result = NewLedger().BookCorrection(7, new(2026, 4, 1), "Rättelse");
