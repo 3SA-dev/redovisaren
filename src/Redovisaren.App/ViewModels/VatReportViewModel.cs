@@ -30,6 +30,12 @@ public sealed record VatEntryRow(int? VoucherNumber, string Date, string Descrip
 public sealed record VatReportRow(string Section, string Name, string Amount, string Explanation, IReadOnlyList<VatEntryRow> Entries, bool IsTotal = false)
     : ReportRow(VoucherNumber: null, IsTotal)
 {
+    /// <summary>The field of the return that the row is, or null for a VAT account.</summary>
+    public VatReturnField? Field { get; init; }
+
+    /// <summary>The VAT account that the row is, or null for a field.</summary>
+    public string? AccountNumber { get; init; }
+
     public bool HasEntries => Entries.Count > 0;
 
     /// <param name="field">The field and its amount.</param>
@@ -40,7 +46,10 @@ public sealed record VatReportRow(string Section, string Name, string Amount, st
         field.Amount?.ToString() ?? "",
         Texts.VatFieldExplanation(field),
         [.. field.Entries.Select(VatEntryRow.For)],
-        IsTotal: field.Info.Source == VatFieldSource.OtherFields);
+        IsTotal: field.Info.Source == VatFieldSource.OtherFields)
+    {
+        Field = field.Info.Field,
+    };
 
     /// <param name="check">The account compared with the VAT codes.</param>
     /// <param name="chart">The chart of accounts, which names the account.</param>
@@ -49,19 +58,14 @@ public sealed record VatReportRow(string Section, string Name, string Amount, st
         Texts.Account(chart, check.AccountNumber),
         check.Difference.ToString(),
         Texts.VatAccountCheck(check),
-        [.. check.Differences.Select(VatEntryRow.For)]);
+        [.. check.Differences.Select(VatEntryRow.For)])
+    {
+        AccountNumber = check.AccountNumber,
+    };
 
-    /// <summary>
-    /// Rows are equal when they show the same, the vouchers included, so that the chosen row is found again when the
-    /// report is read again. Without this, a record would compare two lists of the same vouchers as different objects.
-    /// </summary>
-    public bool Equals(VatReportRow? other) =>
-        other is not null
-        && base.Equals(other)
-        && (Section, Name, Amount, Explanation) == (other.Section, other.Name, other.Amount, other.Explanation)
-        && Entries.SequenceEqual(other.Entries);
-
-    public override int GetHashCode() => HashCode.Combine(Section, Name, Amount, Explanation);
+    /// <summary>The row is the same field or account, also when its amount and its vouchers have changed.</summary>
+    public override bool IsSameRowAs(ReportRow other) =>
+        other is VatReportRow row && (row.Field, row.AccountNumber) == (Field, AccountNumber);
 }
 
 /// <summary>

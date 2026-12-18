@@ -5,13 +5,17 @@ using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
-/// <summary>
-/// A row of a report. A row that belongs to a voucher, such as a line of it, opens the voucher. Rows are equal when
-/// they show the same, so that the chosen row can be found again after the report is read again.
-/// </summary>
+/// <summary>A row of a report. A row that belongs to a voucher, such as a line of it, opens the voucher.</summary>
 /// <param name="VoucherNumber">The voucher that the row opens, or null for a row that opens none, such as the sums.</param>
 /// <param name="IsTotal">Whether the row holds sums or a balance at the end, which are in bold.</param>
-public abstract record ReportRow(int? VoucherNumber, bool IsTotal);
+public abstract record ReportRow(int? VoucherNumber, bool IsTotal)
+{
+    /// <summary>
+    /// Whether this row is <paramref name="other"/>, a row of an earlier read of the report, so that the chosen row
+    /// stays chosen. Rows are the same when they show the same, unless the report says what else makes them the same.
+    /// </summary>
+    public virtual bool IsSameRowAs(ReportRow other) => Equals(other);
+}
 
 /// <summary>
 /// A report page, such as the dagbok: the rows of the books for the days in its period form. Enter or a double-click on
@@ -82,7 +86,7 @@ public abstract class ReportViewModel : ObservableObject
     {
         var chosen = Selected;
         Rows = ReadRows(_file.Ledger(Period.Year), Period.Period);
-        Selected = Rows.FirstOrDefault(row => row.Equals(chosen));
+        Selected = chosen is null ? null : Rows.FirstOrDefault(row => row.IsSameRowAs(chosen));
     }
 
     /// <summary>The report's rows.</summary>

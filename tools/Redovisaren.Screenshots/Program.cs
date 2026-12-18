@@ -194,15 +194,15 @@ internal static class Program
         // The VAT report of the whole fiscal year, with the tax at the general rate, the first field, chosen.
         var vatReport = Choose<VatReportViewModel>(books, Strings.VatReport);
         var vatRows = vatReport.Rows.OfType<VatReportRow>().ToList();
-        vatReport.Selected = vatRows[0];
+        vatReport.Selected = vatRows.Single(row => row.Field == VatReturnField.GeneralRateTax);
         Save(main, output, "18-vat-report.png", wholePage: true);
 
         // A field that a company on Åland leaves empty, and why.
-        vatReport.Selected = vatRows.Single(row => row.Name == Strings.VatFieldEuServicePurchaseTax);
+        vatReport.Selected = vatRows.Single(row => row.Field == VatReturnField.EuServicePurchaseTax);
         Save(main, output, "19-vat-report-aland.png", wholePage: true);
 
         // The account of the VAT owed got the payment of last year's VAT, which has no VAT code.
-        vatReport.Selected = vatRows.Single(row => row.Section == Strings.VatSectionAccountChecks && row.Name.StartsWith(OutputVat, StringComparison.Ordinal));
+        vatReport.Selected = vatRows.Single(row => row.AccountNumber == OutputVat);
         Save(main, output, "20-vat-report-difference.png", wholePage: true);
 
         chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
