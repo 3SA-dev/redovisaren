@@ -80,6 +80,13 @@ public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm pe
     /// <summary>What the panel says while no row is chosen, or null.</summary>
     public string? PanelHint => Selected is null ? Strings.ChooseVatField : null;
 
+    /// <summary>That the days of the report are not a whole tax period, or null when they are.</summary>
+    public string? PeriodNote
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     /// <summary>Which vouchers have VAT that the report cannot put in any field, or null when there are none.</summary>
     public string? UnplacedNote
     {
@@ -97,6 +104,7 @@ public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm pe
     protected override IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period)
     {
         var report = new VatReport(books, period, File.Settings().Vat, VatRateTable.Finland);
+        PeriodNote = report.IsWholeTaxPeriod ? null : Strings.VatNotWholeTaxPeriod;
         UnplacedNote = Texts.VatUnplaced(report.Unplaced);
         DifferenceNote = report.AccountChecks.All(check => check.Agrees) ? null : Strings.VatAccountsDifferNote;
         return

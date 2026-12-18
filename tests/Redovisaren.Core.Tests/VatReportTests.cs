@@ -250,6 +250,17 @@ public class VatReportTests
         Assert.Equal(Money.Zero, AmountOf(report, VatReturnField.TaxToPay));
     }
 
+    [Fact]
+    public void OnlyAWholeCalendarYearIsAWholeTaxPeriod()
+    {
+        var books = NewLedger();
+        var fromJuly = new Ledger(new FiscalYear(new DateOnly(2025, 7, 1), new DateOnly(2026, 6, 30)), Chart());
+
+        Assert.True(Report(books).IsWholeTaxPeriod);
+        Assert.False(Report(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31))).IsWholeTaxPeriod);
+        Assert.False(Report(fromJuly).IsWholeTaxPeriod);
+    }
+
     private static readonly VatLineRole[] VatRoles = [VatLineRole.InputVat, VatLineRole.OutputVat];
 
     /// <summary>A percentage that the rate table knows, and one that it has never had.</summary>

@@ -941,6 +941,9 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="VatAccountsDifferNote" xml:space="preserve">
     <value>Momskontona stämmer inte med momskoderna. Se Jämförelse med momskontona sist i listan.</value>
   </data>
+  <data name="VatNotWholeTaxPeriod" xml:space="preserve">
+    <value>Skatteperioden för momsen är kalenderåret, och datumen ovan är inte ett helt kalenderår. Beloppen gäller bara de dagarna.</value>
+  </data>
   <data name="VatUnplacedNote" xml:space="preserve">
     <value>Verifikat {0} har moms som programmet inte kan föra till något fält, och den momsen ingår inte i rapporten.</value>
   </data>

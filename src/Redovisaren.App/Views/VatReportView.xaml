@@ -64,6 +64,7 @@
         <ContentControl Grid.Row="1" Grid.ColumnSpan="3" Focusable="False" Content="{Binding Period}" />
         <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
             <TextBlock Style="{StaticResource Paragraph}" Text="{x:Static res:Strings.VatReportReminder}" />
+            <TextBlock Style="{StaticResource Note}" Text="{Binding PeriodNote}" />
             <TextBlock Style="{StaticResource Error}" Margin="0,0,0,8" Text="{Binding UnplacedNote}" />
             <TextBlock Style="{StaticResource Error}" Margin="0,0,0,8" Text="{Binding DifferenceNote}" />
         </StackPanel>

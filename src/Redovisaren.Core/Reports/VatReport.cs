@@ -79,6 +79,7 @@ public sealed class VatReport
         ];
 
         AccountChecks = [.. new[] { accounts.InputVatAccount, accounts.OutputVatAccount }.Distinct().Select(account => Check(account, lines, accounts))];
+        IsWholeTaxPeriod = period.Start == new DateOnly(period.Start.Year, 1, 1) && period.End == new DateOnly(period.Start.Year, 12, 31);
     }
 
     /// <summary>The fields of the return in the order of MinSkatt.</summary>
@@ -93,6 +94,12 @@ public sealed class VatReport
     /// complete while there are any.
     /// </summary>
     public IReadOnlyList<Voucher> Unplaced { get; }
+
+    /// <summary>
+    /// Whether the days of the report are one whole calendar year, the company's tax period for VAT (docs/regler.md,
+    /// Skatteperiod kalenderår). Otherwise the amounts are not the ones to declare for a tax period.
+    /// </summary>
+    public bool IsWholeTaxPeriod { get; }
 
     /// <summary>The field of a VAT line, or null when the program cannot tell it.</summary>
     /// <remarks>
