@@ -144,10 +144,13 @@ public sealed class Ledger : IReadOnlyLedger
         return Balances().GetValueOrDefault(accountNumber);
     }
 
-    public IReadOnlyDictionary<string, Money> Balances()
+    public IReadOnlyDictionary<string, Money> Balances() => AddUp(_vouchers);
+
+    /// <summary>The opening balance of each account plus the lines of some vouchers, ordered by account number.</summary>
+    private SortedDictionary<string, Money> AddUp(IEnumerable<Voucher> vouchers)
     {
         var balances = new SortedDictionary<string, Money>(_openingBalances, StringComparer.Ordinal);
-        foreach (var line in _vouchers.SelectMany(v => v.Lines))
+        foreach (var line in vouchers.SelectMany(v => v.Lines))
         {
             balances[line.AccountNumber] = balances.GetValueOrDefault(line.AccountNumber) + line.Amount;
         }
