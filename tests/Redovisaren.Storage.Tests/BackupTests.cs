@@ -145,4 +145,111 @@ public sealed class BackupTests : IDisposable
         Assert.Null(BookkeepingFile.RevisionOf(notBooks));
         Assert.False(File.Exists(destination));
     }
+
+    [Fact]
+    public void ABackupIsACheckedCopyNamedAfterTheFileAndTheTime()
+    {
+        var backups = new BackupFolder(Directory.CreateDirectory(_folder.File("backup")).FullName);
+        using var file = CreateFile(_folder);
+        file.BookWithReceipt(PurchaseWithVat());
+
+        backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 12));
+
+        var copy = Assert.Single(backups.CopiesOf(file.Path));
+        Assert.Equal("bolaget 2026-12-18 16.45.12" + BackupFolder.Extension, Path.GetFileName(copy.Path));
+        Assert.Equal(new DateTime(2026, 12, 18, 16, 45, 12), copy.TakenAt);
+        Assert.Equal(1, BookkeepingFile.ReadCopy(copy.Path).VoucherCount);
+    }
+
+    [Fact]
+    public void OnlyACopyMadeAfterTheLastChangeHoldsTheBooks()
+    {
+        var backups = new BackupFolder(Directory.CreateDirectory(_folder.File("backup")).FullName);
+        using var file = CreateFile(_folder);
+        Assert.False(backups.HasCopyOf(file));
+
+        backups.Add(file, new DateTime(2026, 12, 18, 16, 0, 0));
+        Assert.True(backups.HasCopyOf(file));
+
+        file.BookWithReceipt(PurchaseWithVat());
+        Assert.False(backups.HasCopyOf(file));
+
+        backups.Add(file, new DateTime(2026, 12, 18, 17, 0, 0));
+        Assert.True(backups.HasCopyOf(file));
+    }
+
+    [Fact]
+    public void KeepsTheNewestCopiesOfTheFileAndRemovesNothingElse()
+    {
+        var folder = Directory.CreateDirectory(_folder.File("backup")).FullName;
+        var backups = new BackupFolder(folder);
+        using var file = CreateFile(_folder);
+        var oldCopies = MakeOldCopies(file, folder, BackupFolder.CopiesKept);
+        string[] others =
+        [
+            Path.Combine(folder, "anteckningar.txt"),
+            Path.Combine(folder, "annat 2026-01-01 00.00.00" + BackupFolder.Extension),
+            Path.Combine(folder, "bolaget kopia" + BackupFolder.Extension),
+        ];
+        foreach (var other in others)
+        {
+            File.WriteAllText(other, "rörs inte");
+        }
+
+        backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 0));
+
+        var kept = backups.CopiesOf(file.Path);
+        Assert.Equal(BackupFolder.CopiesKept, kept.Count);
+        Assert.Equal(new DateTime(2026, 12, 18, 16, 45, 0), kept[0].TakenAt);
+        Assert.False(File.Exists(oldCopies[0]));
+        Assert.All(oldCopies.Skip(1), copy => Assert.True(File.Exists(copy)));
+        Assert.All(others, other => Assert.Equal("rörs inte", File.ReadAllText(other)));
+    }
+
+    [Fact]
+    public void ACopyThatCannotBeMadeLeavesTheOldCopies()
+    {
+        var folder = Directory.CreateDirectory(_folder.File("backup")).FullName;
+        var backups = new BackupFolder(folder);
+        using var file = CreateFile(_folder);
+        var oldCopies = MakeOldCopies(file, folder, BackupFolder.CopiesKept);
+
+        // A folder with the new copy's name stands where the copy would be written.
+        Directory.CreateDirectory(Path.Combine(folder, "bolaget 2026-12-18 16.45.00" + BackupFolder.Extension));
+
+        var error = Assert.Throws<BackupException>(() => backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 0)));
+
+        Assert.Equal(BackupErrorKind.NoAccess, error.Kind);
+        Assert.All(oldCopies, copy => Assert.True(File.Exists(copy)));
+    }
+
+    [Fact]
+    public void AFolderThatIsNotThereIsReportedAsSuch()
+    {
+        var backups = new BackupFolder(_folder.File("usb-minnet"));
+        using var file = CreateFile(_folder);
+
+        Assert.Equal(BackupErrorKind.FolderNotFound, Assert.Throws<BackupException>(() => backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 0))).Kind);
+        Assert.Equal(BackupErrorKind.FolderNotFound, Assert.Throws<BackupException>(() => backups.HasCopyOf(file)).Kind);
+        Assert.False(Directory.Exists(backups.Path));
+    }
+
+    /// <summary>
+    /// Copies of the file as they were made on earlier days, one minute apart from 1.1.2026, oldest first. All are copies of
+    /// the file as it is now, which is all the tests need.
+    /// </summary>
+    private static List<string> MakeOldCopies(BookkeepingFile file, string folder, int count)
+    {
+        var first = Path.Combine(folder, "bolaget 2026-01-01 00.00.00" + BackupFolder.Extension);
+        file.BackupTo(first);
+        List<string> copies = [first];
+        for (var minute = 1; minute < count; minute++)
+        {
+            var copy = Path.Combine(folder, $"bolaget 2026-01-01 00.{minute:00}.00{BackupFolder.Extension}");
+            File.Copy(first, copy);
+            copies.Add(copy);
+        }
+
+        return copies;
+    }
 }

@@ -1,0 +1,173 @@
+using System.Globalization;
+
+namespace Redovisaren.Storage;
+
+/// <summary>A copy of a bookkeeping file in a backup folder.</summary>
+/// <param name="Path">Where the copy is.</param>
+/// <param name="TakenAt">When the copy was made, in the computer's own time, as the copy's name says.</param>
+public sealed record BackupCopy(string Path, DateTime TakenAt);
+
+/// <summary>Why a backup could not be made. The user interface shows Swedish text.</summary>
+public enum BackupErrorKind
+{
+    /// <summary>The folder does not exist, for example on a USB stick that is not plugged in.</summary>
+    FolderNotFound,
+
+    /// <summary>
+    /// The folder cannot be read, or the copy cannot be written in it, for example on a drive that is full or
+    /// write-protected.
+    /// </summary>
+    NoAccess,
+
+    /// <summary>The copy was written, but it was not whole when it was read back, so it was removed.</summary>
+    CopyNotWhole,
+}
+
+public sealed class BackupException(BackupErrorKind kind, string message, Exception? innerException = null)
+    : Exception(message, innerException)
+{
+    public BackupErrorKind Kind { get; } = kind;
+}
+
+/// <summary>
+/// A folder with copies of bookkeeping files, for example on a USB stick. Each copy is a whole bookkeeping file,
+/// named after the file and the time the copy was made, and the newest <see cref="CopiesKept"/> copies of each file
+/// are kept.
+/// </summary>
+public sealed class BackupFolder
+{
+    /// <summary>
+    /// The extension of the copies. It differs from a bookkeeping file's, so that a copy is not opened by mistake
+    /// instead of the file: only a restore makes a bookkeeping file of it again.
+    /// </summary>
+    public const string Extension = ".redovisaren-backup";
+
+    public const int CopiesKept = 30;
+
+    /// <summary>The time in a copy's name. It sorts in time order, and has no colon, which Windows does not allow in a name.</summary>
+    private const string TimeFormat = "yyyy-MM-dd HH.mm.ss";
+
+    public BackupFolder(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        Path = path;
+    }
+
+    public string Path { get; }
+
+    /// <summary>The copies of a bookkeeping file in the folder, newest first.</summary>
+    /// <param name="filePath">The bookkeeping file, whose name the copies have.</param>
+    /// <exception cref="BackupException">The folder does not exist or cannot be read.</exception>
+    public IReadOnlyList<BackupCopy> CopiesOf(string filePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        var prefix = System.IO.Path.GetFileNameWithoutExtension(filePath) + " ";
+        var copies = new List<BackupCopy>();
+        foreach (var path in FilesWithTheExtension())
+        {
+            if (TimeInName(System.IO.Path.GetFileNameWithoutExtension(path), prefix) is { } takenAt)
+            {
+                copies.Add(new BackupCopy(path, takenAt));
+            }
+        }
+
+        return [.. copies.OrderByDescending(copy => copy.TakenAt)];
+    }
+
+    /// <summary>Whether the newest copy of a bookkeeping file holds everything that the file holds now.</summary>
+    /// <exception cref="BackupException">The folder does not exist or cannot be read.</exception>
+    public bool HasCopyOf(BookkeepingFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        return CopiesOf(file.Path) is [var newest, ..] && BookkeepingFile.RevisionOf(newest.Path) == file.Revision();
+    }
+
+    /// <summary>
+    /// Copies a bookkeeping file into the folder, reads the copy back to check that it is whole, and then removes the
+    /// copies of the file beyond the newest <see cref="CopiesKept"/>. Reading the whole copy back can take some
+    /// seconds on a slow USB stick.
+    /// </summary>
+    /// <param name="takenAt">The time now, which the copy is named after.</param>
+    /// <exception cref="BackupException">No whole copy could be made. Then no older copy is removed either.</exception>
+    public void Add(BookkeepingFile file, DateTime takenAt)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        RequireFolder();
+        var name = $"{System.IO.Path.GetFileNameWithoutExtension(file.Path)} {takenAt.ToString(TimeFormat, CultureInfo.InvariantCulture)}{Extension}";
+        var copyPath = System.IO.Path.Combine(Path, name);
+        try
+        {
+            file.BackupTo(copyPath);
+        }
+        catch (BookkeepingFileException e)
+        {
+            throw new BackupException(BackupErrorKind.NoAccess, $"{copyPath} could not be written.", e);
+        }
+
+        if (!IsWholeCopy(copyPath, file.Summary()))
+        {
+            Files.TryDelete(copyPath);
+            throw new BackupException(BackupErrorKind.CopyNotWhole, $"{copyPath} was not whole when it was read back, so it was removed.");
+        }
+
+        foreach (var old in CopiesOf(file.Path).Skip(CopiesKept))
+        {
+            // A copy that cannot be removed stays, and is tried again after the next backup.
+            Files.TryDelete(old.Path);
+        }
+    }
+
+    /// <summary>
+    /// When a copy was made, as its name says, or null when the name is not that of a copy of the file. Names are
+    /// compared as Windows compares them, without regard to case.
+    /// </summary>
+    /// <param name="name">The name of a file in the folder, without its extension.</param>
+    /// <param name="prefix">The bookkeeping file's name and a space, which the name of each of its copies starts with.</param>
+    private static DateTime? TimeInName(string name, string prefix) =>
+        name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+        && DateTime.TryParseExact(name[prefix.Length..], TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var takenAt)
+            ? takenAt
+            : null;
+
+    /// <summary>
+    /// Whether a copy, read back as a restore would read it, holds the same books as the file: the same revision and
+    /// as many vouchers and documents.
+    /// </summary>
+    private static bool IsWholeCopy(string copyPath, FileSummary original)
+    {
+        try
+        {
+            var copied = BookkeepingFile.ReadCopy(copyPath);
+            return copied.Revision == original.Revision
+                && copied.VoucherCount == original.VoucherCount
+                && copied.DocumentCount == original.DocumentCount;
+        }
+        catch (BookkeepingFileException)
+        {
+            return false;
+        }
+    }
+
+    private void RequireFolder()
+    {
+        if (!Directory.Exists(Path))
+        {
+            throw new BackupException(BackupErrorKind.FolderNotFound, $"There is no folder {Path}.");
+        }
+    }
+
+    /// <summary>The files in the folder whose extension is a copy's.</summary>
+    private List<string> FilesWithTheExtension()
+    {
+        RequireFolder();
+        try
+        {
+            return [.. Directory.GetFiles(Path, "*" + Extension)
+                .Where(path => System.IO.Path.GetExtension(path).Equals(Extension, StringComparison.OrdinalIgnoreCase))];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new BackupException(BackupErrorKind.NoAccess, $"{Path} cannot be read.", e);
+        }
+    }
+}
