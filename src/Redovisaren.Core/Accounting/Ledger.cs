@@ -42,9 +42,9 @@ public interface IReadOnlyLedger
 
     /// <summary>
     /// The voucher that cancels out the voucher with a number, or null while none does. A correction reverses every line
-    /// of the voucher it corrects, so in a chain of corrections the first voucher and its correction cancel out, the
-    /// correction of that correction and its own correction cancel out, and so on. The last voucher of a chain has no
-    /// counterpart when it books the first voucher's lines.
+    /// of the voucher it corrects, so the vouchers of a chain of corrections pair up from the first: the first with the
+    /// second, the third with the fourth, and so on. A last voucher left over has no counterpart: it books the first
+    /// voucher's lines.
     /// </summary>
     Voucher? CounterpartOf(int number);
 
@@ -164,8 +164,13 @@ public sealed class Ledger : IReadOnlyLedger
             return null;
         }
 
-        // A reversal pairs with the voucher it corrects, and any other voucher with its correction.
-        return voucher.CorrectsNumber is int corrected && PositionInChain(voucher) % 2 == 1 ? FindVoucher(corrected) : CorrectionOf(number);
+        // The second, fourth and so on of a chain pair with the voucher they correct, and the others with their correction.
+        if (voucher.CorrectsNumber is int corrected && PositionInChain(voucher) % 2 == 1)
+        {
+            return FindVoucher(corrected);
+        }
+
+        return CorrectionOf(number);
     }
 
     public Money Balance(string accountNumber)
