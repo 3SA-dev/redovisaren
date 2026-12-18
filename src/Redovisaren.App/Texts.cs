@@ -206,14 +206,13 @@ public static class Texts
             return Strings.VatAccountAgrees;
         }
 
-        var corrected = check.AlreadyCorrected;
         var evenedOut = check.EvenedOutInAnotherPeriod;
         string?[] sentences =
         [
             check.Difference.IsZero
                 ? Format(Strings.VatAccountChangedAsVatCodes, Euros(check.OnAccount))
                 : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes), Euros(check.Difference)),
-            corrected.Count > 0 ? Format(Strings.VatAccountCorrectedVouchers, VoucherNumbers(corrected.Select(entry => entry.Voucher.Number))) : null,
+            VoucherSentence(Strings.VatAccountCorrectedVouchers, check.AlreadyCorrected.Select(entry => entry.Voucher.Number)),
             evenedOut.IsZero ? null : Format(Strings.VatAccountEvenedOutInAnotherPeriod, Euros(evenedOut)),
             check.LeftToCheck.Count > 0 ? Strings.VatAccountDifferenceAdvice : null,
         ];
@@ -222,7 +221,7 @@ public static class Texts
 
     /// <summary>Which vouchers have VAT that the VAT report cannot put in any field, or null when there are none.</summary>
     public static string? VatUnplaced(IReadOnlyList<Voucher> vouchers) =>
-        vouchers.Count > 0 ? Format(Strings.VatUnplacedNote, VoucherNumbers(vouchers.Select(voucher => voucher.Number))) : null;
+        VoucherSentence(Strings.VatUnplacedNote, vouchers.Select(voucher => voucher.Number));
 
     /// <summary>A VAT rate: "25,5 %".</summary>
     private static string Percent(decimal percent) => Format(Strings.Percent, NumberText.Format(percent, "0.##"));
@@ -298,14 +297,19 @@ public static class Texts
     /// <param name="vouchers">The vouchers the document belongs to.</param>
     /// <param name="year">The fiscal year on the page.</param>
     /// <param name="except">The voucher on the page, which is not mentioned.</param>
-    public static string? AlsoBelongsTo(IEnumerable<VoucherReference> vouchers, FiscalYear year, int? except = null)
-    {
-        var numbers = vouchers.Where(voucher => voucher.FiscalYearStart == year.Start && voucher.Number != except).Select(voucher => voucher.Number).ToList();
-        return numbers.Count > 0 ? Format(Strings.DocumentAlsoBelongsTo, VoucherNumbers(numbers)) : null;
-    }
+    public static string? AlsoBelongsTo(IEnumerable<VoucherReference> vouchers, FiscalYear year, int? except = null) =>
+        VoucherSentence(
+            Strings.DocumentAlsoBelongsTo,
+            vouchers.Where(voucher => voucher.FiscalYearStart == year.Start && voucher.Number != except).Select(voucher => voucher.Number));
 
-    /// <summary>Voucher numbers in a sentence, as in "3, 7".</summary>
-    private static string VoucherNumbers(IEnumerable<int> numbers) => string.Join(", ", numbers);
+    /// <summary>A sentence that names vouchers by their numbers, as in "3, 7", or null when there are none.</summary>
+    /// <param name="format">The sentence, with {0} where the numbers go.</param>
+    /// <param name="numbers">The numbers of the vouchers.</param>
+    private static string? VoucherSentence(string format, IEnumerable<int> numbers)
+    {
+        var list = numbers.ToList();
+        return list.Count > 0 ? Format(format, string.Join(", ", list)) : null;
+    }
 
     /// <summary>Why no backup could be made, as a sentence that says what to do.</summary>
     /// <param name="error">What went wrong.</param>
