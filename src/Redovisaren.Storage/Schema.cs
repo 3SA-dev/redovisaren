@@ -10,13 +10,7 @@ internal static class Schema
     /// <summary>"RDVR": marks a SQLite file as a bookkeeping file.</summary>
     public const int ApplicationId = 0x52445652;
 
-    /// <summary>
-    /// The version of the tables. When they change, raise it, and add to <see cref="BookkeepingFile"/>'s upgrade
-    /// what a file of an older version needs, which it gets when it is opened.
-    /// </summary>
-    public const int Version = 2;
-
-    /// <summary>The oldest version that the program reads. A file of it is upgraded when it is opened.</summary>
+    /// <summary>The oldest version of the tables that the program reads: the version that <see cref="CreateTables"/> makes.</summary>
     public const int OldestVersion = 1;
 
     /// <summary>The version that added the templates.</summary>
@@ -26,7 +20,7 @@ internal static class Schema
     /// The templates for receipts that come back. Like the payment methods, a template follows an account that gets
     /// another number.
     /// </summary>
-    public const string CreateTemplateTable = """
+    private const string AddTemplates = """
         CREATE TABLE entry_template (
             position               INTEGER PRIMARY KEY,
             name                   TEXT NOT NULL,
@@ -38,7 +32,19 @@ internal static class Schema
         );
         """;
 
-    public const string CreateTables = $"""
+    /// <summary>
+    /// The steps that each bring the tables one version further, in order, starting from <see cref="CreateTables"/>.
+    /// A new file goes through them as an upgraded file does, so that the two always get the same tables. When the
+    /// tables change, add a step last and never change an earlier step or <see cref="CreateTables"/>, since files
+    /// that went through them exist.
+    /// </summary>
+    public static readonly IReadOnlyList<string> Upgrades = [AddTemplates];
+
+    /// <summary>The version of the tables after every step in <see cref="Upgrades"/>.</summary>
+    public static int Version => OldestVersion + Upgrades.Count;
+
+    /// <summary>The tables of <see cref="OldestVersion"/>.</summary>
+    public const string CreateTables = """
         CREATE TABLE file_info (
             key   TEXT PRIMARY KEY,
             value TEXT NOT NULL
@@ -51,8 +57,8 @@ internal static class Schema
             is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
         );
 
-        -- The company settings and the templates follow an account that gets another number (ON UPDATE
-        -- CASCADE), which only an unused account can (see the triggers below).
+        -- The company settings follow an account that gets another number (ON UPDATE CASCADE), which
+        -- only an unused account can (see the triggers below).
         CREATE TABLE company (
             id                 INTEGER PRIMARY KEY CHECK (id = 1),
             name               TEXT NOT NULL,
@@ -66,8 +72,6 @@ internal static class Schema
             name           TEXT NOT NULL,
             account_number TEXT NOT NULL REFERENCES account (number) ON UPDATE CASCADE
         );
-
-        {CreateTemplateTable}
 
         CREATE TABLE fiscal_year (
             id         INTEGER PRIMARY KEY,

@@ -10,6 +10,8 @@ namespace Redovisaren.Storage.Tests;
 
 public sealed class BookkeepingFileTests : IDisposable
 {
+    private const int VersionBeforeTemplates = Schema.FirstVersionWithTemplates - 1;
+
     private readonly TempFolder _folder = new();
 
     public void Dispose() => _folder.Dispose();
@@ -226,7 +228,7 @@ public sealed class BookkeepingFileTests : IDisposable
             Assert.Empty(restored.UpdateSettings(restored.Settings().WithTemplate(ServiceTemplate("Molntjänst"))));
         }
 
-        Assert.Equal(Schema.OldestVersion, VersionOf(copy));
+        Assert.Equal(VersionBeforeTemplates, VersionOf(copy));
     }
 
     [Fact]
@@ -603,11 +605,11 @@ public sealed class BookkeepingFileTests : IDisposable
         Assert.Equal(["General", "Reduced", "Lowest"], Enum.GetNames<VatRateKind>());
     }
 
-    /// <summary>Makes a closed file into one as version 1 of the program wrote it, which had no templates.</summary>
+    /// <summary>Makes a closed file into one as the program wrote it before templates.</summary>
     private static void MakeFileFromBeforeTemplates(string path)
     {
         using var raw = RawConnection(path);
-        RawExecute(raw, $"DROP TABLE entry_template; PRAGMA user_version = {Schema.FirstVersionWithTemplates - 1};");
+        RawExecute(raw, $"DROP TABLE entry_template; PRAGMA user_version = {VersionBeforeTemplates};");
     }
 
     private static bool CanWrite(string path)

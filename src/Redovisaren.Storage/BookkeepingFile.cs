@@ -680,20 +680,21 @@ public sealed class BookkeepingFile : IDisposable
     private void Upgrade()
     {
         var version = FileVersion();
-        if (version >= Schema.Version)
+        if (version < Schema.Version)
         {
-            return;
+            Write(transaction => UpgradeTables(transaction, version));
+        }
+    }
+
+    /// <summary>Takes the tables from a version to this version, through the steps in <see cref="Schema.Upgrades"/> after it.</summary>
+    private void UpgradeTables(SqliteTransaction transaction, long version)
+    {
+        foreach (var step in Schema.Upgrades.Skip((int)(version - Schema.OldestVersion)))
+        {
+            Execute(transaction, step);
         }
 
-        Write(transaction =>
-        {
-            if (version < Schema.FirstVersionWithTemplates)
-            {
-                Execute(transaction, Schema.CreateTemplateTable);
-            }
-
-            Execute(transaction, $"PRAGMA user_version = {Schema.Version}");
-        });
+        Execute(transaction, $"PRAGMA user_version = {Schema.Version}");
     }
 
     /// <summary>
@@ -749,7 +750,8 @@ public sealed class BookkeepingFile : IDisposable
     private void WriteNewBooks(CompanySettings settings, ChartOfAccounts chart, FiscalYear firstYear) => Write(transaction =>
     {
         Execute(transaction, Schema.CreateTables);
-        Execute(transaction, $"PRAGMA application_id = {Schema.ApplicationId}; PRAGMA user_version = {Schema.Version};");
+        UpgradeTables(transaction, Schema.OldestVersion);
+        Execute(transaction, $"PRAGMA application_id = {Schema.ApplicationId}");
         Execute(transaction, "INSERT INTO file_info (key, value) VALUES ('created_at', $now)", ("$now", DateTimeOffset.UtcNow));
         SetId(transaction, NewId());
         foreach (var account in chart.Accounts)
