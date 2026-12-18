@@ -5,9 +5,9 @@ using Redovisaren.Core.Entries;
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>
-/// The templates on the Kvitto tab, for receipts that come back, such as the office rent. Ny från mall fills in the
-/// receipt from a template, and Spara som mall saves the receipt as one, with what it is about as the template's
-/// name. The date and the documents are each receipt's own, so the owner adds them every time.
+/// The templates on the Kvitto tab, for receipts that come back, such as the office rent. Fyll i fills in the receipt
+/// from the chosen template, and Spara som mall saves the receipt as one, with what it is about as the template's name.
+/// The date and the documents are each receipt's own, so the owner adds them every time.
 /// </summary>
 public sealed class ReceiptTemplates : ObservableObject
 {
@@ -24,6 +24,7 @@ public sealed class ReceiptTemplates : ObservableObject
         _header = header;
         _receipt = receipt;
         Templates = books.Templates();
+        FillCommand = new RelayCommand(Fill, () => Chosen is not null);
         SaveCommand = new RelayCommand(Save);
     }
 
@@ -42,20 +43,17 @@ public sealed class ReceiptTemplates : ObservableObject
 
     public bool HasTemplates => Templates.Count > 0;
 
-    /// <summary>What a template fills in, or, before there are any, how one is made.</summary>
+    /// <summary>How a template is used, or, before there are any, how one is made.</summary>
     public string ChoiceHint => HasTemplates ? Strings.TemplateHint : Strings.NoTemplatesHint;
 
-    /// <summary>The template that the receipt was filled in from. Choosing one fills in the receipt from it.</summary>
+    /// <summary>
+    /// The template that Fyll i fills in the receipt from. Choosing one changes nothing yet, so that going through the
+    /// list with the arrow keys never changes the receipt on the way.
+    /// </summary>
     public EntryTemplate? Chosen
     {
         get;
-        set
-        {
-            if (SetProperty(ref field, value) && value is not null)
-            {
-                Fill(value);
-            }
-        }
+        set => SetProperty(ref field, value);
     }
 
     /// <summary>Whether Spara som mall saves the amount too, for a receipt whose amount is the same every time.</summary>
@@ -79,18 +77,27 @@ public sealed class ReceiptTemplates : ObservableObject
         private set => SetProperty(ref field, value);
     }
 
+    public ICommand FillCommand { get; }
+
     public ICommand SaveCommand { get; }
 
-    /// <summary>Forgets the chosen template and what the last save said, for the next voucher.</summary>
-    public void Clear()
+    /// <summary>
+    /// Forgets what the last save said, for the next voucher. The chosen template stays, so that the next receipt of
+    /// the same kind, such as the next month's rent, is filled in with one press.
+    /// </summary>
+    public void ClearStatus()
     {
-        Chosen = null;
         Status = Problem = null;
     }
 
-    private void Fill(EntryTemplate template)
+    private void Fill()
     {
-        Status = Problem = null;
+        if (Chosen is not { } template)
+        {
+            return;
+        }
+
+        ClearStatus();
         _header.FillDescription(template.Name);
         _receipt.Fill(template);
     }
@@ -101,7 +108,7 @@ public sealed class ReceiptTemplates : ObservableObject
     /// </summary>
     private void Save()
     {
-        Status = Problem = null;
+        ClearStatus();
         var hasName = _header.RequireDescription(Strings.TemplateNeedsDescription);
         var template = _receipt.TryBuildTemplate(_header.TrimmedDescription, SaveAmount);
         if (!hasName || template is null)
@@ -122,6 +129,6 @@ public sealed class ReceiptTemplates : ObservableObject
         // A template with the name of another takes its place, so there are as many templates as before.
         var changedOne = saved.Templates.Count == settings.Templates.Count;
         Templates = _books.Templates();
-        Status = Texts.Format(changedOne ? Strings.TemplateChanged : Strings.TemplateSaved, template.Name);
+        Status = Texts.SavedNow(changedOne ? Strings.TemplateChanged : Strings.TemplateSaved, template.Name);
     }
 }

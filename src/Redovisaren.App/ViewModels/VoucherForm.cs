@@ -113,12 +113,15 @@ public sealed class VoucherForm : ObservableObject
         _booked(voucher);
     }
 
-    /// <summary>Empties the form after a booking. The date and who paid stay, since vouchers often come several from one day and one statement.</summary>
+    /// <summary>
+    /// Empties the form after a booking. The date, who paid and the chosen template stay, since vouchers often come
+    /// several from one day, one statement and one template.
+    /// </summary>
     private void ClearForNextVoucher()
     {
         Header.ClearDescription();
         Receipt.Clear();
-        Templates.Clear();
+        Templates.ClearStatus();
         Free.Clear();
         Documents.Clear();
     }

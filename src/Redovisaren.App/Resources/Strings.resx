@@ -527,8 +527,11 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="TemplateLabel" xml:space="preserve">
     <value>N_y från mall</value>
   </data>
+  <data name="FillFromTemplateButton" xml:space="preserve">
+    <value>Fyll i</value>
+  </data>
   <data name="TemplateHint" xml:space="preserve">
-    <value>Mallen fyller i allt utom datumet och underlaget, och beloppet om det inte är sparat i mallen.</value>
+    <value>Välj en mall och tryck Fyll i. Mallen fyller i allt utom datumet och underlaget, och beloppet om det inte är sparat i mallen.</value>
   </data>
   <data name="NoTemplatesHint" xml:space="preserve">
     <value>Inga mallar ännu. Ett kvitto som kommer igen, till exempel kontorshyran, kan du spara som mall längst ner på fliken, så fyller mallen i det nästa gång.</value>
@@ -543,10 +546,10 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Spara b_eloppet i mallen</value>
   </data>
   <data name="TemplateSaved" xml:space="preserve">
-    <value>Mallen {0} är sparad.</value>
+    <value>Mallen {1} sparades kl. {0}.</value>
   </data>
   <data name="TemplateChanged" xml:space="preserve">
-    <value>Mallen {0} är ändrad.</value>
+    <value>Mallen {1} ändrades kl. {0}.</value>
   </data>
   <data name="TemplateNotSaved" xml:space="preserve">
     <value>Mallen sparades inte. Rätta felen som visas ovanför.</value>

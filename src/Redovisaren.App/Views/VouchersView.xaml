@@ -91,8 +91,15 @@
         <DataTemplate x:Key="TemplateChoice">
             <StackPanel Margin="0,0,0,12">
                 <Label Content="{x:Static res:Strings.TemplateLabel}" Target="{Binding ElementName=Template}" />
-                <ComboBox x:Name="Template" ItemsSource="{Binding Templates}" DisplayMemberPath="Name" SelectedItem="{Binding Chosen}"
-                          IsEnabled="{Binding HasTemplates}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="Template" ItemsSource="{Binding Templates}" DisplayMemberPath="Name" SelectedItem="{Binding Chosen}"
+                              IsEnabled="{Binding HasTemplates}" />
+                    <Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static res:Strings.FillFromTemplateButton}" Command="{Binding FillCommand}" />
+                </Grid>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding ChoiceHint}" />
             </StackPanel>
         </DataTemplate>

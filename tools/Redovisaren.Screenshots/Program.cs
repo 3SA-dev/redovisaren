@@ -187,6 +187,7 @@ internal static class Program
         // The next month's invoice, filled in from the template and given its date. Its document is still to be attached.
         Book(voucher);
         voucher.Templates.Chosen = voucher.Templates.Templates.Single();
+        voucher.Templates.FillCommand.Execute(null);
         voucher.Header.Date = "10.4.2026";
         Save(main, output, "19-from-template.png", wholePage: true);
 
