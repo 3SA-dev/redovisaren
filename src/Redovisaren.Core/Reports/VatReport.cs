@@ -26,7 +26,18 @@ public sealed record VatReportField(VatReturnFieldInfo Info, Money? Amount, IRea
 /// <param name="ByVatCodes">What the VAT codes put on the account in the period: their debits minus their credits.</param>
 /// <param name="OnAccount">What the account got in the period: its debits minus its credits.</param>
 /// <param name="Differences">The vouchers that make the difference, each with its part of it, in the order of the dagbok.</param>
-public sealed record VatAccountCheck(string AccountNumber, Money ByVatCodes, Money OnAccount, IReadOnlyList<VatReportEntry> Differences)
+/// <param name="LeftToCheck">
+/// The differences of the vouchers that still count in the books, which the owner should check: all but those of a
+/// corrected voucher and of a correction that undoes one, also when the other voucher of the two is outside the period.
+/// When the period holds every voucher of each chain of corrections, such as the whole fiscal year, they add up to
+/// <see cref="Difference"/>.
+/// </param>
+public sealed record VatAccountCheck(
+    string AccountNumber,
+    Money ByVatCodes,
+    Money OnAccount,
+    IReadOnlyList<VatReportEntry> Differences,
+    IReadOnlyList<VatReportEntry> LeftToCheck)
 {
     /// <summary>What the account got beyond what the VAT codes put on it.</summary>
     public Money Difference => OnAccount - ByVatCodes;
@@ -37,33 +48,7 @@ public sealed record VatAccountCheck(string AccountNumber, Money ByVatCodes, Mon
     /// </summary>
     public bool Agrees => Differences.Count == 0;
 
-    /// <summary>
-    /// The differences left to check: all but each voucher and its correction within the period whose differences cancel
-    /// out. They add up to <see cref="Difference"/>.
-    /// </summary>
-    public IReadOnlyList<VatReportEntry> LeftToCheck
-    {
-        get
-        {
-            var left = Differences.ToList();
-
-            // The oldest correction first, so that when a correction is itself corrected, the last correction is left:
-            // the only voucher of the chain that can still be corrected.
-            foreach (var correction in Differences.Where(entry => entry.Voucher.CorrectsNumber is not null).OrderBy(entry => entry.Voucher.Number))
-            {
-                var corrected = left.Find(entry => entry.Voucher.Number == correction.Voucher.CorrectsNumber && entry.Amount == -correction.Amount);
-                if (corrected is not null)
-                {
-                    left.Remove(corrected);
-                    left.Remove(correction);
-                }
-            }
-
-            return left;
-        }
-    }
-
-    /// <summary>The vouchers and corrections whose differences cancel out, which need nothing more: all differences but those <see cref="LeftToCheck"/>.</summary>
+    /// <summary>The differences of corrected vouchers and of corrections that undo one, which need nothing more: all but those <see cref="LeftToCheck"/>.</summary>
     public IReadOnlyList<VatReportEntry> Cancelling => [.. Differences.Except(LeftToCheck)];
 }
 
@@ -107,7 +92,7 @@ public sealed class VatReport
             }),
         ];
 
-        AccountChecks = [.. new[] { accounts.InputVatAccount, accounts.OutputVatAccount }.Distinct().Select(account => Check(account, lines, accounts))];
+        AccountChecks = [.. new[] { accounts.InputVatAccount, accounts.OutputVatAccount }.Distinct().Select(account => Check(account, lines, accounts, ledger))];
         IsWholeTaxPeriod = period.Start == new DateOnly(period.Start.Year, 1, 1) && period.End == new DateOnly(period.Start.Year, 12, 31);
     }
 
@@ -154,19 +139,41 @@ public sealed class VatReport
     }
 
     /// <summary>Compares a VAT account with the lines that their VAT codes put on it, according to the settings.</summary>
-    private static VatAccountCheck Check(string account, IReadOnlyList<(Voucher Voucher, VoucherLine Line)> lines, VatAccounts accounts)
+    private static VatAccountCheck Check(string account, IReadOnlyList<(Voucher Voucher, VoucherLine Line)> lines, VatAccounts accounts, IReadOnlyLedger ledger)
     {
         Money OnAccount(VoucherLine line) => line.AccountNumber == account ? line.Amount : Money.Zero;
         Money ByVatCode(VoucherLine line) =>
             line.Vat is { Role: not VatLineRole.Base } vat && accounts.AccountFor(vat.Role) == account ? line.Amount : Money.Zero;
 
-        var differences = PerVoucher(lines.Select(entry => (entry.Voucher, OnAccount(entry.Line) - ByVatCode(entry.Line))))
-            .Where(entry => !entry.Amount.IsZero);
+        IReadOnlyList<VatReportEntry> differences =
+            [.. PerVoucher(lines.Select(entry => (entry.Voucher, OnAccount(entry.Line) - ByVatCode(entry.Line)))).Where(entry => !entry.Amount.IsZero)];
         return new VatAccountCheck(
             account,
             Money.Sum(lines.Select(entry => ByVatCode(entry.Line))),
             Money.Sum(lines.Select(entry => OnAccount(entry.Line))),
-            [.. differences]);
+            differences,
+            [.. differences.Where(entry => StillCounts(entry.Voucher, ledger))]);
+    }
+
+    /// <summary>
+    /// Whether a voucher still counts in the books: it is not corrected, and it books the lines of the first voucher of
+    /// its chain of corrections, not their reversal. A correction reverses every line of the voucher it corrects, so the
+    /// correction of a correction books the first voucher's lines again.
+    /// </summary>
+    private static bool StillCounts(Voucher voucher, IReadOnlyLedger ledger)
+    {
+        if (ledger.CorrectionOf(voucher.Number) is not null)
+        {
+            return false;
+        }
+
+        var reversals = 0;
+        for (Voucher? current = voucher; current?.CorrectsNumber is int corrected; current = ledger.FindVoucher(corrected))
+        {
+            reversals++;
+        }
+
+        return reversals % 2 == 0;
     }
 
     /// <summary>Adds up the parts of each voucher, keeping the order of the vouchers.</summary>

@@ -221,6 +221,22 @@ public class VatReportTests
     }
 
     [Fact]
+    public void AVoucherAndItsCorrectionInDifferentPeriodsAreNotLeftToCheck()
+    {
+        var books = NewLedger();
+        BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
+        CorrectOrFail(books, 1, new DateOnly(2026, 4, 2));
+
+        var march = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 1, 1), new DateOnly(2026, 3, 31)));
+        var april = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 4, 1), new DateOnly(2026, 6, 30)));
+
+        Assert.Equal([1], march.Cancelling.Select(e => e.Voucher.Number));
+        Assert.Empty(march.LeftToCheck);
+        Assert.Equal([2], april.Cancelling.Select(e => e.Voucher.Number));
+        Assert.Empty(april.LeftToCheck);
+    }
+
+    [Fact]
     public void VatWithACodeOnAnotherAccountThanTheSettingsSayIsADifference()
     {
         var books = NewLedger();
@@ -330,5 +346,6 @@ public class VatReportTests
     private static void BookVatWithoutCode(Ledger books, DateOnly date, decimal vat) =>
         BookOrFail(books, new VoucherDraft(date, "Kontorsmaterial", [Line(OfficeSupplies, 4 * vat), Line(InputVat, vat), Line(Bank, -5 * vat)]));
 
-    private static VatAccountCheck InputVatCheck(Ledger books) => Report(books).AccountChecks.Single(c => c.AccountNumber == InputVat);
+    private static VatAccountCheck InputVatCheck(Ledger books, ReportPeriod? period = null) =>
+        Report(books, period).AccountChecks.Single(c => c.AccountNumber == InputVat);
 }
