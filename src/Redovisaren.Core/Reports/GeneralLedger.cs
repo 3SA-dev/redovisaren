@@ -61,11 +61,8 @@ public sealed class GeneralLedger
     {
         ArgumentNullException.ThrowIfNull(ledger);
         ArgumentNullException.ThrowIfNull(period);
-        var journal = new Journal(ledger, period);
+        var lines = new Journal(ledger, period).Lines.ToLookup(entry => entry.Line.AccountNumber);
         var openingBalances = ledger.BalancesBefore(period.Start);
-        var lines = journal.Vouchers
-            .SelectMany(voucher => voucher.Lines, (voucher, line) => (Voucher: voucher, Line: line))
-            .ToLookup(entry => entry.Line.AccountNumber);
 
         Accounts =
         [
