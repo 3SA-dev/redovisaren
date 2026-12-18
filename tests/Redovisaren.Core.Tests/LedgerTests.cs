@@ -176,6 +176,19 @@ public class LedgerTests
     }
 
     [Fact]
+    public void RefusesBooksWhereACorrectionDoesNotReverseTheVoucherItCorrects()
+    {
+        var first = NewLedger();
+        var original = BookOrFail(first, Purchase(20m));
+        var halfReversed = Voucher.Restore(2, new(2026, 4, 1), "Rättelse", Purchase(-15m).Lines, original.Number);
+
+        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), [original, halfReversed]));
+
+        Assert.Equal(2, error.VoucherNumber);
+        Assert.Equal(VoucherErrorKind.CorrectionDoesNotReverse, error.VoucherError?.Kind);
+    }
+
+    [Fact]
     public void OldVouchersOnAnAccountMadeInactiveSinceStayAndCanBeCorrected()
     {
         var old = new[] { Voucher.Restore(1, new(2026, 1, 5), "Gammalt", [Line(RetiredAccount, 1m), Line(OwnerLoan, -1m)], null) };

@@ -19,6 +19,9 @@ public enum VoucherErrorKind
 
     /// <summary>Only in books read back: the voucher numbers do not run without gaps.</summary>
     NumberOutOfSequence,
+
+    /// <summary>Only in books read back: a correction does not reverse every line of the voucher it corrects.</summary>
+    CorrectionDoesNotReverse,
 }
 
 /// <param name="Kind">What is wrong.</param>

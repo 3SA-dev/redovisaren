@@ -218,7 +218,7 @@ public sealed class Ledger : IReadOnlyLedger
     /// <param name="correctsNumber">The voucher it corrects, if it is a correction.</param>
     private BookingResult BookChecked(VoucherDraft draft, IEnumerable<VoucherError> ruleErrors, int? correctsNumber)
     {
-        var errors = ruleErrors.Concat(CorrectionErrors(correctsNumber)).ToList();
+        var errors = ruleErrors.Concat(CorrectionErrors(correctsNumber, draft.Lines)).ToList();
         if (errors.Count > 0)
         {
             return BookingResult.Refused(errors);
@@ -238,7 +238,7 @@ public sealed class Ledger : IReadOnlyLedger
         }
 
         var draft = new VoucherDraft(voucher.Date, voucher.Description, voucher.Lines);
-        var errors = VoucherValidator.ValidateRestored(draft, Chart, FiscalYear).Concat(CorrectionErrors(voucher.CorrectsNumber)).ToList();
+        var errors = VoucherValidator.ValidateRestored(draft, Chart, FiscalYear).Concat(CorrectionErrors(voucher.CorrectsNumber, voucher.Lines)).ToList();
         if (errors.Count > 0)
         {
             throw new InvalidBooksException(voucher.Number, errors[0]);
@@ -247,21 +247,32 @@ public sealed class Ledger : IReadOnlyLedger
         _vouchers.Add(voucher);
     }
 
-    /// <summary>A correction must point to an earlier voucher, and a voucher can be corrected only once.</summary>
-    private IEnumerable<VoucherError> CorrectionErrors(int? correctsNumber)
+    /// <summary>
+    /// A correction must point to an earlier voucher, a voucher can be corrected only once, and a correction reverses
+    /// every line of the voucher it corrects, so that the two cancel out (<see cref="CounterpartOf"/>).
+    /// </summary>
+    /// <param name="correctsNumber">The voucher that the voucher corrects, if it is a correction.</param>
+    /// <param name="lines">The lines of the voucher.</param>
+    private IEnumerable<VoucherError> CorrectionErrors(int? correctsNumber, IEnumerable<VoucherLine> lines)
     {
         if (correctsNumber is not int number)
         {
             return [];
         }
 
-        if (FindVoucher(number) is null)
+        var corrected = FindVoucher(number);
+        if (corrected is null)
         {
             return [new VoucherError(VoucherErrorKind.CorrectedVoucherNotFound)];
         }
 
-        return CorrectionOf(number) is not null
-            ? [new VoucherError(VoucherErrorKind.VoucherAlreadyCorrected)]
-            : [];
+        if (CorrectionOf(number) is not null)
+        {
+            return [new VoucherError(VoucherErrorKind.VoucherAlreadyCorrected)];
+        }
+
+        return lines.SequenceEqual(corrected.ReversedLines())
+            ? []
+            : [new VoucherError(VoucherErrorKind.CorrectionDoesNotReverse)];
     }
 }
