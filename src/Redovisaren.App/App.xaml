@@ -221,6 +221,10 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- The heading across a list above a group of its rows, such as an account in the huvudbok. -->
+        <DataTemplate x:Key="GroupHeading">
+            <TextBlock Style="{StaticResource SectionHeading}" Margin="6,16,6,6" TextWrapping="Wrap" Text="{Binding Name}" />
+        </DataTemplate>
 
         <!-- The pages. The window shows a view model, and these templates say how each one looks. -->
         <DataTemplate DataType="{x:Type vm:StartViewModel}">
