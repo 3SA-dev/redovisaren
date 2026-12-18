@@ -109,7 +109,7 @@ public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm pe
         var report = new VatReport(books, period, File.Settings().Vat, VatRateTable.Finland);
         PeriodNote = report.IsWholeTaxPeriod ? null : Strings.VatNotWholeTaxPeriod;
         UnplacedNote = Texts.VatUnplaced(report.Unplaced);
-        DifferenceNote = report.AccountChecks.Any(check => check.Uncorrected.Count > 0) ? Strings.VatAccountsDifferNote : null;
+        DifferenceNote = report.AccountChecks.Any(check => check.LeftToCheck.Count > 0) ? Strings.VatAccountsDifferNote : null;
         return
         [
             .. report.Fields.Select(field => VatReportRow.For(field, period)),

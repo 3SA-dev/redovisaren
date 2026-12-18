@@ -209,7 +209,7 @@ public static class Texts
             return Strings.VatAccountAgrees;
         }
 
-        var uncorrected = check.Uncorrected;
+        var uncorrected = check.LeftToCheck;
         var corrected = check.Differences.Except(uncorrected).Select(entry => entry.Voucher.Number).ToList();
         List<string> sentences =
         [

@@ -38,30 +38,33 @@ public sealed record VatAccountCheck(string AccountNumber, Money ByVatCodes, Mon
     public bool Agrees => Differences.Count == 0;
 
     /// <summary>
-    /// The differences that are left when each voucher whose correction is also among them is taken out together with
-    /// the correction, if the two cancel out. They add up to <see cref="Difference"/>. Each of them is something to
-    /// check, while a voucher and its correction need nothing more.
+    /// The differences left to check: all but each voucher and its correction within the period whose differences cancel
+    /// out. They add up to <see cref="Difference"/>.
     /// </summary>
-    public IReadOnlyList<VatReportEntry> Uncorrected
+    public IReadOnlyList<VatReportEntry> LeftToCheck
     {
         get
         {
             var left = Differences.ToList();
 
-            // The newest correction first, so that a correction that is itself corrected goes with its own correction,
-            // and the voucher that it corrected is left.
-            foreach (var correction in Differences.Where(entry => entry.Voucher.CorrectsNumber is not null).OrderByDescending(entry => entry.Voucher.Number))
+            // The oldest correction first, so that when a correction is itself corrected, the last correction is left:
+            // the only voucher of the chain that can still be corrected.
+            foreach (var correction in Differences.Where(entry => entry.Voucher.CorrectsNumber is not null).OrderBy(entry => entry.Voucher.Number))
             {
                 var corrected = left.Find(entry => entry.Voucher.Number == correction.Voucher.CorrectsNumber && entry.Amount == -correction.Amount);
-                if (corrected is not null && left.Remove(correction))
+                if (corrected is not null)
                 {
                     left.Remove(corrected);
+                    left.Remove(correction);
                 }
             }
 
             return left;
         }
     }
+
+    /// <summary>The vouchers and corrections whose differences cancel out, which need nothing more: all differences but those <see cref="LeftToCheck"/>.</summary>
+    public IReadOnlyList<VatReportEntry> Cancelling => [.. Differences.Except(LeftToCheck)];
 }
 
 /// <summary>

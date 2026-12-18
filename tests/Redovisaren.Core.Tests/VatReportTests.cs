@@ -186,11 +186,12 @@ public class VatReportTests
         Assert.Equal(Money.Zero, input.Difference);
         Assert.False(input.Agrees);
         Assert.Equal([(1, Euros(20m)), (2, Euros(-20m))], input.Differences.Select(e => (e.Voucher.Number, e.Amount)));
-        Assert.Empty(input.Uncorrected);
+        Assert.Equal([1, 2], input.Cancelling.Select(e => e.Voucher.Number));
+        Assert.Empty(input.LeftToCheck);
     }
 
     [Fact]
-    public void OnlyTheDifferencesBesideAVoucherAndItsCorrectionAreLeftToCheck()
+    public void OnlyTheDifferencesOtherThanAVoucherAndItsCorrectionAreLeftToCheck()
     {
         var books = NewLedger();
         BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
@@ -200,12 +201,13 @@ public class VatReportTests
         var input = InputVatCheck(books);
 
         Assert.Equal([1, 2, 3], input.Differences.Select(e => e.Voucher.Number));
-        Assert.Equal([(3, Euros(10m))], input.Uncorrected.Select(e => (e.Voucher.Number, e.Amount)));
-        Assert.Equal(input.Difference, Money.Sum(input.Uncorrected.Select(e => e.Amount)));
+        Assert.Equal([1, 2], input.Cancelling.Select(e => e.Voucher.Number));
+        Assert.Equal([(3, Euros(10m))], input.LeftToCheck.Select(e => (e.Voucher.Number, e.Amount)));
+        Assert.Equal(input.Difference, Money.Sum(input.LeftToCheck.Select(e => e.Amount)));
     }
 
     [Fact]
-    public void ACorrectedCorrectionLeavesTheVoucherThatItCorrectedToCheck()
+    public void WhenACorrectionIsCorrectedTheLastCorrectionIsLeftToCheck()
     {
         var books = NewLedger();
         BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
@@ -214,7 +216,8 @@ public class VatReportTests
 
         var input = InputVatCheck(books);
 
-        Assert.Equal([1], input.Uncorrected.Select(e => e.Voucher.Number));
+        Assert.Equal([1, 2], input.Cancelling.Select(e => e.Voucher.Number));
+        Assert.Equal([3], input.LeftToCheck.Select(e => e.Voucher.Number));
     }
 
     [Fact]
