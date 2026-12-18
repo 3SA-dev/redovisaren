@@ -251,8 +251,6 @@ public sealed class Ledger : IReadOnlyLedger
     /// A correction must point to an earlier voucher, a voucher can be corrected only once, and a correction reverses
     /// every line of the voucher it corrects, so that the two cancel out (<see cref="CounterpartOf"/>).
     /// </summary>
-    /// <param name="correctsNumber">The voucher that the voucher corrects, if it is a correction.</param>
-    /// <param name="lines">The lines of the voucher.</param>
     private IEnumerable<VoucherError> CorrectionErrors(int? correctsNumber, IEnumerable<VoucherLine> lines)
     {
         if (correctsNumber is not int number)

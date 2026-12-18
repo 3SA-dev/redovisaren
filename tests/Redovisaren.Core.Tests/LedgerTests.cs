@@ -178,11 +178,10 @@ public class LedgerTests
     [Fact]
     public void RefusesBooksWhereACorrectionDoesNotReverseTheVoucherItCorrects()
     {
-        var first = NewLedger();
-        var original = BookOrFail(first, Purchase(20m));
-        var halfReversed = Voucher.Restore(2, new(2026, 4, 1), "Rättelse", Purchase(-15m).Lines, original.Number);
+        var original = Voucher.Restore(1, new(2026, 3, 2), "Kontorsmaterial", Purchase(20m).Lines, null);
+        var partialCorrection = Voucher.Restore(2, new(2026, 4, 1), "Rättelse", Purchase(-15m).Lines, original.Number);
 
-        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), [original, halfReversed]));
+        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), [original, partialCorrection]));
 
         Assert.Equal(2, error.VoucherNumber);
         Assert.Equal(VoucherErrorKind.CorrectionDoesNotReverse, error.VoucherError?.Kind);
