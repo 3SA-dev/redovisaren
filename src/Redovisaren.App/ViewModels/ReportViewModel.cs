@@ -14,20 +14,19 @@ namespace Redovisaren.App.ViewModels;
 public abstract record ReportRow(int? VoucherNumber, bool IsTotal);
 
 /// <summary>
-/// A report page, such as the dagbok: the rows of the books for the days in the period form, which the reports share.
-/// Enter or a double-click on a row opens its voucher on the vouchers page. The page is kept while another part of the
-/// books is shown, so that the chosen row is still there when the owner comes back, and it is read again from the
-/// file each time it is shown.
+/// A report page, such as the dagbok: the rows of the books for the days in its period form. Enter or a double-click on
+/// a row opens its voucher on the vouchers page. The page is kept while another part of the books is shown, so that the
+/// chosen row is still there when the owner comes back, and it is read again from the file each time it is shown.
 /// </summary>
 public abstract class ReportViewModel : ObservableObject
 {
     private readonly BookkeepingFile _file;
-    private readonly string _emptyNote;
+    private readonly string? _emptyNote;
 
-    /// <param name="period">The days that the reports show.</param>
+    /// <param name="period">The days that the report shows.</param>
     /// <param name="showVoucher">Opens a voucher, by its number, on the vouchers page.</param>
-    /// <param name="emptyNote">What the page says when the report has no rows.</param>
-    protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string emptyNote)
+    /// <param name="emptyNote">What the page says when the report has no rows, or null for a report that always has rows.</param>
+    protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string? emptyNote)
     {
         _file = file;
         Period = period;
@@ -35,12 +34,12 @@ public abstract class ReportViewModel : ObservableObject
         OpenCommand = new RelayCommand(
             () =>
             {
-                if (Selected?.VoucherNumber is { } number)
+                if (ChosenVoucher is { } number)
                 {
                     showVoucher(number);
                 }
             },
-            () => Selected?.VoucherNumber is not null);
+            () => ChosenVoucher is not null);
     }
 
     public ReportPeriodForm Period { get; }
@@ -60,14 +59,23 @@ public abstract class ReportViewModel : ObservableObject
     public ReportRow? Selected
     {
         get;
-        set => SetProperty(ref field, value);
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnSelectedChanged();
+            }
+        }
     }
 
     /// <summary>A sentence instead of the rows when the report has none, or null.</summary>
     public string? EmptyNote => Rows.Count == 0 ? _emptyNote : null;
 
-    /// <summary>Opens the voucher of the chosen row.</summary>
+    /// <summary>Opens the <see cref="ChosenVoucher"/>.</summary>
     public ICommand OpenCommand { get; }
+
+    /// <summary>The voucher that Enter opens: the voucher of the chosen row, or null.</summary>
+    protected virtual int? ChosenVoucher => Selected?.VoucherNumber;
 
     /// <summary>
     /// Reads the report from the file again, for example after a voucher is booked. The chosen row stays chosen while
@@ -84,4 +92,9 @@ public abstract class ReportViewModel : ObservableObject
     /// <param name="books">The books of the fiscal year, as they are in the file now.</param>
     /// <param name="period">The days to show.</param>
     protected abstract IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period);
+
+    /// <summary>Called when another row is chosen, or none.</summary>
+    protected virtual void OnSelectedChanged()
+    {
+    }
 }

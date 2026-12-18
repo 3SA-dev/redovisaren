@@ -245,6 +245,9 @@
         <DataTemplate DataType="{x:Type vm:GeneralLedgerViewModel}">
             <views:GeneralLedgerView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:VatReportViewModel}">
+            <views:VatReportView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:OpeningBalancesViewModel}">
             <views:OpeningBalancesView />
         </DataTemplate>
@@ -262,9 +265,8 @@
         </DataTemplate>
 
         <!--
-            The days that a report shows, at the top of the dagbok and the huvudbok: the two dates, Visa and Hela
-            räkenskapsperioden, why the dates cannot be shown, and the days that the report shows. Enter in a date
-            field shows the dates.
+            The days that a report shows, at the top of the report: the two dates, Visa and Hela räkenskapsperioden,
+            why the dates cannot be shown, and the days that the report shows. Enter in a date field shows the dates.
         -->
         <DataTemplate DataType="{x:Type vm:ReportPeriodForm}">
             <StackPanel>

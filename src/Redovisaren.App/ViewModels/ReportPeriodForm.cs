@@ -8,8 +8,8 @@ using Redovisaren.Core.Reports;
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>
-/// The days that the dagbok and the huvudbok show, typed as two dates: the whole fiscal year to begin with, or for
-/// example a month, to compare with a bank statement. The two reports share it, so that both show the same days.
+/// The days that a report shows, typed as two dates: the whole fiscal year to begin with, or for example a month, to
+/// compare with a bank statement. The dagbok and the huvudbok share one, so that both show the same days.
 /// </summary>
 public sealed class ReportPeriodForm : ObservableObject
 {

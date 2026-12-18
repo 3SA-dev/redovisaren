@@ -144,8 +144,74 @@ public static class Texts
         };
     }
 
+    /// <summary>A part of the VAT return, as MinSkatt names it.</summary>
+    public static string VatSection(VatReturnSection section) => section switch
+    {
+        VatReturnSection.DomesticSalesTax => Strings.VatSectionDomesticSalesTax,
+        VatReturnSection.PurchaseAndImportTax => Strings.VatSectionPurchaseAndImportTax,
+        VatReturnSection.DeductibleTax => Strings.VatSectionDeductibleTax,
+        VatReturnSection.TaxToPay => Strings.VatSectionTaxToPay,
+        VatReturnSection.SalesPurchasesAndImports => Strings.VatSectionSalesPurchasesAndImports,
+        _ => throw new ArgumentOutOfRangeException(nameof(section)),
+    };
+
+    /// <summary>
+    /// A field of the VAT return, as MinSkatt names it. The tax on domestic sales is named by its rates on the days of
+    /// the report, as in "25,5 %", and the tax to pay by whether it is to pay or to get back.
+    /// </summary>
+    public static string VatField(VatReportField field, ReportPeriod period)
+    {
+        if (field.Info.RateKind is { } kind)
+        {
+            var percents = VatRateTable.Finland.PercentsBetween(kind, period.Start, period.End);
+            return percents.Count > 0 ? string.Join(Strings.VatRatesJoin, percents.Select(Percent)) : RateKindName(kind);
+        }
+
+        return field.Info.Field switch
+        {
+            VatReturnField.EuGoodsPurchaseTax => Strings.VatFieldEuGoodsPurchaseTax,
+            VatReturnField.EuServicePurchaseTax => Strings.VatFieldEuServicePurchaseTax,
+            VatReturnField.ImportTax => Strings.VatFieldImportTax,
+            VatReturnField.ConstructionPurchaseTax => Strings.VatFieldConstructionPurchaseTax,
+            VatReturnField.DeductibleTax => Strings.VatFieldDeductibleTax,
+            VatReturnField.TaxToPay => field.Amount?.IsNegative == true ? Strings.VatFieldTaxToGetBack : Strings.VatFieldTaxToPay,
+            VatReturnField.ZeroRateSales => Strings.VatFieldZeroRateSales,
+            VatReturnField.EuGoodsSales => Strings.VatFieldEuGoodsSales,
+            VatReturnField.EuServiceSales => Strings.VatFieldEuServiceSales,
+            VatReturnField.EuGoodsPurchases => Strings.VatFieldEuGoodsPurchases,
+            VatReturnField.EuServicePurchases => Strings.VatFieldEuServicePurchases,
+            VatReturnField.Imports => Strings.VatFieldImports,
+            VatReturnField.ConstructionSales => Strings.VatFieldConstructionSales,
+            VatReturnField.ConstructionPurchases => Strings.VatFieldConstructionPurchases,
+            _ => throw new ArgumentOutOfRangeException(nameof(field)),
+        };
+    }
+
+    /// <summary>What a field of the VAT report holds, or why the program does not fill it in.</summary>
+    public static string VatFieldExplanation(VatReportField field) => field.Info.Source switch
+    {
+        VatFieldSource.VatCodes when field.Entries.Count == 0 => string.Join(' ', VatCodesIn(field.Info), Strings.VatNoEntries),
+        VatFieldSource.VatCodes => VatCodesIn(field.Info),
+        VatFieldSource.OtherFields => Strings.VatTaxToPayExplanation,
+        VatFieldSource.NotForAland => Strings.VatNotForAlandExplanation,
+        VatFieldSource.NotSupported => Strings.VatNotSupportedExplanation,
+        _ => throw new ArgumentOutOfRangeException(nameof(field)),
+    };
+
+    /// <summary>Whether a VAT account agrees with the VAT codes, and if not, what the difference can come from.</summary>
+    public static string VatAccountCheck(VatAccountCheck check) =>
+        check.Differences.Count == 0 ? Strings.VatAccountAgrees : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes));
+
     /// <summary>A VAT rate: "25,5 %".</summary>
     private static string Percent(decimal percent) => Format(Strings.Percent, NumberText.Format(percent, "0.##"));
+
+    /// <summary>Which VAT a field that the VAT codes fill in holds.</summary>
+    private static string VatCodesIn(VatReturnFieldInfo field) => field switch
+    {
+        { RateKind: not null } => Strings.VatSalesTaxExplanation,
+        { Field: VatReturnField.DeductibleTax } => Strings.VatDeductibleTaxExplanation,
+        _ => throw new ArgumentOutOfRangeException(nameof(field)),
+    };
 
     private static string RateKindName(VatRateKind kind) => kind switch
     {
