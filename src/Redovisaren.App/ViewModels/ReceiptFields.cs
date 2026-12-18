@@ -133,9 +133,7 @@ public sealed class ReceiptFields : ObservableObject
     public IReadOnlyList<VoucherLine>? TryBuildLines()
     {
         AmountError = Money.TryParse(Amount, out _) ? null : Strings.AmountNotAnAmount;
-        VatError = Vat is null ? Strings.ChooseVatCode : null;
-        AccountError = AccountNumber is null ? Strings.ChooseAccount : null;
-        PaymentMethodError = PaymentMethod is null ? Strings.ChoosePaymentMethod : null;
+        ShowMissingChoices();
 
         // An error in how the fields go together is shown under the lines already, as soon as the fields are filled in.
         return _date is { } date ? Build(date)?.Draft?.Lines : null;
@@ -151,6 +149,14 @@ public sealed class ReceiptFields : ObservableObject
         Vat = null;
         AccountNumber = null;
         AmountError = VatError = AccountError = PaymentMethodError = null;
+    }
+
+    /// <summary>Says next to each list where nothing is chosen that a choice is needed.</summary>
+    private void ShowMissingChoices()
+    {
+        VatError = Vat is null ? Strings.ChooseVatCode : null;
+        AccountError = AccountNumber is null ? Strings.ChooseAccount : null;
+        PaymentMethodError = PaymentMethod is null ? Strings.ChoosePaymentMethod : null;
     }
 
     /// <summary>Sets a field that the lines are made from, and shows the lines again if it changed.</summary>
