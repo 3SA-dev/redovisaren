@@ -1,3 +1,4 @@
+using System.Globalization;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
@@ -41,6 +42,9 @@ internal static class TestBooks
         "1234567-8",
         VatBooking,
         [new PaymentMethod("Bolagets bankkonto", Bank), new PaymentMethod("Betalt privat", OwnerLoan)]);
+
+    /// <summary>A date written as in ISO 8601 ("2026-03-15"), which reads more easily in a test than three numbers.</summary>
+    public static DateOnly Date(string isoDate) => DateOnly.Parse(isoDate, CultureInfo.InvariantCulture);
 
     public static FiscalYear Year2026(bool locked = false) => new(new(2026, 1, 1), new(2026, 12, 31), locked);
 

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Reports;
 using static Redovisaren.Tests.TestBooks;
@@ -120,6 +119,4 @@ public class ReportTests
         Voucher.Restore(number, draft.Date, draft.Description, draft.Lines, corrects);
 
     private static ReportPeriod Period(string start, string end) => new(Year2026(), Date(start), Date(end));
-
-    private static DateOnly Date(string isoDate) => DateOnly.Parse(isoDate, CultureInfo.InvariantCulture);
 }
