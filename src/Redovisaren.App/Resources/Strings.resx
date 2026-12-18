@@ -921,7 +921,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Ingående moms på inköp i Finland och momsen på tjänster som köpts från utlandet.</value>
   </data>
   <data name="VatNoEntries" xml:space="preserve">
-    <value>Inga verifikat inom perioden har moms i fältet.</value>
+    <value>Programmet har inte fört någon moms inom perioden till fältet.</value>
   </data>
   <data name="VatTaxToPayExplanation" xml:space="preserve">
     <value>Skatten på försäljning och på tjänster som köpts från utlandet, minus momsen som ska dras av. Ett belopp under noll berättigar till återbäring. MinSkatt räknar ut beloppet själv, så kontrollera att det blir detsamma där.</value>
