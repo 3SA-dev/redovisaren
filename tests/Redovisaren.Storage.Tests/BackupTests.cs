@@ -1,5 +1,4 @@
 using Redovisaren.Core.Accounting;
-using Redovisaren.Core.Entries;
 using static Redovisaren.Storage.Tests.TestFiles;
 using static Redovisaren.Tests.TestBooks;
 
