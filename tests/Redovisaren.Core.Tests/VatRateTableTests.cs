@@ -22,6 +22,44 @@ public class VatRateTableTests
         Assert.False(VatRateTable.Finland.TryGetPercent(VatRateKind.General, new DateOnly(2023, 12, 31), out _));
     }
 
+    [Theory]
+    [InlineData(24, VatRateKind.General)]
+    [InlineData(25.5, VatRateKind.General)]
+    [InlineData(14, VatRateKind.Reduced)]
+    [InlineData(13.5, VatRateKind.Reduced)]
+    [InlineData(10, VatRateKind.Lowest)]
+    public void TheKindOfARateIsFoundFromItsPercentageAlsoAfterTheRateHasChanged(double percent, VatRateKind expected)
+    {
+        Assert.True(VatRateTable.Finland.TryGetKind((decimal)percent, out var kind));
+        Assert.Equal(expected, kind);
+    }
+
+    [Fact]
+    public void NoKindIsFoundForAPercentageThatNoRateHasHad()
+    {
+        Assert.False(VatRateTable.Finland.TryGetKind(12m, out _));
+    }
+
+    [Fact]
+    public void NoKindIsFoundForAPercentageThatTwoKindsHaveHad()
+    {
+        var table = new VatRateTable(
+        [
+            new VatRate(VatRateKind.Reduced, 10m, new(2020, 1, 1), new(2020, 12, 31)),
+            new VatRate(VatRateKind.Lowest, 10m, new(2021, 1, 1), null),
+        ]);
+
+        Assert.False(table.TryGetKind(10m, out _));
+    }
+
+    [Fact]
+    public void ThePercentagesOfAPeriodAreTheOnesThatApplyOnSomeDayOfIt()
+    {
+        Assert.Equal([24m, 25.5m], VatRateTable.Finland.PercentsBetween(VatRateKind.General, new(2024, 1, 1), new(2024, 12, 31)));
+        Assert.Equal([13.5m], VatRateTable.Finland.PercentsBetween(VatRateKind.Reduced, new(2026, 1, 1), new(2026, 12, 31)));
+        Assert.Equal([14m], VatRateTable.Finland.PercentsBetween(VatRateKind.Reduced, new(2025, 12, 31), new(2025, 12, 31)));
+    }
+
     [Fact]
     public void RefusesOverlappingRatesOfTheSameKind()
     {

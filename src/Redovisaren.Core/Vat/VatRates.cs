@@ -80,4 +80,25 @@ public sealed class VatRateTable
         percent = 0m;
         return false;
     }
+
+    /// <summary>
+    /// Finds the kind of rate that has or had a percentage, for example <see cref="VatRateKind.General"/> for both 24 %
+    /// and 25,5 %. The VAT return has a field for each kind, and a booked line keeps only its percentage. False when no
+    /// kind has had the percentage, or more than one has.
+    /// </summary>
+    public bool TryGetKind(decimal percent, out VatRateKind kind)
+    {
+        var kinds = _rates.Where(r => r.Percent == percent).Select(r => r.Kind).Distinct().ToList();
+        kind = kinds.Count == 1 ? kinds[0] : default;
+        return kinds.Count == 1;
+    }
+
+    /// <summary>The percentages of a kind that apply on some day from <paramref name="start"/> to <paramref name="end"/>, oldest first.</summary>
+    public IReadOnlyList<decimal> PercentsBetween(VatRateKind kind, DateOnly start, DateOnly end) =>
+    [
+        .. _rates
+            .Where(r => r.Kind == kind && r.ValidFrom <= end && (r.ValidTo is null || r.ValidTo >= start))
+            .OrderBy(r => r.ValidFrom)
+            .Select(r => r.Percent),
+    ];
 }
