@@ -93,6 +93,12 @@ public sealed class BookkeepingFile : IDisposable
                 {
                     file.ReadBooks(year);
                 }
+
+                // A file made before files had revisions gets its first one, by a change of nothing.
+                if (file.ReadRevision() is null)
+                {
+                    file.Write(_ => { });
+                }
             });
         }
         catch (SqliteException e) when (FileErrorKind(e) is { } kind)
@@ -129,6 +135,17 @@ public sealed class BookkeepingFile : IDisposable
     public ChartOfAccounts Chart() => new(Query(
         "SELECT number, name, type, is_active FROM account",
         row => new Account(row.GetString(0), row.GetString(1), ParseEnum<AccountType>(row.GetString(2)), row.GetBoolean(3))));
+
+    /// <summary>
+    /// A value that changes with every change to the file. A copy with the same revision as the file holds
+    /// everything that the file holds.
+    /// </summary>
+    /// <remarks>
+    /// Each revision is a new random value rather than a count, so that two files that went separate ways, such as
+    /// a restored copy and the file it was copied from, never get the same revision for different books.
+    /// </remarks>
+    public string Revision() =>
+        ReadRevision() ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no revision.");
 
     /// <summary>The fiscal years in the file, oldest first.</summary>
     public IReadOnlyList<FiscalYear> FiscalYears() => [.. StoredYears().Select(y => y.Year)];
@@ -811,13 +828,24 @@ public sealed class BookkeepingFile : IDisposable
         return errors;
     }
 
-    /// <summary>Makes a change in one transaction: either all of it is written, or none of it.</summary>
+    /// <summary>
+    /// Makes a change in one transaction: either all of it is written, or none of it. The file gets a new
+    /// revision in the same transaction.
+    /// </summary>
     private void Write(Action<SqliteTransaction> change)
     {
         using var transaction = _connection.BeginTransaction();
         change(transaction);
+        Execute(
+            transaction,
+            "INSERT INTO file_info (key, value) VALUES ('revision', $revision) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            ("$revision", Guid.NewGuid().ToString("N")));
         transaction.Commit();
     }
+
+    /// <summary>The file's revision, or null in a file made before files had revisions.</summary>
+    private string? ReadRevision() =>
+        Query("SELECT value FROM file_info WHERE key = 'revision'", row => row.GetString(0)).SingleOrDefault();
 
     private void Execute(SqliteTransaction? transaction, string sql, params (string Name, object? Value)[] parameters)
     {
