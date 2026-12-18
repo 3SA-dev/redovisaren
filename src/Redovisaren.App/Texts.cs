@@ -310,9 +310,7 @@ public static class Texts
     /// <param name="year">The fiscal year on the page.</param>
     /// <param name="except">The voucher on the page, which is not mentioned.</param>
     public static string? AlsoBelongsTo(IEnumerable<VoucherReference> vouchers, FiscalYear year, int? except = null) =>
-        VoucherSentence(
-            Strings.DocumentAlsoBelongsTo,
-            vouchers.Where(voucher => voucher.FiscalYearStart == year.Start && voucher.Number != except).Select(voucher => voucher.Number));
+        VoucherSentence(Strings.DocumentAlsoBelongsTo, NumbersIn(vouchers, year).Where(number => number != except));
 
     /// <summary>A sentence that names vouchers by their numbers, as in "3, 7", or null when there are none.</summary>
     /// <param name="format">The sentence, with {0} where the numbers go.</param>
@@ -322,6 +320,10 @@ public static class Texts
         var list = numbers.ToList();
         return list.Count > 0 ? Format(format, string.Join(", ", list)) : null;
     }
+
+    /// <summary>The numbers of those of the vouchers that are booked in a fiscal year.</summary>
+    private static IEnumerable<int> NumbersIn(IEnumerable<VoucherReference> vouchers, FiscalYear year) =>
+        vouchers.Where(voucher => voucher.FiscalYearStart == year.Start).Select(voucher => voucher.Number);
 
     /// <summary>Why no backup could be made, as a sentence that says what to do.</summary>
     /// <param name="error">What went wrong.</param>
