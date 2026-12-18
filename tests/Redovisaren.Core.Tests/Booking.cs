@@ -18,9 +18,14 @@ internal static class Booking
         return result.Draft!;
     }
 
-    public static Voucher BookOrFail(Ledger ledger, VoucherDraft draft)
+    public static Voucher BookOrFail(Ledger ledger, VoucherDraft draft) => Booked(ledger.Book(draft));
+
+    /// <summary>Books the correction of a voucher, dated <paramref name="date"/>.</summary>
+    public static Voucher CorrectOrFail(Ledger ledger, int number, DateOnly date) =>
+        Booked(ledger.BookCorrection(number, date, $"Rättelse av verifikat {number}"));
+
+    private static Voucher Booked(BookingResult result)
     {
-        var result = ledger.Book(draft);
         Assert.True(result.Succeeded, $"Booking was refused: {string.Join(", ", result.Errors.Select(e => e.Kind))}.");
         return result.Voucher!;
     }

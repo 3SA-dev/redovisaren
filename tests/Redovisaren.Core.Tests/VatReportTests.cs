@@ -95,7 +95,7 @@ public class VatReportTests
     {
         var books = NewLedger();
         Book(books, SaleEntry(125.50m));
-        Assert.True(books.BookCorrection(1, new DateOnly(2026, 3, 16), "Rättelse av verifikat 1").Succeeded);
+        CorrectOrFail(books, 1, new DateOnly(2026, 3, 16));
 
         var field = FieldOf(Report(books), VatReturnField.GeneralRateTax);
 
@@ -164,7 +164,7 @@ public class VatReportTests
     {
         var books = NewLedger();
         Book(books, PurchaseEntry(12.40m));
-        BookOrFail(books, new VoucherDraft(new DateOnly(2026, 3, 16), "Kontorsstol", [Line(OfficeSupplies, 80m), Line(InputVat, 20m), Line(Bank, -100m)]));
+        BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
 
         var checks = Report(books).AccountChecks;
 
@@ -178,10 +178,10 @@ public class VatReportTests
     public void VatWithoutAVatCodeAndItsCorrectionAreBothShownAlthoughTheyCancelOut()
     {
         var books = NewLedger();
-        BookOrFail(books, new VoucherDraft(new DateOnly(2026, 3, 16), "Kontorsstol", [Line(OfficeSupplies, 80m), Line(InputVat, 20m), Line(Bank, -100m)]));
-        Assert.True(books.BookCorrection(1, new DateOnly(2026, 3, 17), "Rättelse av verifikat 1").Succeeded);
+        BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
+        CorrectOrFail(books, 1, new DateOnly(2026, 3, 17));
 
-        var input = Report(books).AccountChecks.Single(c => c.AccountNumber == InputVat);
+        var input = InputVatCheck(books);
 
         Assert.Equal(Money.Zero, input.Difference);
         Assert.False(input.Agrees);
@@ -193,11 +193,11 @@ public class VatReportTests
     public void OnlyTheDifferencesBesideAVoucherAndItsCorrectionAreLeftToCheck()
     {
         var books = NewLedger();
-        BookOrFail(books, new VoucherDraft(new DateOnly(2026, 3, 16), "Kontorsstol", [Line(OfficeSupplies, 80m), Line(InputVat, 20m), Line(Bank, -100m)]));
-        Assert.True(books.BookCorrection(1, new DateOnly(2026, 3, 17), "Rättelse av verifikat 1").Succeeded);
-        BookOrFail(books, new VoucherDraft(new DateOnly(2026, 3, 18), "Pärmar", [Line(OfficeSupplies, 40m), Line(InputVat, 10m), Line(Bank, -50m)]));
+        BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
+        CorrectOrFail(books, 1, new DateOnly(2026, 3, 17));
+        BookVatWithoutCode(books, new DateOnly(2026, 3, 18), 10m);
 
-        var input = Report(books).AccountChecks.Single(c => c.AccountNumber == InputVat);
+        var input = InputVatCheck(books);
 
         Assert.Equal([1, 2, 3], input.Differences.Select(e => e.Voucher.Number));
         Assert.Equal([(3, Euros(10m))], input.Uncorrected.Select(e => (e.Voucher.Number, e.Amount)));
@@ -208,11 +208,11 @@ public class VatReportTests
     public void ACorrectedCorrectionLeavesTheVoucherThatItCorrectedToCheck()
     {
         var books = NewLedger();
-        BookOrFail(books, new VoucherDraft(new DateOnly(2026, 3, 16), "Kontorsstol", [Line(OfficeSupplies, 80m), Line(InputVat, 20m), Line(Bank, -100m)]));
-        Assert.True(books.BookCorrection(1, new DateOnly(2026, 3, 17), "Rättelse av verifikat 1").Succeeded);
-        Assert.True(books.BookCorrection(2, new DateOnly(2026, 3, 18), "Rättelse av verifikat 2").Succeeded);
+        BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
+        CorrectOrFail(books, 1, new DateOnly(2026, 3, 17));
+        CorrectOrFail(books, 2, new DateOnly(2026, 3, 18));
 
-        var input = Report(books).AccountChecks.Single(c => c.AccountNumber == InputVat);
+        var input = InputVatCheck(books);
 
         Assert.Equal([1], input.Uncorrected.Select(e => e.Voucher.Number));
     }
@@ -322,4 +322,10 @@ public class VatReportTests
 
     /// <summary>Books an entry as the receipt form does.</summary>
     private static void Book(Ledger books, SimpleEntry entry, VatAccounts? accounts = null) => BookOrFail(books, Build(entry, accounts));
+
+    /// <summary>Books VAT on the input VAT account without a VAT code, as on the Fri tab: office supplies with 25 % VAT on top.</summary>
+    private static void BookVatWithoutCode(Ledger books, DateOnly date, decimal vat) =>
+        BookOrFail(books, new VoucherDraft(date, "Kontorsmaterial", [Line(OfficeSupplies, 4 * vat), Line(InputVat, vat), Line(Bank, -5 * vat)]));
+
+    private static VatAccountCheck InputVatCheck(Ledger books) => Report(books).AccountChecks.Single(c => c.AccountNumber == InputVat);
 }
