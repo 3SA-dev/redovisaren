@@ -1,0 +1,234 @@
+using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
+using Redovisaren.Core.Reports;
+using Redovisaren.Core.Vat;
+using static Redovisaren.Tests.TestBooks;
+
+namespace Redovisaren.Core.Tests;
+
+public class VatReportTests
+{
+    private static readonly VatReturnField[] SalesTaxFields = [VatReturnField.GeneralRateTax, VatReturnField.ReducedRateTax, VatReturnField.LowestRateTax];
+
+    [Theory]
+    [InlineData(VatRateKind.General, VatReturnField.GeneralRateTax, 25.50)]
+    [InlineData(VatRateKind.Reduced, VatReturnField.ReducedRateTax, 14.93)]
+    [InlineData(VatRateKind.Lowest, VatReturnField.LowestRateTax, 11.41)]
+    public void TheVatOnADomesticSaleIsTaxInTheFieldOfItsRate(VatRateKind kind, VatReturnField expected, double vat)
+    {
+        var books = NewLedger();
+        Book(books, Sale(125.50m, kind));
+
+        var report = Report(books);
+
+        Assert.All(SalesTaxFields, field => Assert.Equal(field == expected ? Euros((decimal)vat) : Money.Zero, AmountOf(report, field)));
+        Assert.Equal(Money.Zero, AmountOf(report, VatReturnField.DeductibleTax));
+    }
+
+    [Theory]
+    [InlineData(VatRateKind.General, 2.52)]
+    [InlineData(VatRateKind.Reduced, 1.47)]
+    [InlineData(VatRateKind.Lowest, 1.13)]
+    public void TheVatOnADomesticPurchaseIsDeductibleWhateverItsRate(VatRateKind kind, double vat)
+    {
+        var books = NewLedger();
+        Book(books, PurchaseEntry(12.40m, VatCode.DomesticPurchase, kind));
+
+        var report = Report(books);
+
+        Assert.Equal(Euros((decimal)vat), AmountOf(report, VatReturnField.DeductibleTax));
+        Assert.All(SalesTaxFields, field => Assert.Equal(Money.Zero, AmountOf(report, field)));
+    }
+
+    [Fact]
+    public void TheVatOnAServiceBoughtFromAbroadIsBothTaxAtItsRateAndDeductibleTax()
+    {
+        var books = NewLedger();
+        Book(books, PurchaseEntry(20.00m, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices });
+
+        var report = Report(books);
+
+        Assert.Equal(Euros(5.10m), AmountOf(report, VatReturnField.GeneralRateTax));
+        Assert.Equal(Euros(5.10m), AmountOf(report, VatReturnField.DeductibleTax));
+        Assert.Equal(Money.Zero, AmountOf(report, VatReturnField.TaxToPay));
+        Assert.Null(AmountOf(report, VatReturnField.EuServicePurchaseTax));
+        Assert.Null(AmountOf(report, VatReturnField.EuServicePurchases));
+    }
+
+    [Fact]
+    public void AnEntryWithoutVatIsInNoField()
+    {
+        var books = NewLedger();
+        Book(books, PurchaseEntry(12.40m, VatCode.None));
+
+        var report = Report(books);
+
+        Assert.All(report.Fields, field =>
+        {
+            Assert.True(field.Amount is null || field.Amount == Money.Zero);
+            Assert.Empty(field.Entries);
+        });
+    }
+
+    [Fact]
+    public void TheTaxToPayIsTheTaxOnSalesMinusTheDeductibleTax()
+    {
+        var books = NewLedger();
+        Book(books, Sale(125.50m));
+        Book(books, PurchaseEntry(12.40m));
+
+        Assert.Equal(Euros(22.98m), AmountOf(Report(books), VatReturnField.TaxToPay));
+    }
+
+    [Fact]
+    public void TheTaxToPayIsBelowZeroWhenMoreVatIsDeductedThanOwed()
+    {
+        var books = NewLedger();
+        Book(books, PurchaseEntry(12.40m));
+
+        Assert.Equal(Euros(-2.52m), AmountOf(Report(books), VatReturnField.TaxToPay));
+    }
+
+    [Fact]
+    public void ACorrectionTakesAwayTheVatOfTheVoucherItCorrects()
+    {
+        var books = NewLedger();
+        Book(books, Sale(125.50m));
+        Assert.True(books.BookCorrection(1, new DateOnly(2026, 3, 2), "Rättelse av verifikat 1").Succeeded);
+
+        var field = FieldOf(Report(books), VatReturnField.GeneralRateTax);
+
+        Assert.Equal(Money.Zero, field.Amount);
+        Assert.Equal([(1, Euros(25.50m)), (2, Euros(-25.50m))], field.Entries.Select(e => (e.Voucher.Number, e.Amount)));
+    }
+
+    [Fact]
+    public void AFieldShowsTheVouchersBehindItsAmountInTheOrderOfTheJournal()
+    {
+        var books = NewLedger();
+        Book(books, Sale(125.50m, date: new DateOnly(2026, 3, 20)));
+        Book(books, Sale(251.00m, date: new DateOnly(2026, 3, 5)));
+
+        var field = FieldOf(Report(books), VatReturnField.GeneralRateTax);
+
+        Assert.Equal(Euros(76.50m), field.Amount);
+        Assert.Equal([(2, Euros(51.00m)), (1, Euros(25.50m))], field.Entries.Select(e => (e.Voucher.Number, e.Amount)));
+    }
+
+    [Fact]
+    public void TheReportCountsOnlyTheVouchersOfItsPeriod()
+    {
+        var books = NewLedger();
+        Book(books, Sale(125.50m, date: new DateOnly(2026, 3, 31)));
+        Book(books, Sale(251.00m, date: new DateOnly(2026, 4, 1)));
+
+        var march = Report(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
+
+        Assert.Equal(Euros(25.50m), AmountOf(march, VatReturnField.GeneralRateTax));
+    }
+
+    [Fact]
+    public void TheFieldsThatTheProgramCannotFillInHaveNoAmountInsteadOfZero()
+    {
+        var books = NewLedger();
+        Book(books, Sale(125.50m));
+
+        var notFilled = Report(books).Fields.Where(f => f.Info.Source is VatFieldSource.NotSupported or VatFieldSource.NotForAland).ToList();
+
+        Assert.NotEmpty(notFilled);
+        Assert.All(notFilled, field => Assert.Null(field.Amount));
+    }
+
+    [Fact]
+    public void TheVatAccountsAgreeWithTheVatCodesWhenAllVatHasACode()
+    {
+        var books = NewLedger();
+        Book(books, Sale(125.50m));
+        Book(books, PurchaseEntry(12.40m));
+        Book(books, PurchaseEntry(20.00m, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices });
+
+        var checks = Report(books).AccountChecks;
+
+        Assert.Equal([InputVat, OutputVat], checks.Select(c => c.AccountNumber));
+        Assert.Equal([Euros(7.62m), Euros(-30.60m)], checks.Select(c => c.OnAccount));
+        Assert.All(checks, check =>
+        {
+            Assert.Equal(check.ByVatCodes, check.OnAccount);
+            Assert.Empty(check.Differences);
+        });
+    }
+
+    [Fact]
+    public void VatBookedOnAVatAccountWithoutAVatCodeIsADifferenceWithItsVoucher()
+    {
+        var books = NewLedger();
+        Book(books, PurchaseEntry(12.40m));
+        Assert.True(books.Book(new VoucherDraft(new DateOnly(2026, 3, 16), "Kontorsstol", [Line(OfficeSupplies, 80m), Line(InputVat, 20m), Line(Bank, -100m)])).Succeeded);
+
+        var checks = Report(books).AccountChecks;
+
+        var input = checks.Single(c => c.AccountNumber == InputVat);
+        Assert.Equal(Euros(20m), input.Difference);
+        Assert.Equal([(2, Euros(20m))], input.Differences.Select(e => (e.Voucher.Number, e.Amount)));
+        Assert.Empty(checks.Single(c => c.AccountNumber == OutputVat).Differences);
+    }
+
+    [Fact]
+    public void VatWithACodeOnAnotherAccountThanTheSettingsSayIsADifference()
+    {
+        var books = NewLedger();
+        Book(books, Sale(125.50m));
+
+        var output = Report(books, accounts: new VatAccounts(InputVat, "2940")).AccountChecks.Single(c => c.AccountNumber == "2940");
+
+        Assert.Equal(Euros(25.50m), output.Difference);
+        Assert.Equal([(1, Euros(25.50m))], output.Differences.Select(e => (e.Voucher.Number, e.Amount)));
+    }
+
+    [Fact]
+    public void OneVatAccountForBothKindsOfVatIsComparedOnce()
+    {
+        var oneAccount = new VatAccounts(OutputVat, OutputVat);
+        var books = NewLedger();
+        Book(books, Sale(125.50m), oneAccount);
+        Book(books, PurchaseEntry(12.40m), oneAccount);
+
+        var check = Assert.Single(Report(books, accounts: oneAccount).AccountChecks);
+
+        Assert.Equal(Euros(-22.98m), check.OnAccount);
+        Assert.Empty(check.Differences);
+    }
+
+    [Theory]
+    [InlineData(VatCode.DomesticSale, 12, VatLineRole.OutputVat)]
+    [InlineData(VatCode.DomesticPurchase, 25.5, VatLineRole.OutputVat)]
+    [InlineData(VatCode.None, 25.5, VatLineRole.InputVat)]
+    public void VatThatTheReportCannotPutInAFieldIsShownWithItsVoucherInsteadOfBeingLeftOut(VatCode code, double percent, VatLineRole role)
+    {
+        var vat = new VatTag(code, (decimal)percent, role);
+        var books = new Ledger(
+            Year2026(),
+            Chart(),
+            [Voucher.Restore(1, new DateOnly(2026, 3, 2), "Försäljning", [new(Sales, Euros(-100m)), new(OutputVat, Euros(-12m), vat), Line(Bank, 112m)], correctsNumber: null)]);
+
+        var report = Report(books);
+
+        Assert.Equal([1], report.Unplaced.Select(v => v.Number));
+        Assert.All(report.Fields, field => Assert.Empty(field.Entries));
+    }
+
+    private static VatReport Report(Ledger books, ReportPeriod? period = null, VatAccounts? accounts = null) =>
+        new(books, period ?? ReportPeriod.WholeYear(books.FiscalYear), accounts ?? VatBooking, VatRateTable.Finland);
+
+    private static VatReportField FieldOf(VatReport report, VatReturnField field) => report.Fields.Single(f => f.Info.Field == field);
+
+    private static Money? AmountOf(VatReport report, VatReturnField field) => FieldOf(report, field).Amount;
+
+    /// <summary>Books an entry as the receipt form does.</summary>
+    private static void Book(Ledger books, SimpleEntry entry, VatAccounts? accounts = null) =>
+        Assert.True(books.Book(SimpleEntryBuilder.Build(entry, accounts ?? VatBooking, VatRateTable.Finland).Draft!).Succeeded);
+
+    /// <summary>A made-up sale paid to the bank account, with VAT included in the amount.</summary>
+    private static SimpleEntry Sale(decimal euros, VatRateKind kind = VatRateKind.General, DateOnly? date = null) =>
+        new(date ?? new DateOnly(2026, 3, 2), "Försäljning", EntryDirection.Income, Euros(euros), Sales, Bank, VatCode.DomesticSale, kind);
+}
