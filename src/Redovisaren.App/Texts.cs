@@ -206,14 +206,13 @@ public static class Texts
             return Strings.VatAccountAgrees;
         }
 
-        var evenedOut = check.EvenedOutInAnotherPeriod;
         string?[] sentences =
         [
             check.Difference.IsZero
                 ? Format(Strings.VatAccountChangedAsVatCodes, Euros(check.OnAccount))
                 : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes), Euros(check.Difference)),
             VoucherSentence(Strings.VatAccountCorrectedVouchers, check.AlreadyCorrected.Select(entry => entry.Voucher.Number)),
-            evenedOut.IsZero ? null : Format(Strings.VatAccountEvenedOutInAnotherPeriod, Euros(evenedOut)),
+            VoucherSentence(Strings.VatAccountPairedOutsideThePeriod, check.PairedOutsideThePeriod.Select(entry => entry.Voucher.Number)),
             check.LeftToCheck.Count > 0 ? Strings.VatAccountDifferenceAdvice : null,
         ];
         return string.Join(' ', sentences.OfType<string>());

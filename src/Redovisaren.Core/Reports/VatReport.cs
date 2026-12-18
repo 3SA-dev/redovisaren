@@ -28,14 +28,18 @@ public sealed record VatReportField(VatReturnFieldInfo Info, Money? Amount, IRea
 /// <param name="Differences">The vouchers that make the difference, each with its part of it, in the order of the dagbok.</param>
 /// <param name="LeftToCheck">
 /// The differences of the vouchers that nothing cancels out in the books (<see cref="IReadOnlyLedger.CounterpartOf"/>),
-/// which the owner should check. Together with <see cref="EvenedOutInAnotherPeriod"/> they add up to <see cref="Difference"/>.
+/// which the owner should check. Together with <see cref="PairedOutsideThePeriod"/> they add up to <see cref="Difference"/>.
+/// </param>
+/// <param name="PairedOutsideThePeriod">
+/// The differences of the vouchers whose counterpart is outside the period, which evens them out in another period.
 /// </param>
 public sealed record VatAccountCheck(
     string AccountNumber,
     Money ByVatCodes,
     Money OnAccount,
     IReadOnlyList<VatReportEntry> Differences,
-    IReadOnlyList<VatReportEntry> LeftToCheck)
+    IReadOnlyList<VatReportEntry> LeftToCheck,
+    IReadOnlyList<VatReportEntry> PairedOutsideThePeriod)
 {
     /// <summary>What the account got beyond what the VAT codes put on it.</summary>
     public Money Difference => OnAccount - ByVatCodes;
@@ -50,16 +54,10 @@ public sealed record VatAccountCheck(
     public IReadOnlyList<VatReportEntry> AlreadyCorrected => [.. Differences.Except(LeftToCheck)];
 
     /// <summary>
-    /// The part of the difference that a voucher in another period evens out: what a voucher and its correction leave
-    /// when only one of them is in the period.
+    /// Whether the owner should look at the differences: some are left to check, or paired with a voucher outside the
+    /// period. A voucher and its correction that are both in the period need nothing.
     /// </summary>
-    public Money EvenedOutInAnotherPeriod => Money.Sum(AlreadyCorrected.Select(entry => entry.Amount));
-
-    /// <summary>
-    /// Whether the owner should look at the differences: some are left to check, or vouchers outside the period even out
-    /// part of them. A voucher and its correction that are both in the period need nothing.
-    /// </summary>
-    public bool NeedsAttention => LeftToCheck.Count > 0 || !EvenedOutInAnotherPeriod.IsZero;
+    public bool NeedsAttention => LeftToCheck.Count > 0 || PairedOutsideThePeriod.Count > 0;
 }
 
 /// <summary>
@@ -102,7 +100,7 @@ public sealed class VatReport
             }),
         ];
 
-        AccountChecks = [.. new[] { accounts.InputVatAccount, accounts.OutputVatAccount }.Distinct().Select(account => Check(account, lines, accounts, ledger))];
+        AccountChecks = [.. new[] { accounts.InputVatAccount, accounts.OutputVatAccount }.Distinct().Select(account => Check(account, lines, accounts, ledger, period))];
         IsWholeTaxPeriod = period.Start == new DateOnly(period.Start.Year, 1, 1) && period.End == new DateOnly(period.Start.Year, 12, 31);
     }
 
@@ -149,11 +147,13 @@ public sealed class VatReport
     }
 
     /// <summary>Compares a VAT account with the lines that their VAT codes put on it, according to the settings.</summary>
-    private static VatAccountCheck Check(string account, IReadOnlyList<(Voucher Voucher, VoucherLine Line)> lines, VatAccounts accounts, IReadOnlyLedger ledger)
+    private static VatAccountCheck Check(
+        string account, IReadOnlyList<(Voucher Voucher, VoucherLine Line)> lines, VatAccounts accounts, IReadOnlyLedger ledger, ReportPeriod period)
     {
         Money OnAccount(VoucherLine line) => line.AccountNumber == account ? line.Amount : Money.Zero;
         Money ByVatCode(VoucherLine line) =>
             line.Vat is { Role: not VatLineRole.Base } vat && accounts.AccountFor(vat.Role) == account ? line.Amount : Money.Zero;
+        Voucher? CounterpartOf(VatReportEntry entry) => ledger.CounterpartOf(entry.Voucher.Number);
 
         IReadOnlyList<VatReportEntry> differences =
             [.. PerVoucher(lines.Select(entry => (entry.Voucher, OnAccount(entry.Line) - ByVatCode(entry.Line)))).Where(entry => !entry.Amount.IsZero)];
@@ -162,7 +162,8 @@ public sealed class VatReport
             Money.Sum(lines.Select(entry => ByVatCode(entry.Line))),
             Money.Sum(lines.Select(entry => OnAccount(entry.Line))),
             differences,
-            [.. differences.Where(entry => ledger.CounterpartOf(entry.Voucher.Number) is null)]);
+            [.. differences.Where(entry => CounterpartOf(entry) is null)],
+            [.. differences.Where(entry => CounterpartOf(entry) is { } counterpart && !period.Contains(counterpart.Date))]);
     }
 
     /// <summary>Adds up the parts of each voucher, keeping the order of the vouchers.</summary>

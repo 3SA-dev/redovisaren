@@ -944,8 +944,8 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="VatAccountCorrectedVouchers" xml:space="preserve">
     <value>Verifikat {0} är rättade eller rättelser och behöver inte rättas igen.</value>
   </data>
-  <data name="VatAccountEvenedOutInAnotherPeriod" xml:space="preserve">
-    <value>Verifikat utanför perioden jämnar ut {0} av skillnaderna.</value>
+  <data name="VatAccountPairedOutsideThePeriod" xml:space="preserve">
+    <value>Verifikat {0} hör ihop med en rättelse eller ett rättat verifikat utanför perioden.</value>
   </data>
   <data name="VatAccountDifferenceAdvice" xml:space="preserve">
     <value>Verifikaten nedan har rader på kontot utan momskod eller rader med momskod på ett annat konto. Är det moms på ett köp eller en försäljning, rätta verifikatet och bokför det på nytt med momskod, så att momsen kommer med i fälten. En betalning av moms ska inte ha någon momskod. Ett belopp under noll är kredit.</value>

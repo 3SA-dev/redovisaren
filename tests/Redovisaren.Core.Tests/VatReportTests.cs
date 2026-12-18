@@ -205,7 +205,7 @@ public class VatReportTests
         Assert.Equal([1, 2], input.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Equal([(3, Euros(10m))], input.LeftToCheck.Select(e => (e.Voucher.Number, e.Amount)));
         Assert.Equal(input.Difference, Money.Sum(input.LeftToCheck.Select(e => e.Amount)));
-        Assert.Equal(Money.Zero, input.EvenedOutInAnotherPeriod);
+        Assert.Empty(input.PairedOutsideThePeriod);
         Assert.True(input.NeedsAttention);
     }
 
@@ -224,7 +224,7 @@ public class VatReportTests
     }
 
     [Fact]
-    public void AVoucherAndItsCorrectionInDifferentPeriodsAreNotLeftToCheckButEvenedOutInTheOtherPeriod()
+    public void AVoucherAndItsCorrectionInDifferentPeriodsAreNotLeftToCheckButPairedOutsideThePeriod()
     {
         var books = NewLedger();
         BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
@@ -235,12 +235,28 @@ public class VatReportTests
 
         Assert.Equal([1], march.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(march.LeftToCheck);
-        Assert.Equal(Euros(20m), march.EvenedOutInAnotherPeriod);
+        Assert.Equal([1], march.PairedOutsideThePeriod.Select(e => e.Voucher.Number));
         Assert.True(march.NeedsAttention);
         Assert.Equal([2], april.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(april.LeftToCheck);
-        Assert.Equal(Euros(-20m), april.EvenedOutInAnotherPeriod);
+        Assert.Equal([2], april.PairedOutsideThePeriod.Select(e => e.Voucher.Number));
         Assert.True(april.NeedsAttention);
+    }
+
+    [Fact]
+    public void VouchersPairedOutsideThePeriodNeedAttentionAlsoWhenTheirDifferencesCancelOut()
+    {
+        var books = NewLedger();
+        BookVatWithoutCode(books, new DateOnly(2026, 2, 16), 20m);
+        CorrectOrFail(books, 1, new DateOnly(2026, 3, 2));
+        BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
+        CorrectOrFail(books, 3, new DateOnly(2026, 4, 2));
+
+        var march = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
+
+        Assert.Equal(Money.Zero, march.Difference);
+        Assert.Equal([2, 3], march.PairedOutsideThePeriod.Select(e => e.Voucher.Number));
+        Assert.True(march.NeedsAttention);
     }
 
     [Fact]
