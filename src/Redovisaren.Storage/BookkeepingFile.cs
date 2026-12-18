@@ -15,6 +15,10 @@ namespace Redovisaren.Storage;
 /// every change is checked by the core library's rules and then written in one transaction, so
 /// nothing in memory can differ from the file. The file itself also refuses changes to booked
 /// vouchers (see <see cref="Schema"/>).
+/// <para>
+/// An open file is used from one thread at a time. Slow work, such as a backup, may run on another
+/// thread, but only while nothing else uses the file.
+/// </para>
 /// </remarks>
 public sealed class BookkeepingFile : IDisposable
 {
