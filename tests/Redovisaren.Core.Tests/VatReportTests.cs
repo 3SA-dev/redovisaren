@@ -188,6 +188,7 @@ public class VatReportTests
         Assert.Equal([(1, Euros(20m)), (2, Euros(-20m))], input.Differences.Select(e => (e.Voucher.Number, e.Amount)));
         Assert.Equal([1, 2], input.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(input.LeftToCheck);
+        Assert.False(input.NeedsAttention);
     }
 
     [Fact]
@@ -205,6 +206,7 @@ public class VatReportTests
         Assert.Equal([(3, Euros(10m))], input.LeftToCheck.Select(e => (e.Voucher.Number, e.Amount)));
         Assert.Equal(input.Difference, Money.Sum(input.LeftToCheck.Select(e => e.Amount)));
         Assert.Equal(Money.Zero, input.EvenedOutInAnotherPeriod);
+        Assert.True(input.NeedsAttention);
     }
 
     [Fact]
@@ -234,9 +236,11 @@ public class VatReportTests
         Assert.Equal([1], march.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(march.LeftToCheck);
         Assert.Equal(Euros(20m), march.EvenedOutInAnotherPeriod);
+        Assert.True(march.NeedsAttention);
         Assert.Equal([2], april.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(april.LeftToCheck);
         Assert.Equal(Euros(-20m), april.EvenedOutInAnotherPeriod);
+        Assert.True(april.NeedsAttention);
     }
 
     [Fact]

@@ -55,6 +55,12 @@ public sealed record VatAccountCheck(
     /// when only one of them is in the period. Zero when each voucher and its correction are both in the period.
     /// </summary>
     public Money EvenedOutInAnotherPeriod => Money.Sum(AlreadyCorrected.Select(entry => entry.Amount));
+
+    /// <summary>
+    /// Whether the owner should look at the differences: some are left to check, or vouchers outside the period even out
+    /// part of them. A voucher and its correction that are both in the period need nothing.
+    /// </summary>
+    public bool NeedsAttention => LeftToCheck.Count > 0 || !EvenedOutInAnotherPeriod.IsZero;
 }
 
 /// <summary>
