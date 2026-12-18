@@ -42,6 +42,12 @@ public interface IReadOnlyLedger
 
     /// <summary>The balance of every account that has an opening balance or has been used, ordered by account number.</summary>
     IReadOnlyDictionary<string, Money> Balances();
+
+    /// <summary>
+    /// The balance of every account at the start of a day: its opening balance plus debits minus credits of the
+    /// vouchers dated before the day. Ordered by account number.
+    /// </summary>
+    IReadOnlyDictionary<string, Money> BalancesBefore(DateOnly day);
 }
 
 /// <summary>
@@ -145,6 +151,8 @@ public sealed class Ledger : IReadOnlyLedger
     }
 
     public IReadOnlyDictionary<string, Money> Balances() => AddUp(_vouchers);
+
+    public IReadOnlyDictionary<string, Money> BalancesBefore(DateOnly day) => AddUp(_vouchers.Where(v => v.Date < day));
 
     /// <summary>The opening balance of each account plus the lines of some vouchers, ordered by account number.</summary>
     private SortedDictionary<string, Money> AddUp(IEnumerable<Voucher> vouchers)
