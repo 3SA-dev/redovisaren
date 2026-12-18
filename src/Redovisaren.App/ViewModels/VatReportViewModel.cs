@@ -7,8 +7,8 @@ using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
-/// <summary>A voucher behind an amount of the VAT report, with its part of the amount.</summary>
-public sealed record VatEntryRow(int VoucherNumber, string Date, string Description, string Amount)
+/// <summary>A voucher behind an amount of the VAT report, with its part of the amount. It opens the voucher.</summary>
+public sealed record VatEntryRow(int? VoucherNumber, string Date, string Description, string Amount) : ReportRow(VoucherNumber, IsTotal: false)
 {
     public static VatEntryRow For(VatReportEntry entry) =>
         new(entry.Voucher.Number, DateText.Format(entry.Voucher.Date), entry.Voucher.Description, entry.Amount.ToString());
@@ -82,13 +82,6 @@ public sealed class VatReportViewModel : ReportViewModel
         _file = file;
     }
 
-    /// <summary>The voucher chosen in the panel, among the vouchers behind the chosen row.</summary>
-    public VatEntryRow? SelectedEntry
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
-
     /// <summary>What the panel says while no row is chosen, or null.</summary>
     public string? PanelHint => Selected is null ? Strings.ChooseVatField : null;
 
@@ -106,9 +99,6 @@ public sealed class VatReportViewModel : ReportViewModel
         private set => SetProperty(ref field, value);
     }
 
-    /// <summary>Enter opens the voucher chosen in the panel, since the rows of the list are fields, not vouchers.</summary>
-    protected override int? ChosenVoucher => SelectedEntry?.VoucherNumber;
-
     protected override IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period)
     {
         var report = new VatReport(books, period, _file.Settings().Vat, VatRateTable.Finland);
@@ -123,10 +113,6 @@ public sealed class VatReportViewModel : ReportViewModel
         ];
     }
 
-    /// <summary>A voucher chosen in the panel belongs to the row that was chosen, so it is forgotten with it.</summary>
-    protected override void OnSelectedChanged()
-    {
-        SelectedEntry = null;
-        OnPropertyChanged(nameof(PanelHint));
-    }
+    /// <summary>The panel's hint is there only while no row is chosen.</summary>
+    protected override void OnSelectedChanged() => OnPropertyChanged(nameof(PanelHint));
 }

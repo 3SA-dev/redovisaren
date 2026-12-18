@@ -164,9 +164,10 @@ internal static class Program
         ledger.Period.ShowCommand.Execute(null);
         Save(main, output, "16-general-ledger.png", wholePage: true);
 
-        // Enter on the sale's first row, which is on the bank account, opens the sale on the vouchers page.
+        // Enter on the sale's first row, which is on the bank account, opens the sale on the vouchers page. The list
+        // gives the command its chosen row.
         ledger.Selected = ledger.Rows.First(row => row.VoucherNumber == 3);
-        ledger.OpenCommand.Execute(null);
+        ledger.OpenCommand.Execute(ledger.Selected);
         Save(main, output, "17-opened-voucher.png");
 
         // A made-up service bought from abroad, whose VAT the company declares and deducts itself, and a made-up payment

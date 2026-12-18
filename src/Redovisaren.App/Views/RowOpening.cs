@@ -6,7 +6,7 @@ namespace Redovisaren.App.Views;
 
 /// <summary>
 /// Lets Enter or a double-click on a row of a list run a command for the chosen row, such as opening the voucher of a
-/// report's row.
+/// report's row. The command gets the chosen row.
 /// </summary>
 public static class RowOpening
 {
@@ -65,9 +65,10 @@ public static class RowOpening
 
     private static void Open(DataGrid list)
     {
-        if (GetCommand(list) is { } command && command.CanExecute(null))
+        var row = list.SelectedItem;
+        if (GetCommand(list) is { } command && command.CanExecute(row))
         {
-            command.Execute(null);
+            command.Execute(row);
         }
     }
 }

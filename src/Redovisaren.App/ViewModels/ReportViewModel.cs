@@ -6,10 +6,10 @@ using Redovisaren.Storage;
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>
-/// A row of a report. A row that is a line of a voucher opens the voucher. Rows are equal when they show the same,
-/// so that the chosen row can be found again after the report is read again.
+/// A row of a report. A row that belongs to a voucher, such as a line of it, opens the voucher. Rows are equal when
+/// they show the same, so that the chosen row can be found again after the report is read again.
 /// </summary>
-/// <param name="VoucherNumber">The voucher of the line, or null for a row that is not a line, such as the sums.</param>
+/// <param name="VoucherNumber">The voucher that the row opens, or null for a row that opens none, such as the sums.</param>
 /// <param name="IsTotal">Whether the row holds sums or a balance at the end, which are in bold.</param>
 public abstract record ReportRow(int? VoucherNumber, bool IsTotal);
 
@@ -32,14 +32,14 @@ public abstract class ReportViewModel : ObservableObject
         Period = period;
         _emptyNote = emptyNote;
         OpenCommand = new RelayCommand(
-            () =>
+            row =>
             {
-                if (ChosenVoucher is { } number)
+                if (VoucherOf(row) is { } number)
                 {
                     showVoucher(number);
                 }
             },
-            () => ChosenVoucher is not null);
+            row => VoucherOf(row) is not null);
     }
 
     public ReportPeriodForm Period { get; }
@@ -71,11 +71,8 @@ public abstract class ReportViewModel : ObservableObject
     /// <summary>A sentence instead of the rows when the report has none, or null.</summary>
     public string? EmptyNote => Rows.Count == 0 ? _emptyNote : null;
 
-    /// <summary>Opens the <see cref="ChosenVoucher"/>.</summary>
+    /// <summary>Opens the voucher of the row that it is given, such as the chosen row of a list.</summary>
     public ICommand OpenCommand { get; }
-
-    /// <summary>The voucher that Enter opens: the voucher of the chosen row, or null.</summary>
-    protected virtual int? ChosenVoucher => Selected?.VoucherNumber;
 
     /// <summary>
     /// Reads the report from the file again, for example after a voucher is booked. The chosen row stays chosen while
@@ -97,4 +94,7 @@ public abstract class ReportViewModel : ObservableObject
     protected virtual void OnSelectedChanged()
     {
     }
+
+    /// <summary>The voucher that a row opens, or null.</summary>
+    private static int? VoucherOf(object? row) => (row as ReportRow)?.VoucherNumber;
 }

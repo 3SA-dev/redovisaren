@@ -13,8 +13,8 @@
 
         <!--
             The panel for the chosen row: its part of the return, its name, what it holds or why it is empty, and the
-            vouchers behind its amount, which take the height that is left and scroll. The voucher chosen in the panel
-            and the command that opens it belong to the page, not to the row.
+            vouchers behind its amount, which take the height that is left and scroll. The command that opens a voucher
+            belongs to the page, not to the row.
         -->
         <DataTemplate x:Key="ChosenRowPanel">
             <DockPanel>
@@ -27,7 +27,6 @@
                            Visibility="{Binding HasEntries, Converter={StaticResource VisibleWhenTrue}}" />
                 <DataGrid CanUserSortColumns="False" ItemsSource="{Binding Entries}"
                           Visibility="{Binding HasEntries, Converter={StaticResource VisibleWhenTrue}}"
-                          SelectedItem="{Binding DataContext.SelectedEntry, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           views:RowOpening.Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           AutomationProperties.Name="{x:Static res:Strings.VatEntriesName}">
                     <DataGrid.Columns>
