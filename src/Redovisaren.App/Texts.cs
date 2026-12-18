@@ -94,8 +94,21 @@ public static class Texts
         SettingsErrorKind.NoPaymentMethods => Strings.SettingsNoPaymentMethods,
         SettingsErrorKind.MissingPaymentMethodName => Strings.SettingsMissingPaymentMethodName,
         SettingsErrorKind.DuplicatePaymentMethodName => Strings.SettingsDuplicatePaymentMethodName,
+        SettingsErrorKind.MissingTemplateName => Strings.SettingsMissingTemplateName,
+        SettingsErrorKind.DuplicateTemplateName => Strings.SettingsDuplicateTemplateName,
         _ => throw new ArgumentOutOfRangeException(nameof(error)),
     };
+
+    /// <summary>
+    /// What a template fills in besides its name, as in "6800 IT-tjänster · Ingen moms · Betalt privat · 20,00 €". The
+    /// payment method is named by the account it went through when none goes through that account any longer.
+    /// </summary>
+    public static string TemplateSummary(EntryTemplate template, ChartOfAccounts chart, CompanySettings settings) => Format(
+        Strings.TemplateSummary,
+        Account(chart, template.AccountNumber),
+        VatChoice(template.VatCode, template.RateKind, percent: null),
+        settings.PaymentMethodOf(template)?.Name ?? Account(chart, template.CounterAccountNumber),
+        template.Amount is { } amount ? Euros(amount) : Strings.TemplateWithoutAmount);
 
     /// <summary>A sentence that says whether the debit and the credit column add up to the same, or how much they differ.</summary>
     public static string Difference(DebitCreditTotals totals) =>

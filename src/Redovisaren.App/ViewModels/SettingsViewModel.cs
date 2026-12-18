@@ -42,7 +42,44 @@ public sealed class PaymentMethodRow : ObservableObject
     public ICommand RemoveCommand { get; }
 }
 
-/// <summary>The company settings: the company, the VAT accounts and the payment methods.</summary>
+/// <summary>
+/// One template as the user changes it. Only its name can change here; the rest is changed by saving the template again
+/// on the Kvitto tab.
+/// </summary>
+public sealed class TemplateRow : ObservableObject
+{
+    private readonly EntryTemplate _template;
+
+    /// <param name="summary">What the template fills in besides its name (see <see cref="Texts.TemplateSummary"/>).</param>
+    public TemplateRow(SettingsViewModel settings, EntryTemplate template, string summary)
+    {
+        _template = template;
+        Name = template.Name;
+        Summary = summary;
+        RemoveCommand = new RelayCommand(() => settings.Templates.Remove(this));
+    }
+
+    public string Name
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public string Summary { get; }
+
+    public string? Error
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public ICommand RemoveCommand { get; }
+
+    /// <summary>The template with its name as it is typed now.</summary>
+    public EntryTemplate Template => _template with { Name = Name.Trim() };
+}
+
+/// <summary>The company settings: the company, the VAT accounts, the payment methods and the templates.</summary>
 public sealed class SettingsViewModel : ObservableObject
 {
     private readonly BookkeepingFile _file;
@@ -57,11 +94,13 @@ public sealed class SettingsViewModel : ObservableObject
         Company.Name = settings.CompanyName;
         Company.BusinessId = settings.BusinessId ?? "";
         FiscalYears = Texts.Periods(file.FiscalYears());
-        AccountChoices = AccountChoice.ActiveIn(file.Chart());
+        var chart = file.Chart();
+        AccountChoices = AccountChoice.ActiveIn(chart);
         InputVatAccount = settings.Vat.InputVatAccount;
         OutputVatAccount = settings.Vat.OutputVatAccount;
         PaymentMethods = [.. settings.PaymentMethods.Select(m => new PaymentMethodRow(this, m.Name, m.AccountNumber))];
         AddPaymentMethodCommand = new RelayCommand(() => PaymentMethods.Add(new PaymentMethodRow(this, "", accountNumber: null)));
+        Templates = [.. settings.Templates.Select(t => new TemplateRow(this, t, Texts.TemplateSummary(t, chart, settings)))];
         SaveCommand = new RelayCommand(Save);
     }
 
@@ -98,6 +137,8 @@ public sealed class SettingsViewModel : ObservableObject
         private set => SetProperty(ref field, value);
     }
 
+    public ObservableCollection<TemplateRow> Templates { get; }
+
     /// <summary>What the last save did.</summary>
     public string? Status
     {
@@ -132,9 +173,10 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Saves the settings in the file, or shows next to each field what is wrong. Returns whether they were saved.</summary>
     private bool TryUpdateSettings()
     {
-        var errors = _file.UpdateSettings(Company.Settings(
+        var settings = Company.Settings(
             new VatAccounts(InputVatAccount!, OutputVatAccount!),
-            [.. PaymentMethods.Select(row => new PaymentMethod(row.Name.Trim(), row.AccountNumber!))]));
+            [.. PaymentMethods.Select(row => new PaymentMethod(row.Name.Trim(), row.AccountNumber!))]);
+        var errors = _file.UpdateSettings(settings with { Templates = [.. Templates.Select(row => row.Template)] });
         ShowErrors(errors);
         return errors.Count == 0;
     }
@@ -157,13 +199,18 @@ public sealed class SettingsViewModel : ObservableObject
     {
         var otherErrors = Company.ShowErrors(errors);
         VatError = otherErrors
-            .Where(e => e.PaymentMethodIndex is null && e.Kind is SettingsErrorKind.UnknownAccount or SettingsErrorKind.InactiveAccount)
+            .Where(e => e is { PaymentMethodIndex: null, TemplateIndex: null, Kind: SettingsErrorKind.UnknownAccount or SettingsErrorKind.InactiveAccount })
             .Select(Texts.SettingsError)
             .FirstOrDefault();
         PaymentMethodsError = otherErrors.Where(e => e.Kind == SettingsErrorKind.NoPaymentMethods).Select(Texts.SettingsError).FirstOrDefault();
         for (var i = 0; i < PaymentMethods.Count; i++)
         {
             PaymentMethods[i].Error = otherErrors.Where(e => e.PaymentMethodIndex == i).Select(Texts.SettingsError).FirstOrDefault();
+        }
+
+        for (var i = 0; i < Templates.Count; i++)
+        {
+            Templates[i].Error = otherErrors.Where(e => e.TemplateIndex == i).Select(Texts.SettingsError).FirstOrDefault();
         }
     }
 }

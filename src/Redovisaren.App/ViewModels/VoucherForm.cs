@@ -25,6 +25,7 @@ public sealed class VoucherForm : ObservableObject
         var today = DateOnly.FromDateTime(DateTime.Today);
         Header = new DateAndDescription(books.Year.Contains(today) ? DateText.Format(today) : "", "");
         Receipt = new ReceiptFields(books, Header.TypedDate);
+        Templates = new ReceiptTemplates(books, Header, Receipt);
         Free = new FreeLines(books.AccountChoices);
         Documents = new DraftDocuments(books);
         Header.PropertyChanged += (_, e) =>
@@ -45,6 +46,9 @@ public sealed class VoucherForm : ObservableObject
     public DateAndDescription Header { get; }
 
     public ReceiptFields Receipt { get; }
+
+    /// <summary>The templates on the Kvitto tab, which fill in the description and the receipt, or are made from them.</summary>
+    public ReceiptTemplates Templates { get; }
 
     public FreeLines Free { get; }
 
@@ -114,6 +118,7 @@ public sealed class VoucherForm : ObservableObject
     {
         Header.ClearDescription();
         Receipt.Clear();
+        Templates.Clear();
         Free.Clear();
         Documents.Clear();
     }

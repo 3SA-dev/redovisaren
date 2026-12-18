@@ -38,6 +38,15 @@ public class CompanySettingsTests
     }
 
     [Fact]
+    public void ATemplatesPaymentMethodIsTheOneThatGoesThroughItsCounterAccount()
+    {
+        var settings = Settings();
+
+        Assert.Equal(new PaymentMethod("Betalt privat", OwnerLoan), settings.PaymentMethodOf(ServiceTemplate("Molntjänst")));
+        Assert.Null(settings.PaymentMethodOf(ServiceTemplate("Molntjänst") with { CounterAccountNumber = Sales }));
+    }
+
+    [Fact]
     public void ATemplateSavedWithTheNameOfAnotherTakesItsPlace()
     {
         var settings = Settings() with { Templates = [ServiceTemplate("Molntjänst"), ServiceTemplate("Webbhotell")] };

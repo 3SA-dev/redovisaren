@@ -33,6 +33,16 @@ public sealed record CompanySettings(
     }
 
     /// <summary>
+    /// The payment method that a template's money goes through: the first that goes through the template's counter
+    /// account, or null when none does any longer.
+    /// </summary>
+    public PaymentMethod? PaymentMethodOf(EntryTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        return PaymentMethods.FirstOrDefault(method => method.AccountNumber == template.CounterAccountNumber);
+    }
+
+    /// <summary>
     /// The settings with a template saved: in place of the template with the same name, which keeps its place in the
     /// list, or last.
     /// </summary>

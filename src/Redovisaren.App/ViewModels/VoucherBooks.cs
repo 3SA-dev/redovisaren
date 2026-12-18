@@ -7,7 +7,7 @@ namespace Redovisaren.App.ViewModels;
 /// <summary>
 /// What the vouchers page works with: the file, and what it reads from the file when it opens, which is the fiscal
 /// year that vouchers are booked in, the accounts and the settings. Nothing on the page changes those, so they are
-/// read once.
+/// read once. The one exception is the templates in the settings, which the Kvitto tab reads again when it saves one.
 /// </summary>
 public sealed class VoucherBooks
 {

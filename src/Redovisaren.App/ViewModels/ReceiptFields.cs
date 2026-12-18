@@ -140,6 +140,39 @@ public sealed class ReceiptFields : ObservableObject
     }
 
     /// <summary>
+    /// A template of the receipt with a name, or null after saying next to each field what is missing. The amount is
+    /// only needed, and saved, with <paramref name="withAmount"/>.
+    /// </summary>
+    public EntryTemplate? TryBuildTemplate(string name, bool withAmount)
+    {
+        Money? amount = withAmount && Money.TryParse(Amount, out var typed) ? typed : null;
+        AmountError = withAmount && amount is null ? Strings.AmountNotAnAmount : null;
+        ShowMissingChoices();
+        if (AmountError is not null || Vat is not { } vat || AccountNumber is not { } accountNumber || PaymentMethod is not { } paidWith)
+        {
+            return null;
+        }
+
+        return new EntryTemplate(name, accountNumber, paidWith.AccountNumber, vat.Code, vat.Kind, amount);
+    }
+
+    /// <summary>
+    /// Fills in the fields from a template: its amount, or none when it has none, its VAT code and account, and the payment
+    /// method that goes through its counter account. The errors from before go away.
+    /// </summary>
+    public void Fill(EntryTemplate template)
+    {
+        Amount = template.Amount?.ToString() ?? "";
+        Vat = VatChoices.FirstOrDefault(choice => choice.Code == template.VatCode && choice.Kind == template.RateKind);
+        AccountNumber = template.AccountNumber;
+        PaymentMethod = _books.Settings.PaymentMethodOf(template);
+        AmountError = VatError = AccountError = null;
+        PaymentMethodError = PaymentMethod is null
+            ? Texts.Format(Strings.TemplatePaymentMethodGone, Texts.Account(_books.Chart, template.CounterAccountNumber))
+            : null;
+    }
+
+    /// <summary>
     /// Empties the fields for the next receipt. Who paid stays, since receipts often come several from one
     /// statement, while the amount, the VAT code and the account are the receipt's own.
     /// </summary>
