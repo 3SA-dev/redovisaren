@@ -28,8 +28,8 @@ public sealed record VatReportField(VatReturnFieldInfo Info, Money? Amount, IRea
 /// <param name="Differences">The vouchers that make the difference, each with its part of it, in the order of the dagbok.</param>
 /// <param name="LeftToCheck">
 /// The differences of the vouchers that still count in the books (<see cref="IReadOnlyLedger.StillCounts"/>), which the
-/// owner should check, also when a voucher and its correction are in different periods. When the period holds every
-/// voucher of each chain of corrections, such as the whole fiscal year, they add up to <see cref="Difference"/>.
+/// owner should check, also when a voucher and its correction are in different periods. Together with
+/// <see cref="EvenedOutInAnotherPeriod"/> they add up to <see cref="Difference"/>.
 /// </param>
 public sealed record VatAccountCheck(
     string AccountNumber,
@@ -49,6 +49,12 @@ public sealed record VatAccountCheck(
 
     /// <summary>The differences that a correction has already taken care of: all but those <see cref="LeftToCheck"/>.</summary>
     public IReadOnlyList<VatReportEntry> AlreadyCorrected => [.. Differences.Except(LeftToCheck)];
+
+    /// <summary>
+    /// The part of the difference that a voucher in another period evens out: what a voucher and its correction leave
+    /// when only one of them is in the period. Zero when each voucher and its correction are both in the period.
+    /// </summary>
+    public Money EvenedOutInAnotherPeriod => Money.Sum(AlreadyCorrected.Select(entry => entry.Amount));
 }
 
 /// <summary>

@@ -204,6 +204,7 @@ public class VatReportTests
         Assert.Equal([1, 2], input.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Equal([(3, Euros(10m))], input.LeftToCheck.Select(e => (e.Voucher.Number, e.Amount)));
         Assert.Equal(input.Difference, Money.Sum(input.LeftToCheck.Select(e => e.Amount)));
+        Assert.Equal(Money.Zero, input.EvenedOutInAnotherPeriod);
     }
 
     [Fact]
@@ -221,7 +222,7 @@ public class VatReportTests
     }
 
     [Fact]
-    public void AVoucherAndItsCorrectionInDifferentPeriodsAreNotLeftToCheck()
+    public void AVoucherAndItsCorrectionInDifferentPeriodsAreNotLeftToCheckButEachKeepsItsDifferenceInItsPeriod()
     {
         var books = NewLedger();
         BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
@@ -232,8 +233,10 @@ public class VatReportTests
 
         Assert.Equal([1], march.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(march.LeftToCheck);
+        Assert.Equal(Euros(20m), march.EvenedOutInAnotherPeriod);
         Assert.Equal([2], april.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(april.LeftToCheck);
+        Assert.Equal(Euros(-20m), april.EvenedOutInAnotherPeriod);
     }
 
     [Fact]
