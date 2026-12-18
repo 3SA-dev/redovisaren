@@ -162,6 +162,27 @@
             each time it is shown, in place of the row that the owner chose before.
         -->
         <Style TargetType="DataGrid">
+            <Style.Resources>
+                <!--
+                    A group of rows in a list, such as an account in the huvudbok. WPF's own template for a group
+                    moves its rows 5 pixels to the right. WPF moves the column headings with them only in a list with
+                    row headings, which these lists do not have (HeadersVisibility below), so the rows would be out of
+                    line with the headings and the end of the last column out of sight. This is the same template
+                    without the move. WPF finds the group's heading by its name when it makes only the rows in sight.
+                -->
+                <Style TargetType="GroupItem">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="GroupItem">
+                                <StackPanel>
+                                    <ContentPresenter x:Name="PART_Header" />
+                                    <ItemsPresenter />
+                                </StackPanel>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Style.Resources>
             <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
             <Setter Property="AutoGenerateColumns" Value="False" />
             <Setter Property="IsReadOnly" Value="True" />
