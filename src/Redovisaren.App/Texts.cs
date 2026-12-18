@@ -198,10 +198,7 @@ public static class Texts
         _ => throw new ArgumentOutOfRangeException(nameof(field)),
     };
 
-    /// <summary>
-    /// Whether a VAT account agrees with the VAT codes, and if not, what the difference is, which vouchers need nothing
-    /// more, how much of the difference another period evens out, and what the differences left to check can come from.
-    /// </summary>
+    /// <summary>Whether a VAT account agrees with the VAT codes, and if not, why.</summary>
     public static string VatAccountCheck(VatAccountCheck check)
     {
         if (check.Agrees)
@@ -210,13 +207,14 @@ public static class Texts
         }
 
         var corrected = check.AlreadyCorrected;
+        var evenedOut = check.EvenedOutInAnotherPeriod;
         string?[] sentences =
         [
             check.Difference.IsZero
                 ? Format(Strings.VatAccountChangedAsVatCodes, Euros(check.OnAccount))
                 : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes), Euros(check.Difference)),
             corrected.Count > 0 ? Format(Strings.VatAccountCorrectedVouchers, VoucherNumbers(corrected.Select(entry => entry.Voucher.Number))) : null,
-            check.EvenedOutInAnotherPeriod.IsZero ? null : Format(Strings.VatAccountEvenedOutInAnotherPeriod, Euros(check.EvenedOutInAnotherPeriod)),
+            evenedOut.IsZero ? null : Format(Strings.VatAccountEvenedOutInAnotherPeriod, Euros(evenedOut)),
             check.LeftToCheck.Count > 0 ? Strings.VatAccountDifferenceAdvice : null,
         ];
         return string.Join(' ', sentences.OfType<string>());

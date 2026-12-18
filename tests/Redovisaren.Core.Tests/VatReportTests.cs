@@ -224,7 +224,7 @@ public class VatReportTests
     }
 
     [Fact]
-    public void AVoucherAndItsCorrectionInDifferentPeriodsAreNotLeftToCheckButEachKeepsItsDifferenceInItsPeriod()
+    public void AVoucherAndItsCorrectionInDifferentPeriodsAreNotLeftToCheckButEvenedOutInTheOtherPeriod()
     {
         var books = NewLedger();
         BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
