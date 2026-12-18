@@ -25,6 +25,7 @@ public sealed record BooksSection(string Name, Func<ObservableObject> Open)
 public sealed class BooksViewModel : ObservableObject
 {
     private readonly BookkeepingFile _file;
+    private readonly BooksSection _vouchers;
     private BooksSection _selectedSection;
     private ObservableObject _section;
 
@@ -33,9 +34,20 @@ public sealed class BooksViewModel : ObservableObject
     {
         _file = file;
         Backup = backup;
+
+        // The reports show the newest fiscal year, the one that vouchers are booked in. They share the days they show,
+        // and only the report on the screen is read again when the days change: the other is read when it is chosen.
+        var period = new ReportPeriodForm(file.FiscalYears()[^1]);
+        var journal = new JournalViewModel(file, period, ShowVoucher);
+        var generalLedger = new GeneralLedgerViewModel(file, period, ShowVoucher);
+        period.Changed += (_, _) => (Section as ReportViewModel)?.Refresh();
+
+        _vouchers = new BooksSection(Strings.Vouchers, () => new VouchersViewModel(file, dialogs));
         Sections =
         [
-            new BooksSection(Strings.Vouchers, () => new VouchersViewModel(file, dialogs)),
+            _vouchers,
+            BooksSection.Kept(Strings.Journal, journal, journal.Refresh),
+            BooksSection.Kept(Strings.GeneralLedger, generalLedger, generalLedger.Refresh),
             new BooksSection(Strings.OpeningBalances, () => new OpeningBalancesViewModel(file)),
             new BooksSection(Strings.ChartOfAccounts, () => new ChartViewModel(file)),
             new BooksSection(Strings.Settings, () => new SettingsViewModel(file, saved: () => OnPropertyChanged(nameof(CompanyName)))),
@@ -71,8 +83,9 @@ public sealed class BooksViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The page of the chosen part: a <see cref="VouchersViewModel"/>, an <see cref="OpeningBalancesViewModel"/>,
-    /// a <see cref="ChartViewModel"/>, a <see cref="SettingsViewModel"/> or the <see cref="BackupViewModel"/>.
+    /// The page of the chosen part: a <see cref="VouchersViewModel"/>, the <see cref="JournalViewModel"/>, the
+    /// <see cref="GeneralLedgerViewModel"/>, an <see cref="OpeningBalancesViewModel"/>, a <see cref="ChartViewModel"/>,
+    /// a <see cref="SettingsViewModel"/> or the <see cref="BackupViewModel"/>.
     /// </summary>
     public ObservableObject Section
     {
@@ -81,4 +94,11 @@ public sealed class BooksViewModel : ObservableObject
     }
 
     public ICommand CloseCommand { get; }
+
+    /// <summary>Shows a voucher that a report opens: on the vouchers page, chosen in the list, with its documents.</summary>
+    private void ShowVoucher(int number)
+    {
+        SelectedSection = _vouchers;
+        (Section as VouchersViewModel)?.Show(number);
+    }
 }

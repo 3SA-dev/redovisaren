@@ -81,6 +81,9 @@ public sealed class VouchersViewModel : ObservableObject
 
     public ICommand NewCommand { get; }
 
+    /// <summary>Chooses a voucher in the list, which shows it in the panel, as when a report opens it.</summary>
+    public void Show(int number) => Selected = Rows.FirstOrDefault(row => row.Number == number);
+
     /// <summary>Reads the vouchers from the file again, after one is booked.</summary>
     [MemberNotNull(nameof(_ledger))]
     private void Reload()

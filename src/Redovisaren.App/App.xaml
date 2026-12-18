@@ -156,7 +156,8 @@
         <!--
             A list of rows to choose one from, such as the accounts or the vouchers. Nothing is edited in it, and Tab
             moves past it in one step, while the arrow keys move in it. It has the window's background below its
-            rows, instead of WPF's grey, and its border shows where it ends.
+            rows, instead of WPF's grey, and its border shows where it ends. When it is shown, it scrolls to its
+            chosen row (see ListRows).
         -->
         <Style TargetType="DataGrid">
             <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
@@ -169,11 +170,17 @@
             <Setter Property="CanUserResizeRows" Value="False" />
             <Setter Property="MinRowHeight" Value="28" />
             <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+            <Setter Property="views:ListRows.KeepChosenInSight" Value="True" />
         </Style>
         <!-- A cell in a list whose text wraps onto more lines, instead of being cut off, such as a long name. -->
         <Style x:Key="WrappingCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
+        <!--
+            The width of a column of amounts in a report, which has room for 9 999 999,99 and does not change while
+            the rows scroll.
+        -->
+        <DataGridLength x:Key="AmountColumnWidth">110</DataGridLength>
         <!-- The heading and the cells of a column of amounts in a list. Both end at the right, so that the digits line up. -->
         <Style x:Key="AmountHeading" TargetType="DataGridColumnHeader">
             <Setter Property="HorizontalContentAlignment" Value="Right" />
@@ -195,6 +202,12 @@
         <DataTemplate DataType="{x:Type vm:VouchersViewModel}">
             <views:VouchersView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:JournalViewModel}">
+            <views:JournalView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:GeneralLedgerViewModel}">
+            <views:GeneralLedgerView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:OpeningBalancesViewModel}">
             <views:OpeningBalancesView />
         </DataTemplate>
@@ -209,6 +222,29 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:RestoreViewModel}">
             <views:RestoreView />
+        </DataTemplate>
+
+        <!--
+            The days that a report shows, at the top of the dagbok and the huvudbok: the two dates, Visa and Hela
+            räkenskapsperioden, why the dates cannot be shown, and the days that the report shows. Enter in a date
+            field shows the dates.
+        -->
+        <DataTemplate DataType="{x:Type vm:ReportPeriodForm}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding ShowCommand}" />
+                    </StackPanel.InputBindings>
+                    <Label Padding="0,0,8,0" VerticalAlignment="Center" Content="{x:Static res:Strings.PeriodFromLabel}" Target="{Binding ElementName=From}" />
+                    <TextBox x:Name="From" Width="110" Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" />
+                    <Label Margin="16,0,0,0" Padding="0,0,8,0" VerticalAlignment="Center" Content="{x:Static res:Strings.PeriodToLabel}" Target="{Binding ElementName=To}" />
+                    <TextBox x:Name="To" Width="110" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button Margin="16,0,0,0" Content="{x:Static res:Strings.ShowPeriodButton}" Command="{Binding ShowCommand}" />
+                    <Button Margin="10,0,0,0" Content="{x:Static res:Strings.WholeFiscalYearButton}" Command="{Binding WholeYearCommand}" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Error}" Text="{Binding Error}" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,10" Text="{Binding Shown}" />
+            </StackPanel>
         </DataTemplate>
 
         <!-- The company's name and FO-nummer, in a new file and in the settings. -->

@@ -42,7 +42,7 @@ internal static class Program
         {
             var dialogs = new FixedFileDialogs(Path.Combine(folder.FullName, Settings().CompanyName + BookkeepingFile.Extension));
             using var main = new MainViewModel(dialogs, RememberedPaths.In(folder.FullName));
-            TakeScreenshots(main, output);
+            TakeScreenshots(main, dialogs, output);
         }
         finally
         {
@@ -52,7 +52,7 @@ internal static class Program
         return 0;
     }
 
-    private static void TakeScreenshots(MainViewModel main, string output)
+    private static void TakeScreenshots(MainViewModel main, FixedFileDialogs dialogs, string output)
     {
         Save(main, output, "01-start.png");
 
@@ -134,29 +134,60 @@ internal static class Program
         Expect<CorrectionForm>(vouchers.Panel).SaveCommand.Execute(null);
         Save(main, output, "13-correction-booked.png", wholePage: true);
 
+        // A made-up sale paid to the bank account, dated before the receipt, so that the dagbok shows it first.
+        dialogs.DocumentName = "faktura-it-tjanster.pdf";
+        vouchers.NewCommand.Execute(null);
+        voucher.Header.Date = "2.3.2026";
+        voucher.Header.Description = "Försäljning av IT-tjänster";
+        voucher.Receipt.Amount = "251,00";
+        voucher.Receipt.Vat = voucher.Receipt.VatChoices.Single(choice => choice.Code == VatCode.DomesticSale && choice.Kind == VatRateKind.General);
+        voucher.Receipt.AccountNumber = Sales;
+        voucher.Receipt.PaymentMethod = voucher.Receipt.PaymentMethods.Single(method => method.AccountNumber == Bank);
+        voucher.Documents.AttachCommand.Execute(null);
+        voucher.SaveCommand.Execute(null);
+
+        Choose<JournalViewModel>(books, Strings.Journal);
+        Save(main, output, "14-journal.png", wholePage: true);
+
+        // The huvudbok for March, after an end date outside the fiscal year was typed first.
+        var ledger = Choose<GeneralLedgerViewModel>(books, Strings.GeneralLedger);
+        ledger.Period.From = "1.3.2026";
+        ledger.Period.To = "31.3.2027";
+        ledger.Period.ShowCommand.Execute(null);
+        Save(main, output, "15-period-error.png");
+
+        ledger.Period.To = "31.3.2026";
+        ledger.Period.ShowCommand.Execute(null);
+        Save(main, output, "16-general-ledger.png", wholePage: true);
+
+        // Enter on the sale's first row, which is on the bank account, opens the sale on the vouchers page.
+        ledger.Selected = ledger.Rows.First(row => row.VoucherNumber == 3);
+        ledger.OpenCommand.Execute(null);
+        Save(main, output, "17-opened-voucher.png");
+
         chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
         chart.Selected = chart.Accounts.Single(row => row.Number == OfficeSupplies);
-        Save(main, output, "14-used-account.png");
+        Save(main, output, "18-used-account.png");
 
         Choose<SettingsViewModel>(books, Strings.Settings);
-        Save(main, output, "15-settings.png", wholePage: true);
+        Save(main, output, "19-settings.png", wholePage: true);
 
         // The backups: first without a folder, as in every new file, and then after a backup to a folder next to the file.
         var backup = Choose<BackupViewModel>(books, Strings.Backup);
-        Save(main, output, "16-backup-no-folder.png");
+        Save(main, output, "20-backup-no-folder.png");
 
         backup.SaveCommand.Execute(null);
-        Save(main, output, "17-backup.png");
+        Save(main, output, "21-backup.png");
 
         // The copy, chosen on the start page, and the new file that it is restored as.
         books.CloseCommand.Execute(null);
         PageOf<StartViewModel>(main).RestoreCommand.Execute(null);
         var restore = PageOf<RestoreViewModel>(main);
-        Save(main, output, "18-restore.png");
+        Save(main, output, "22-restore.png");
 
         restore.SaveCommand.Execute(null);
         PageOf<BooksViewModel>(main);
-        Save(main, output, "19-restored.png");
+        Save(main, output, "23-restored.png");
     }
 
     /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>
@@ -302,11 +333,17 @@ internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
 
     public string? ChooseFileToOpen() => filePath;
 
-    /// <summary>A made-up receipt next to the bookkeeping file. Only its type and size are checked, so a few bytes do.</summary>
+    /// <summary>The name of the made-up document that <see cref="ChooseDocument"/> chooses.</summary>
+    public string DocumentName { get; set; } = "kvitto-kontorsmaterial.pdf";
+
+    /// <summary>
+    /// A made-up document next to the bookkeeping file. Only its type and size are checked, so a few bytes do. Its name
+    /// is in it too, so that each document is a document of its own.
+    /// </summary>
     public string? ChooseDocument()
     {
-        var path = Path.Combine(Folder, "kvitto-kontorsmaterial.pdf");
-        File.WriteAllText(path, "%PDF-1.4\n% Ett påhittat kvitto för skärmbilderna.\n%%EOF\n");
+        var path = Path.Combine(Folder, DocumentName);
+        File.WriteAllText(path, $"%PDF-1.4\n% Ett påhittat underlag för skärmbilderna: {DocumentName}\n%%EOF\n");
         return path;
     }
 

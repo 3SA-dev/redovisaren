@@ -1,0 +1,74 @@
+<UserControl x:Class="Redovisaren.App.Views.GeneralLedgerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Redovisaren.App.Resources"
+             xmlns:views="clr-namespace:Redovisaren.App.Views">
+    <UserControl.Resources>
+        <!-- The rows grouped by account, in the order of the huvudbok, so that each account gets a heading. -->
+        <CollectionViewSource x:Key="RowsByAccount" Source="{Binding Rows}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Account" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+    </UserControl.Resources>
+
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.GeneralLedger}" />
+        <ContentControl Grid.Row="1" Focusable="False" Content="{Binding Period}" />
+        <TextBlock Grid.Row="2" Style="{StaticResource Note}" Text="{Binding EmptyNote}" />
+
+        <!--
+            Each account has a heading across the list, then its balance at the start, its lines, the sums and the
+            balance at the end. The sums and the balance at the end are in bold. The description gets the width that
+            the other columns leave, and a long one wraps.
+        -->
+        <DataGrid Grid.Row="3" CanUserSortColumns="False"
+                  ItemsSource="{Binding Source={StaticResource RowsByAccount}}" SelectedItem="{Binding Selected}"
+                  views:ListRows.OpenCommand="{Binding OpenCommand}"
+                  AutomationProperties.Name="{x:Static res:Strings.GeneralLedger}">
+            <DataGrid.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                            <TextBlock Margin="6,16,6,6" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Name}" />
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </DataGrid.GroupStyle>
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />
+                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.VoucherNumberColumn}" Binding="{Binding VoucherNumber}" />
+                <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
+                                    ElementStyle="{StaticResource WrappingCell}" />
+                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.DebitColumn}" Binding="{Binding Debit}"
+                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.CreditColumn}" Binding="{Binding Credit}"
+                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.BalanceColumn}" Binding="{Binding Balance}"
+                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="4" Margin="0,10,0,0">
+            <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.BalanceSignHint}" />
+            <TextBlock Style="{StaticResource Hint}" Margin="0" Text="{x:Static res:Strings.OpenVoucherHint}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

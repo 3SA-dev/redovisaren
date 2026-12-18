@@ -1,0 +1,19 @@
+# 2026-12-18: Dagbok och huvudbok
+
+Steg 5 i planen "Plan: resten av fas 1 i Redovisaren": dagbok och huvudbok.
+
+- Bokföringslagen 2 kap. 4 och 7 § står nu i `docs/regler.md`, kontrollerade i ändringslagen 1620/2015: bokföringen ska kunna granskas kronologiskt och systematiskt, och materialet ska utan svårighet kunna granskas och vid behov skrivas ut i läsbar form.
+- Bokföringskärnan har en dagbok och en huvudbok för en period, som är hela räkenskapsperioden eller dagar inom den. Dagboken har periodens verifikat i datumordning, och verifikat från samma dag i nummerordning, eftersom ett kvitto som bokförs sent får ett högre nummer än verifikat med senare datum. Huvudboken har samma verifikat konto för konto: varje konto som har ett saldo när perioden börjar eller rader inom den får sitt ingående saldo, varje rad med saldot efter raden, summan av debet och kredit och sitt utgående saldo. Det ingående saldot för valda datum är räkenskapsperiodens ingående balans plus verifikaten före det första datumet, också för resultatkonton, så att utgående saldo för hela räkenskapsperioden är kontots saldo i bokföringen.
+- Tretton nya tester prövar ordningen i dagboken, summorna, perioderna, att huvudboken för hela räkenskapsperioden går från de ingående balanserna till saldona i bokföringen, saldot efter varje rad också med en rättelse, att en period slutar där nästa börjar och att konton utan saldo och rader inom perioden lämnas bort. Varje test misslyckas om den del av logiken som det prövar tas bort.
+- Två nya delar till vänster, Dagbok och Huvudbok, mellan Verifikat och Ingående balanser. Överst på båda sidorna väljs perioden med Från och Till, Visa och Hela räkenskapsperioden, och sidorna delar perioden. Under fälten står vilka dagar rapporten visar, så att det syns om nya datum inte är visade än. Ett datum utanför räkenskapsperioden ger ett fel, i stället för en rapport som tyst saknar verifikat.
+- Dagboken visar en rad för varje rad i verifikaten, med verifikatets nummer, datum och beskrivning på den första raden och ett streck ovanför den, och summorna sist i fetstil. Huvudboken visar varje konto under en rubrik, med ingående saldo, raderna, summan och utgående saldo, där summan och utgående saldo är i fetstil. Ett saldo under noll är ett kreditsaldo, och det står under listan.
+- Enter eller ett dubbelklick på en rad öppnar verifikatet på sidan Verifikat, valt i listan och med sina underlag. Rapportsidorna behålls medan en annan del visas, så att perioden och den valda raden finns kvar när ägaren går tillbaka, och de läses om från filen varje gång de visas. När perioden ändras läses bara den rapport som syns om. Varje lista visar sin valda rad när den visas.
+- Rapporterna visas bara i fönstret. Utskrift och PDF kommer med arkivexporten i fas 2.
+- Skärmbilderna bokför nu också en påhittad försäljning till bankkontot, daterad före kvittot, och visar dagboken, ett datum utanför räkenskapsperioden, huvudboken för mars och försäljningen som huvudboken öppnar på sidan Verifikat.
+- Flyttat utan att ändra beteendet, i egna commitar: debet och kredit räknas ihop på ett ställe, saldona i bokföringen räknas ut på ett ställe, hur programmet skriver en period och ett konto i bokföringen, sidor som behålls, och stilarna för en mening som bara finns ibland och för en kolumn med belopp.
+
+Det som inte stöds ännu:
+
+- Rapporterna visar den nyaste räkenskapsperioden, som är den enda tills programmet kan lägga till en ny.
+- Huvudboken har inget sätt att hoppa till ett visst konto. Kontona står i nummerordning, så bankkontot och skulden till ägaren kommer tidigt med bolagets kontoplan.
+- Fönstren har inget testprojekt. Skärmbilderna visar hur sidorna ser ut, men inte att Enter och dubbelklick öppnar verifikatet, eller att listan visar den valda raden. Det provas för hand.

@@ -3,6 +3,7 @@ using Redovisaren.App.Resources;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Reports;
 using Redovisaren.Core.Vat;
 using Redovisaren.Storage;
 
@@ -73,6 +74,15 @@ public static class Texts
     {
         FiscalYearErrorKind.EndsBeforeStart => Strings.PeriodEndsBeforeStart,
         FiscalYearErrorKind.TooLong => Format(Strings.FiscalYearTooLong, FiscalYear.MaxMonths),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    /// <param name="kind">What is wrong.</param>
+    /// <param name="year">The fiscal year whose books the reports show.</param>
+    public static string ReportPeriodError(ReportPeriodErrorKind kind, FiscalYear year) => kind switch
+    {
+        ReportPeriodErrorKind.EndsBeforeStart => Strings.PeriodEndsBeforeStart,
+        ReportPeriodErrorKind.OutsideFiscalYear => Format(Strings.ReportPeriodOutsideFiscalYear, Period(year)),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
