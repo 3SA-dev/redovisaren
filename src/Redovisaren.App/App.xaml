@@ -119,6 +119,30 @@
             </Setter>
         </Style>
         <!--
+            The bar under a page that saves a new bookkeeping file, such as the form for a new file: why it was not
+            saved, the button that saves it, whose text is the bar's content, and Avbryt. The view model has Problem,
+            SaveCommand and CancelCommand. Enter saves and Esc cancels. The bar lines up with the page's margin of 48
+            and its width of 820.
+        -->
+        <Style x:Key="NewFileBar" TargetType="ContentControl">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Border Style="{StaticResource ButtonBar}" Padding="48,12">
+                            <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+                                <TextBlock Style="{StaticResource Error}" Margin="0,0,0,10" Text="{Binding Problem}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="{TemplateBinding Content}" Command="{Binding SaveCommand}" IsDefault="True" />
+                                    <Button Margin="10,0,0,0" Content="{x:Static res:Strings.CancelButton}" Command="{Binding CancelCommand}" IsCancel="True" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!--
             A list of rows to choose one from, such as the accounts or the vouchers. Nothing is edited in it, and Tab
             moves past it in one step, while the arrow keys move in it. It has the window's background below its
             rows, instead of WPF's grey, and its border shows where it ends.

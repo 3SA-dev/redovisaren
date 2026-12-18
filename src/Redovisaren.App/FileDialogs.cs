@@ -33,7 +33,7 @@ public interface IFileDialogs
 /// <summary>The file windows of Windows itself.</summary>
 public sealed class FileDialogs : IFileDialogs
 {
-    private static string Filter => $"{Strings.BookkeepingFiles} (*{BookkeepingFile.Extension})|*{BookkeepingFile.Extension}";
+    private static string Filter => FilterFor(Strings.BookkeepingFiles, "*" + BookkeepingFile.Extension);
 
     public string? ChooseNewFile(string companyName)
     {
@@ -60,7 +60,7 @@ public sealed class FileDialogs : IFileDialogs
     public string? ChooseDocument()
     {
         var patterns = string.Join(";", DocumentFiles.Extensions.Select(extension => "*" + extension));
-        var dialog = new OpenFileDialog { Title = Strings.AttachDocumentDialogTitle, Filter = $"{Strings.DocumentFiles} ({patterns})|{patterns}" };
+        var dialog = new OpenFileDialog { Title = Strings.AttachDocumentDialogTitle, Filter = FilterFor(Strings.DocumentFiles, patterns) };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
@@ -75,11 +75,15 @@ public sealed class FileDialogs : IFileDialogs
         var dialog = new OpenFileDialog
         {
             Title = Strings.ChooseBackupCopyDialogTitle,
-            Filter = $"{Strings.BackupCopies} (*{BackupFolder.Extension})|*{BackupFolder.Extension}",
+            Filter = FilterFor(Strings.BackupCopies, "*" + BackupFolder.Extension),
             InitialDirectory = ExistingFolder(folder),
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
+
+    /// <summary>A file window's filter: the name of a kind of file, and the patterns of the files that it shows.</summary>
+    /// <param name="patterns">One pattern, such as "*.pdf", or several with semicolons between them.</param>
+    private static string FilterFor(string name, string patterns) => $"{name} ({patterns})|{patterns}";
 
     /// <summary>
     /// A folder for a window to start in, or "" for the window's own choice when the folder is not there, such as on a

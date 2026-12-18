@@ -45,7 +45,7 @@ public sealed class NewFileViewModel : ObservableObject
         OutputVat = new(Strings.OutputVatLabel, Strings.OutputVatHint, AccountType.Liability, Strings.OutputVatName);
         StartingAccounts = [Bank, OwnerLoan, InputVat, OutputVat];
 
-        CreateCommand = new RelayCommand(Create);
+        SaveCommand = new RelayCommand(Create);
         CancelCommand = new RelayCommand(main.ShowStart);
     }
 
@@ -91,7 +91,7 @@ public sealed class NewFileViewModel : ObservableObject
         private set => SetProperty(ref field, value);
     }
 
-    public ICommand CreateCommand { get; }
+    public ICommand SaveCommand { get; }
 
     public ICommand CancelCommand { get; }
 

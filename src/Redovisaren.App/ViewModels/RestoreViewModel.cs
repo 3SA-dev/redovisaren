@@ -29,7 +29,7 @@ public sealed class RestoreViewModel : ObservableObject
             ? Texts.Format(Strings.RestoreVoucherCount, summary.VoucherCount, DateText.Format(latest))
             : Strings.RestoreNoVouchers;
         Documents = summary.DocumentCount.ToString(CultureInfo.CurrentCulture);
-        RestoreCommand = new RelayCommand(Restore);
+        SaveCommand = new RelayCommand(Restore);
         CancelCommand = new RelayCommand(main.ShowStart);
     }
 
@@ -55,7 +55,8 @@ public sealed class RestoreViewModel : ObservableObject
         private set => SetProperty(ref field, value);
     }
 
-    public ICommand RestoreCommand { get; }
+    /// <summary>Saves the copy as a new bookkeeping file.</summary>
+    public ICommand SaveCommand { get; }
 
     public ICommand CancelCommand { get; }
 

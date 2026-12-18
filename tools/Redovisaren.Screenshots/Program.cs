@@ -59,7 +59,7 @@ internal static class Program
         PageOf<StartViewModel>(main).NewFileCommand.Execute(null);
         var mistakes = PageOf<NewFileViewModel>(main);
         TypeMistakes(mistakes);
-        mistakes.CreateCommand.Execute(null);
+        mistakes.SaveCommand.Execute(null);
         Save(main, output, "02-new-file-errors.png", wholePage: true);
 
         mistakes.CancelCommand.Execute(null);
@@ -68,7 +68,7 @@ internal static class Program
         Fill(form);
         Save(main, output, "03-new-file.png", wholePage: true);
 
-        form.CreateCommand.Execute(null);
+        form.SaveCommand.Execute(null);
         var books = PageOf<BooksViewModel>(main);
         var chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
         Add(chart, Accounts().Single(account => account.Number == ItServices));
@@ -154,7 +154,7 @@ internal static class Program
         var restore = PageOf<RestoreViewModel>(main);
         Save(main, output, "18-restore.png");
 
-        restore.RestoreCommand.Execute(null);
+        restore.SaveCommand.Execute(null);
         PageOf<BooksViewModel>(main);
         Save(main, output, "19-restored.png");
     }
