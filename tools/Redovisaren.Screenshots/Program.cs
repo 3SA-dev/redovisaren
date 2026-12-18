@@ -235,7 +235,7 @@ internal static class Program
     {
         receipt.Amount = amount;
         receipt.Vat = vat;
-        receipt.AccountNumber = account;
+        receipt.AccountNumber = account is null ? null : ChosenAccount(receipt.Accounts, account);
         receipt.PaymentMethod = receipt.PaymentMethods.Single(method => method.AccountNumber == paymentAccount);
     }
 
@@ -246,10 +246,18 @@ internal static class Program
     /// <summary>Fills in a row on the Fri tab the way the owner would.</summary>
     private static void TypeLine(FreeLineRow row, string account, string debit, string credit)
     {
-        row.AccountNumber = account;
+        row.AccountNumber = ChosenAccount(row.Accounts, account);
         row.Debit = debit;
         row.Credit = credit;
     }
+
+    /// <summary>
+    /// An account chosen the way the owner chooses it: in the list that the form offers, which has the active accounts
+    /// in the chart. An account that is not in the list stops the tool here.
+    /// </summary>
+    private static string ChosenAccount(IReadOnlyList<AccountChoice> choices, string number) =>
+        choices.SingleOrDefault(choice => choice.Number == number)?.Number
+        ?? throw new InvalidOperationException($"The form offers no account {number}.");
 
     /// <summary>Types an opening balance in the row of an account, the way the owner would.</summary>
     private static void Type(OpeningBalancesViewModel page, string account, string debit, string credit)
