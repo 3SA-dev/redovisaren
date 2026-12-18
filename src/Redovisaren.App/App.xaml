@@ -167,15 +167,19 @@
                     A group of rows in a list, such as an account in the huvudbok. WPF's own template for a group
                     moves its rows 5 pixels to the right. WPF moves the column headings with them only in a list with
                     row headings, which these lists do not have (HeadersVisibility below), so the rows would be out of
-                    line with the headings and the end of the last column out of sight. This is the same template
+                    line with the headings and the end of the last column out of sight. This is WPF's template
                     without the move. WPF finds the group's heading by its name when it makes only the rows in sight.
+                    The heading is at most as wide as the part of the list in sight, and starts at its left edge, so
+                    that a long heading wraps onto another line instead of making the list wider than the rows and
+                    being cut off.
                 -->
                 <Style TargetType="GroupItem">
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="GroupItem">
                                 <StackPanel>
-                                    <ContentPresenter x:Name="PART_Header" />
+                                    <ContentPresenter x:Name="PART_Header" HorizontalAlignment="Left"
+                                                      MaxWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" />
                                     <ItemsPresenter />
                                 </StackPanel>
                             </ControlTemplate>
