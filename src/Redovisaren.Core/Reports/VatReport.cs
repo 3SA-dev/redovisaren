@@ -27,8 +27,8 @@ public sealed record VatReportField(VatReturnFieldInfo Info, Money? Amount, IRea
 /// <param name="OnAccount">What the account got in the period: its debits minus its credits.</param>
 /// <param name="Differences">The vouchers that make the difference, each with its part of it, in the order of the dagbok.</param>
 /// <param name="LeftToCheck">
-/// The differences of the vouchers that still count in the books (<see cref="IReadOnlyLedger.StillCounts"/>), which the
-/// owner should check. Together with <see cref="EvenedOutInAnotherPeriod"/> they add up to <see cref="Difference"/>.
+/// The differences of the vouchers that nothing cancels out in the books (<see cref="IReadOnlyLedger.CounterpartOf"/>),
+/// which the owner should check. Together with <see cref="EvenedOutInAnotherPeriod"/> they add up to <see cref="Difference"/>.
 /// </param>
 public sealed record VatAccountCheck(
     string AccountNumber,
@@ -162,7 +162,7 @@ public sealed class VatReport
             Money.Sum(lines.Select(entry => ByVatCode(entry.Line))),
             Money.Sum(lines.Select(entry => OnAccount(entry.Line))),
             differences,
-            [.. differences.Where(entry => ledger.StillCounts(entry.Voucher.Number))]);
+            [.. differences.Where(entry => ledger.CounterpartOf(entry.Voucher.Number) is null)]);
     }
 
     /// <summary>Adds up the parts of each voucher, keeping the order of the vouchers.</summary>

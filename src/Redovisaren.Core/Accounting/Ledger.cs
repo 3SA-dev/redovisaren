@@ -41,12 +41,12 @@ public interface IReadOnlyLedger
     Voucher? CorrectionOf(int number);
 
     /// <summary>
-    /// Whether the voucher with a number still counts in the books: it is not corrected, and it books the lines of the
-    /// first voucher of its chain of corrections, not their reversal. A correction reverses every line of the voucher it
-    /// corrects, so the correction of a correction books the first voucher's lines again. False if there is no voucher
-    /// with the number.
+    /// The voucher that cancels out the voucher with a number, or null while none does. A correction reverses every line
+    /// of the voucher it corrects, so in a chain of corrections the first voucher and its correction cancel out, the
+    /// correction of that correction and its own correction cancel out, and so on. The last voucher of a chain has no
+    /// counterpart when it books the first voucher's lines.
     /// </summary>
-    bool StillCounts(int number);
+    Voucher? CounterpartOf(int number);
 
     /// <summary>The balance of an account: its opening balance plus debits minus credits of all booked vouchers.</summary>
     Money Balance(string accountNumber);
@@ -156,22 +156,16 @@ public sealed class Ledger : IReadOnlyLedger
 
     public Voucher? CorrectionOf(int number) => _vouchers.Find(v => v.CorrectsNumber == number);
 
-    public bool StillCounts(int number)
+    public Voucher? CounterpartOf(int number)
     {
         var voucher = FindVoucher(number);
-        if (voucher is null || CorrectionOf(number) is not null)
+        if (voucher is null)
         {
-            return false;
+            return null;
         }
 
-        var reversals = 0;
-        while (voucher?.CorrectsNumber is int corrected)
-        {
-            reversals++;
-            voucher = FindVoucher(corrected);
-        }
-
-        return reversals % 2 == 0;
+        // A reversal pairs with the voucher it corrects, and any other voucher with its correction.
+        return voucher.CorrectsNumber is int corrected && PositionInChain(voucher) % 2 == 1 ? FindVoucher(corrected) : CorrectionOf(number);
     }
 
     public Money Balance(string accountNumber)
@@ -198,6 +192,20 @@ public sealed class Ledger : IReadOnlyLedger
 
     private static SortedDictionary<string, Money> WithoutZeros(IReadOnlyDictionary<string, Money> balances) =>
         new(balances.Where(b => !b.Value.IsZero).ToDictionary(), StringComparer.Ordinal);
+
+    /// <summary>How many corrections lead to a voucher from the first voucher of its chain: 0 for one that corrects nothing.</summary>
+    private int PositionInChain(Voucher voucher)
+    {
+        var corrections = 0;
+        Voucher? current = voucher;
+        while (current?.CorrectsNumber is int corrected)
+        {
+            corrections++;
+            current = FindVoucher(corrected);
+        }
+
+        return corrections;
+    }
 
     /// <summary>Books a draft with the next number, unless it breaks a rule.</summary>
     /// <param name="draft">The voucher to book.</param>

@@ -70,20 +70,20 @@ public class LedgerTests
     }
 
     [Fact]
-    public void TellsWhichVouchersOfAChainOfCorrectionsStillCount()
+    public void PairsTheVouchersOfAChainOfCorrectionsFromItsFirstVoucher()
     {
         var ledger = NewLedger();
         BookOrFail(ledger, Purchase(5m));
-        Assert.Equal([true], StillCounting(ledger));
+        Assert.Equal<int?>([null], Counterparts(ledger));
 
         CorrectOrFail(ledger, 1, new(2026, 4, 1));
-        Assert.Equal([false, false], StillCounting(ledger));
+        Assert.Equal<int?>([2, 1], Counterparts(ledger));
 
         CorrectOrFail(ledger, 2, new(2026, 4, 2));
-        Assert.Equal([false, false, true], StillCounting(ledger));
+        Assert.Equal<int?>([2, 1, null], Counterparts(ledger));
 
         CorrectOrFail(ledger, 3, new(2026, 4, 3));
-        Assert.Equal([false, false, false, false], StillCounting(ledger));
+        Assert.Equal<int?>([2, 1, 4, 3], Counterparts(ledger));
     }
 
     [Fact]
@@ -203,8 +203,8 @@ public class LedgerTests
         Assert.Single(locked.Vouchers);
     }
 
-    /// <summary>Whether each voucher still counts, in number order.</summary>
-    private static IEnumerable<bool> StillCounting(Ledger ledger) => ledger.Vouchers.Select(v => ledger.StillCounts(v.Number));
+    /// <summary>The number of each voucher's counterpart, in number order.</summary>
+    private static IEnumerable<int?> Counterparts(Ledger ledger) => ledger.Vouchers.Select(v => ledger.CounterpartOf(v.Number)?.Number);
 }
 
 public class OpeningBalanceTests
