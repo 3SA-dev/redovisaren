@@ -945,6 +945,6 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Skatteperioden för momsen är kalenderåret, och datumen ovan är inte ett helt kalenderår. Beloppen gäller bara de dagarna.</value>
   </data>
   <data name="VatUnplacedNote" xml:space="preserve">
-    <value>Verifikat {0} har moms som programmet inte kan föra till något fält, och den momsen ingår inte i rapporten.</value>
+    <value>Ingen moms på verifikat {0} ingår i rapporten, eftersom programmet inte kan föra en del av den till något fält. Den momsen räknar du ut själv.</value>
   </data>
 </root>
