@@ -45,3 +45,10 @@ Efter buggranskningen med `/code-review` (nivå high):
 - En tjänst som köpts från utlandet har två momsrader: skatten och samma belopp som moms att dra av. Om skatten hade en procentsats som tabellen inte kan säga sorten för, lämnades bara skatten utanför fälten. Avdraget räknades ändå, så skatten att betala visade en återbäring som inte finns, medan meningen överst sade att verifikatets moms inte ingår i rapporten. Nu förs ett verifikats moms till fälten helt eller inte alls. Ett nytt test misslyckades före rättelsen.
 - Momsens skatteperiod är kalenderåret, och momsrapporten börjar med hela räkenskapsperioden. Om räkenskapsperioden inte är ett kalenderår, till exempel en första räkenskapsperiod på upp till 18 månader, eller om ägaren väljer andra datum, är beloppen inte de som deklareras för ett år. Nu säger sidan det under påminnelsen, i stället för att visa beloppen som om de vore det. Ett nytt test prövar när datumen är ett helt kalenderår.
 - Momsrapporten har nu 19 tester med sammanlagt 40 fall.
+
+Granskningen med `/simplify` av de rättelserna:
+
+- Meningen överst om verifikat med moms som inget fält kan ta sade fortfarande att bara den momsen inte ingår i rapporten. Nu säger den att ingen moms på verifikatet ingår, och att ägaren räknar ut den själv. Annars hade ägaren kunnat räkna ut skatten för hand och glömma avdraget som hör till.
+- Tre tester byggde en bokföring med ett verifikat på samma sätt, och delar nu en hjälp. Testet av ett helt kalenderår valde mars, som skiljer sig på första dagen precis som räkenskapsperioden från juli, så den sista dagen prövades inte. Nu väljer det januari till mars.
+- Planen säger nu att rapporterna, och särskilt momsrapporten, måste kunna visa 2026 när programmet kan lägga till räkenskapsperioden 2027, eftersom momsen för 2026 deklareras senast 1.3.2027 och verifikat för 2027 kan vara bokförda före det.
+- Inte ändrat: regeln att skatteperioden är kalenderåret står bara i momsrapporten. Granskaren föreslog att den får ett eget ställe i bokföringskärnan när momsrapporten kan välja räkenskapsperiod, så att datumen som rapporten börjar med och kontrollen använder samma regel. Det görs då.
