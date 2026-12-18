@@ -10,14 +10,14 @@ namespace Redovisaren.App.ViewModels;
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IFileDialogs _dialogs;
-    private readonly RecentFile _recentFile;
+    private readonly RememberedPaths _remembered;
     private BookkeepingFile? _file;
     private ObservableObject _page;
 
-    public MainViewModel(IFileDialogs dialogs, RecentFile recentFile)
+    public MainViewModel(IFileDialogs dialogs, RememberedPaths remembered)
     {
         _dialogs = dialogs;
-        _recentFile = recentFile;
+        _remembered = remembered;
         _page = new StartViewModel(this, problem: null);
     }
 
@@ -34,7 +34,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>Opens the file that was open when the program was used last, if there is one.</summary>
     public void OpenRecentFile()
     {
-        if (_recentFile.Load() is { } path)
+        if (_remembered.RecentFile.Load() is { } path)
         {
             Open(path);
         }
@@ -71,7 +71,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(file);
         _file?.Dispose();
         _file = file;
-        _recentFile.Save(file.Path);
+        _remembered.RecentFile.Save(file.Path);
         Page = new BooksViewModel(this, file, _dialogs);
     }
 

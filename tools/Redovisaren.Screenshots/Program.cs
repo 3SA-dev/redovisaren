@@ -41,7 +41,7 @@ internal static class Program
         try
         {
             var dialogs = new FixedFileDialogs(Path.Combine(folder.FullName, Settings().CompanyName + BookkeepingFile.Extension));
-            using var main = new MainViewModel(dialogs, RecentFile.In(folder.FullName));
+            using var main = new MainViewModel(dialogs, RememberedPaths.In(folder.FullName));
             TakeScreenshots(main, output);
         }
         finally
