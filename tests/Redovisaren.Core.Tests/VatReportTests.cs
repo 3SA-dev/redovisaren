@@ -232,6 +232,24 @@ public class VatReportTests
         Assert.All(report.Fields, field => Assert.Empty(field.Entries));
     }
 
+    [Fact]
+    public void AVoucherWithVatThatTheReportCannotPlaceIsLeftOutWhole()
+    {
+        var service = Voucher.Restore(1, new DateOnly(2026, 3, 2), "Molntjänst",
+        [
+            new(ItServices, Euros(20m), new VatTag(VatCode.ForeignServicePurchase, 12m, VatLineRole.Base)),
+            new(InputVat, Euros(2.40m), new VatTag(VatCode.ForeignServicePurchase, 12m, VatLineRole.InputVat)),
+            new(OutputVat, Euros(-2.40m), new VatTag(VatCode.ForeignServicePurchase, 12m, VatLineRole.OutputVat)),
+            Line(Bank, -20m),
+        ], correctsNumber: null);
+
+        var report = Report(new Ledger(Year2026(), Chart(), [service]));
+
+        Assert.Equal([1], report.Unplaced.Select(v => v.Number));
+        Assert.All(report.Fields, field => Assert.Empty(field.Entries));
+        Assert.Equal(Money.Zero, AmountOf(report, VatReturnField.TaxToPay));
+    }
+
     private static readonly VatLineRole[] VatRoles = [VatLineRole.InputVat, VatLineRole.OutputVat];
 
     /// <summary>A percentage that the rate table knows, and one that it has never had.</summary>

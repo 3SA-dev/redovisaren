@@ -61,7 +61,9 @@ public sealed class VatReport
             .ToList();
         Unplaced = [.. vatLines.Where(line => line.Field is null).Select(line => line.Voucher).Distinct()];
 
-        var placed = vatLines.Where(line => line.Field is not null).ToList();
+        // A voucher's VAT is placed whole or not at all, so that the deduction of the VAT on a service bought from
+        // abroad is never counted while its tax is left out.
+        var placed = vatLines.Where(line => !Unplaced.Contains(line.Voucher)).ToList();
         var byField = placed.ToLookup(line => line.Field, line => (line.Voucher, line.Amount));
 
         // The taxes in the first parts of the return minus the deductible tax, as MinSkatt works it out.
@@ -87,7 +89,8 @@ public sealed class VatReport
 
     /// <summary>
     /// The vouchers with VAT that the report cannot put in any field, for example at a percentage that the rate table
-    /// does not know. Their VAT is in no field, so the report is not complete while there are any.
+    /// does not know. None of their VAT is in any field, not even VAT that the report could place, so the report is not
+    /// complete while there are any.
     /// </summary>
     public IReadOnlyList<Voucher> Unplaced { get; }
 
