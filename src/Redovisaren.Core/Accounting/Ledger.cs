@@ -40,6 +40,14 @@ public interface IReadOnlyLedger
     /// <summary>The correction of the voucher with a number, or null while it is not corrected.</summary>
     Voucher? CorrectionOf(int number);
 
+    /// <summary>
+    /// Whether the voucher with a number still counts in the books: it is not corrected, and it books the lines of the
+    /// first voucher of its chain of corrections, not their reversal. A correction reverses every line of the voucher it
+    /// corrects, so the correction of a correction books the first voucher's lines again. False if there is no voucher
+    /// with the number.
+    /// </summary>
+    bool StillCounts(int number);
+
     /// <summary>The balance of an account: its opening balance plus debits minus credits of all booked vouchers.</summary>
     Money Balance(string accountNumber);
 
@@ -147,6 +155,24 @@ public sealed class Ledger : IReadOnlyLedger
         number >= 1 && number <= _vouchers.Count ? _vouchers[number - 1] : null;
 
     public Voucher? CorrectionOf(int number) => _vouchers.Find(v => v.CorrectsNumber == number);
+
+    public bool StillCounts(int number)
+    {
+        var voucher = FindVoucher(number);
+        if (voucher is null || CorrectionOf(number) is not null)
+        {
+            return false;
+        }
+
+        var reversals = 0;
+        while (voucher?.CorrectsNumber is int corrected)
+        {
+            reversals++;
+            voucher = FindVoucher(corrected);
+        }
+
+        return reversals % 2 == 0;
+    }
 
     public Money Balance(string accountNumber)
     {

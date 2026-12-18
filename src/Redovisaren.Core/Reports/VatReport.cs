@@ -152,28 +152,7 @@ public sealed class VatReport
             Money.Sum(lines.Select(entry => ByVatCode(entry.Line))),
             Money.Sum(lines.Select(entry => OnAccount(entry.Line))),
             differences,
-            [.. differences.Where(entry => StillCounts(entry.Voucher, ledger))]);
-    }
-
-    /// <summary>
-    /// Whether a voucher still counts in the books: it is not corrected, and it books the lines of the first voucher of
-    /// its chain of corrections, not their reversal. A correction reverses every line of the voucher it corrects, so the
-    /// correction of a correction books the first voucher's lines again.
-    /// </summary>
-    private static bool StillCounts(Voucher voucher, IReadOnlyLedger ledger)
-    {
-        if (ledger.CorrectionOf(voucher.Number) is not null)
-        {
-            return false;
-        }
-
-        var reversals = 0;
-        for (Voucher? current = voucher; current?.CorrectsNumber is int corrected; current = ledger.FindVoucher(corrected))
-        {
-            reversals++;
-        }
-
-        return reversals % 2 == 0;
+            [.. differences.Where(entry => ledger.StillCounts(entry.Voucher.Number))]);
     }
 
     /// <summary>Adds up the parts of each voucher, keeping the order of the vouchers.</summary>

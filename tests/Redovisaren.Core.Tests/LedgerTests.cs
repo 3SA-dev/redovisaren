@@ -70,6 +70,23 @@ public class LedgerTests
     }
 
     [Fact]
+    public void TellsWhichVouchersOfAChainOfCorrectionsStillCount()
+    {
+        var ledger = NewLedger();
+        BookOrFail(ledger, Purchase(5m));
+        Assert.Equal([true], StillCounting(ledger));
+
+        CorrectOrFail(ledger, 1, new(2026, 4, 1));
+        Assert.Equal([false, false], StillCounting(ledger));
+
+        CorrectOrFail(ledger, 2, new(2026, 4, 2));
+        Assert.Equal([false, false, true], StillCounting(ledger));
+
+        CorrectOrFail(ledger, 3, new(2026, 4, 3));
+        Assert.Equal([false, false, false, false], StillCounting(ledger));
+    }
+
+    [Fact]
     public void TheTotalOfAVoucherAndOfItsCorrectionIsTheSumOfTheDebits()
     {
         var ledger = NewLedger();
@@ -185,6 +202,9 @@ public class LedgerTests
         Assert.Contains(locked.BookCorrection(booked.Number, new(2026, 5, 1), "Rättelse").Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
         Assert.Single(locked.Vouchers);
     }
+
+    /// <summary>Whether each voucher still counts, in number order.</summary>
+    private static IEnumerable<bool> StillCounting(Ledger ledger) => ledger.Vouchers.Select(v => ledger.StillCounts(v.Number));
 }
 
 public class OpeningBalanceTests
