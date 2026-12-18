@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO;
 using System.Windows.Input;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
@@ -23,7 +22,7 @@ public sealed class RestoreViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(summary);
         _main = main;
         CopyPath = copyPath;
-        TakenAt = Texts.DateAndTime(File.GetLastWriteTime(copyPath));
+        TakenAt = Texts.DateAndTime(BackupFolder.TakenAt(copyPath));
         CompanyName = summary.CompanyName;
         Periods = Texts.Periods(summary.FiscalYears);
         Vouchers = summary.LatestVoucherDate is { } latest
@@ -36,7 +35,7 @@ public sealed class RestoreViewModel : ObservableObject
 
     public string CopyPath { get; }
 
-    /// <summary>When the copy was written, which for a copy in the backup folder is when the backup was made.</summary>
+    /// <summary>When the copy was made, as the Backup page lists it.</summary>
     public string TakenAt { get; }
 
     public string CompanyName { get; }

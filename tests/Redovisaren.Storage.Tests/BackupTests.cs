@@ -173,7 +173,14 @@ public sealed class BackupTests : IDisposable
         var copy = Assert.Single(backups.CopiesOf(file.Path));
         Assert.Equal("bolaget 2026-12-18 16.45.12" + BackupFolder.Extension, Path.GetFileName(copy.Path));
         Assert.Equal(new DateTime(2026, 12, 18, 16, 45, 12), copy.TakenAt);
+        Assert.Equal(copy.TakenAt, BackupFolder.TakenAt(copy.Path));
         Assert.Equal(1, BookkeepingFile.ReadCopy(copy.Path).VoucherCount);
+
+        // A copy whose name has lost the time was made when it was last written, at the latest.
+        var renamed = _folder.File("omdöpt" + BackupFolder.Extension);
+        File.Copy(copy.Path, renamed);
+        File.SetLastWriteTime(renamed, new DateTime(2026, 12, 19, 8, 0, 0));
+        Assert.Equal(new DateTime(2026, 12, 19, 8, 0, 0), BackupFolder.TakenAt(renamed));
     }
 
     [Fact]

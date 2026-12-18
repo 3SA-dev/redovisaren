@@ -74,6 +74,20 @@ public sealed class BackupFolder
         return [.. copies.OrderByDescending(copy => copy.TakenAt)];
     }
 
+    /// <summary>
+    /// When a copy was made: the time in its name, or when it was last written if its name has none, for example
+    /// after it was renamed.
+    /// </summary>
+    /// <param name="copyPath">A copy, in this folder or in any other.</param>
+    public static DateTime TakenAt(string copyPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(copyPath);
+        var name = System.IO.Path.GetFileNameWithoutExtension(copyPath);
+        return name.Length >= TimeFormat.Length && TimeIn(name[^TimeFormat.Length..]) is { } takenAt
+            ? takenAt
+            : File.GetLastWriteTime(copyPath);
+    }
+
     /// <summary>Whether the newest copy of a bookkeeping file holds everything that the file holds now.</summary>
     /// <exception cref="BackupException">The folder does not exist or cannot be read.</exception>
     public bool HasCopyOf(BookkeepingFile file)
@@ -139,10 +153,11 @@ public sealed class BackupFolder
     /// <param name="name">The name of a file in the folder, without its extension.</param>
     /// <param name="prefix">The bookkeeping file's name and a space, which the name of each of its copies starts with.</param>
     private static DateTime? TimeInName(string name, string prefix) =>
-        name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-        && DateTime.TryParseExact(name[prefix.Length..], TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var takenAt)
-            ? takenAt
-            : null;
+        name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? TimeIn(name[prefix.Length..]) : null;
+
+    /// <summary>The time that a text gives in the form of a copy's name, or null when it is not such a time.</summary>
+    private static DateTime? TimeIn(string text) =>
+        DateTime.TryParseExact(text, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null;
 
     /// <summary>
     /// Whether a copy, read back as a restore would read it, holds the same books as the file: the same revision and
