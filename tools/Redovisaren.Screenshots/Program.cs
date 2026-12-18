@@ -136,7 +136,9 @@ internal static class Program
         Expect<VoucherDetails>(vouchers.Panel).CorrectCommand.Execute(null);
         Save(main, output, "12-correction.png", wholePage: true);
 
+        // The panel shows the correction once it is booked, and the sale below gets number 3 only if it is.
         Expect<CorrectionForm>(vouchers.Panel).SaveCommand.Execute(null);
+        Expect<VoucherDetails>(vouchers.Panel);
         Save(main, output, "13-correction-booked.png", wholePage: true);
 
         // A made-up sale paid to the bank account, dated before the receipt, so that the dagbok shows it first.
@@ -281,7 +283,9 @@ internal static class Program
 
     /// <summary>
     /// Books what the form holds, the way the owner would. A voucher that the later steps need and that is not booked
-    /// stops the tool here, with the form's own reason, rather than at a later step that cannot find it.
+    /// stops the tool here, rather than at a later step that cannot find it. The message has the sentence under the
+    /// button, and the error under the receipt's lines if there is one, such as a VAT code that does not fit the
+    /// account.
     /// </summary>
     private static void Book(VoucherForm voucher)
     {
