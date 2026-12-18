@@ -94,10 +94,7 @@ public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm pe
         private set => SetProperty(ref field, value);
     }
 
-    /// <summary>
-    /// That a VAT account differs from the VAT codes in a voucher that is something to check, or null when they agree but
-    /// for vouchers and their corrections.
-    /// </summary>
+    /// <summary>That a VAT account has differences from the VAT codes left to check, or null.</summary>
     public string? DifferenceNote
     {
         get;

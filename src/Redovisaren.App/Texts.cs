@@ -200,7 +200,7 @@ public static class Texts
 
     /// <summary>
     /// Whether a VAT account agrees with the VAT codes, and if not, what the difference is, which vouchers need nothing
-    /// more since they are vouchers and their corrections, and what the other differences can come from.
+    /// more, and what the differences left to check can come from.
     /// </summary>
     public static string VatAccountCheck(VatAccountCheck check)
     {
@@ -209,25 +209,16 @@ public static class Texts
             return Strings.VatAccountAgrees;
         }
 
-        var uncorrected = check.LeftToCheck;
-        var corrected = check.Differences.Except(uncorrected).Select(entry => entry.Voucher.Number).ToList();
-        List<string> sentences =
+        var cancelling = check.Cancelling;
+        string?[] sentences =
         [
             check.Difference.IsZero
                 ? Format(Strings.VatAccountChangedAsVatCodes, Euros(check.OnAccount))
                 : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes), Euros(check.Difference)),
+            cancelling.Count > 0 ? Format(Strings.VatAccountCancellingVouchers, VoucherNumbers(cancelling.Select(entry => entry.Voucher.Number))) : null,
+            check.LeftToCheck.Count > 0 ? Strings.VatAccountDifferenceAdvice : null,
         ];
-        if (corrected.Count > 0)
-        {
-            sentences.Add(Format(Strings.VatAccountCorrectedVouchers, VoucherNumbers(corrected)));
-        }
-
-        if (uncorrected.Count > 0)
-        {
-            sentences.Add(Strings.VatAccountDifferenceAdvice);
-        }
-
-        return string.Join(' ', sentences);
+        return string.Join(' ', sentences.OfType<string>());
     }
 
     /// <summary>Which vouchers have VAT that the VAT report cannot put in any field, or null when there are none.</summary>
