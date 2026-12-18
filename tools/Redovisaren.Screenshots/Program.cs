@@ -140,6 +140,23 @@ internal static class Program
 
         Choose<SettingsViewModel>(books, Strings.Settings);
         Save(main, output, "15-settings.png", wholePage: true);
+
+        // The backups: first without a folder, as in every new file, and then after a backup to a folder next to the file.
+        var backup = Choose<BackupViewModel>(books, Strings.Backup);
+        Save(main, output, "16-backup-no-folder.png");
+
+        backup.SaveCommand.Execute(null);
+        Save(main, output, "17-backup.png");
+
+        // The copy, chosen on the start page, and the new file that it is restored as.
+        books.CloseCommand.Execute(null);
+        PageOf<StartViewModel>(main).RestoreCommand.Execute(null);
+        var restore = PageOf<RestoreViewModel>(main);
+        Save(main, output, "18-restore.png");
+
+        restore.RestoreCommand.Execute(null);
+        PageOf<BooksViewModel>(main);
+        Save(main, output, "19-restored.png");
     }
 
     /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>
