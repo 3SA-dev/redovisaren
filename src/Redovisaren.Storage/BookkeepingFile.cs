@@ -497,19 +497,11 @@ public sealed class BookkeepingFile : IDisposable
         }
     }
 
-    /// <summary>Removes a file made by <see cref="ClaimNewFile"/> after writing it failed.</summary>
-    private static void RemoveHalfMadeFile(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // The half-made file stays, for example on a drive that was removed. The error that made
-            // writing fail is the one to report, so this one is left out.
-        }
-    }
+    /// <summary>
+    /// Removes a file made by <see cref="ClaimNewFile"/> after writing it failed. If it cannot be removed, the error
+    /// that made writing fail is still the one to report.
+    /// </summary>
+    private static void RemoveHalfMadeFile(string path) => Files.TryDelete(path);
 
     /// <summary>Opens the file at a path and prepares it; if preparing fails, the file is closed again.</summary>
     private static BookkeepingFile OpenWith(string path, SqliteOpenMode mode, Action<BookkeepingFile> prepare)
