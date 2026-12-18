@@ -20,7 +20,15 @@ public sealed record CompanySettings(
     string CompanyName,
     string? BusinessId,
     VatAccounts Vat,
-    IReadOnlyList<PaymentMethod> PaymentMethods);
+    IReadOnlyList<PaymentMethod> PaymentMethods)
+{
+    /// <summary>
+    /// Whether two names in one list, such as the names of two payment methods, count as the same. Case and the spaces
+    /// around a name do not count, so that two names in a list never differ only by them.
+    /// </summary>
+    internal static bool SameName(string first, string second) =>
+        StringComparer.CurrentCultureIgnoreCase.Equals(first.Trim(), second.Trim());
+}
 
 /// <summary>Why company settings cannot be used. The user interface turns these into Swedish text.</summary>
 public enum SettingsErrorKind
@@ -60,7 +68,7 @@ public static class CompanySettingsValidator
 
         foreach (var account in new[] { settings.Vat.InputVatAccount, settings.Vat.OutputVatAccount })
         {
-            if (AccountError(chart, account, paymentMethodIndex: null) is { } error)
+            if (AccountError(chart, account) is { } error)
             {
                 errors.Add(error);
             }
@@ -71,36 +79,46 @@ public static class CompanySettingsValidator
             errors.Add(new SettingsError(SettingsErrorKind.NoPaymentMethods));
         }
 
-        var names = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
         for (var i = 0; i < settings.PaymentMethods.Count; i++)
         {
             var method = settings.PaymentMethods[i];
-            if (string.IsNullOrWhiteSpace(method.Name))
+            var earlierNames = settings.PaymentMethods.Take(i).Select(earlier => earlier.Name);
+            if (NameError(method.Name, earlierNames, SettingsErrorKind.MissingPaymentMethodName, SettingsErrorKind.DuplicatePaymentMethodName) is { } kind)
             {
-                errors.Add(new SettingsError(SettingsErrorKind.MissingPaymentMethodName, PaymentMethodIndex: i));
-            }
-            else if (!names.Add(method.Name.Trim()))
-            {
-                errors.Add(new SettingsError(SettingsErrorKind.DuplicatePaymentMethodName, PaymentMethodIndex: i));
+                errors.Add(new SettingsError(kind, PaymentMethodIndex: i));
             }
 
-            if (AccountError(chart, method.AccountNumber, paymentMethodIndex: i) is { } error)
+            if (AccountError(chart, method.AccountNumber) is { } error)
             {
-                errors.Add(error);
+                errors.Add(error with { PaymentMethodIndex = i });
             }
         }
 
         return errors;
     }
 
+    /// <summary>
+    /// Why a name in a list, such as the name of a payment method, cannot be used: it is missing, or an earlier name in
+    /// the list is the same (see <see cref="CompanySettings.SameName"/>). Null for a name that can be used.
+    /// </summary>
+    private static SettingsErrorKind? NameError(string name, IEnumerable<string> earlierNames, SettingsErrorKind missing, SettingsErrorKind duplicate)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return missing;
+        }
+
+        return earlierNames.Any(earlier => CompanySettings.SameName(earlier, name)) ? duplicate : null;
+    }
+
     /// <summary>An account in the settings must exist and be active, since new vouchers are booked on it.</summary>
-    private static SettingsError? AccountError(Accounting.ChartOfAccounts chart, string number, int? paymentMethodIndex)
+    private static SettingsError? AccountError(Accounting.ChartOfAccounts chart, string number)
     {
         if (!chart.TryGet(number, out var account))
         {
-            return new SettingsError(SettingsErrorKind.UnknownAccount, number, paymentMethodIndex);
+            return new SettingsError(SettingsErrorKind.UnknownAccount, number);
         }
 
-        return account.IsActive ? null : new SettingsError(SettingsErrorKind.InactiveAccount, number, paymentMethodIndex);
+        return account.IsActive ? null : new SettingsError(SettingsErrorKind.InactiveAccount, number);
     }
 }
