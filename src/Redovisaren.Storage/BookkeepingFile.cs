@@ -59,7 +59,7 @@ public sealed class BookkeepingFile : IDisposable
             throw new ArgumentException($"The settings cannot be used: {errors[0].Kind}.", nameof(settings));
         }
 
-        return WriteNewFile(path, () => OpenWith(path, file =>
+        return WriteNewFile(path, () => OpenWith(path, SqliteOpenMode.ReadWrite, file =>
         {
             file.Lock();
             file.WriteNewBooks(settings, chart, firstYear);
@@ -70,48 +70,67 @@ public sealed class BookkeepingFile : IDisposable
     /// <exception cref="BookkeepingFileException">
     /// The file is missing, in use, write-protected, not a bookkeeping file, damaged, too new or breaks a rule.
     /// </exception>
-    public static BookkeepingFile Open(string path)
+    public static BookkeepingFile Open(string path) => Opening(path, () => OpenWith(path, SqliteOpenMode.ReadWrite, file =>
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        if (!File.Exists(path))
-        {
-            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotFound, $"There is no file at {path}.");
-        }
+        // Checked first and with reads only, so that a SQLite file from another program keeps its journal mode.
+        file.CheckFormat();
+        file.Lock();
+        file.CheckBooks();
 
+        // A file made before files had revisions gets its first one, by a change of nothing.
+        if (file.ReadRevision() is null)
+        {
+            file.Write(_ => { });
+        }
+    }));
+
+    /// <summary>
+    /// Reads what a copy of a bookkeeping file holds, without changing the copy. The copy has to be whole and follow
+    /// every rule, as a file that is opened does.
+    /// </summary>
+    /// <exception cref="BookkeepingFileException">
+    /// The copy is missing, in use, cannot be read, is not a bookkeeping file, is damaged, too new or breaks a rule.
+    /// </exception>
+    public static FileSummary ReadCopy(string path) => ReadWithoutChanging(path, copy =>
+    {
+        copy.CheckWhole();
+        return copy.Summary();
+    });
+
+    /// <summary>The revision of a copy, read without changing it, or null when the copy cannot be read or has none.</summary>
+    public static string? RevisionOf(string path)
+    {
         try
         {
-            return OpenWith(path, file =>
+            return ReadWithoutChanging(path, copy =>
             {
-                // Checked first and with reads only, so that a SQLite file from another program keeps its journal mode.
-                file.CheckFormat();
-                file.Lock();
-
-                // Reading the settings and the books checks that they can be read, and the books of each
-                // fiscal year are checked against every bookkeeping rule.
-                _ = file.Settings();
-                foreach (var year in file.FiscalYears())
-                {
-                    file.ReadBooks(year);
-                }
-
-                // A file made before files had revisions gets its first one, by a change of nothing.
-                if (file.ReadRevision() is null)
-                {
-                    file.Write(_ => { });
-                }
+                copy.CheckFormat();
+                return copy.ReadRevision();
             });
         }
-        catch (SqliteException e) when (FileErrorKind(e) is { } kind)
+        catch (BookkeepingFileException)
         {
-            throw new BookkeepingFileException(kind, $"{path} cannot be opened.", e);
+            return null;
         }
-        catch (Exception e) when (e is SqliteException || IsUnreadable(e))
+    }
+
+    /// <summary>
+    /// Makes a new bookkeeping file from a copy, after checking the copy as <see cref="ReadCopy"/> does, and opens
+    /// it. The copy is only read, and no file is overwritten.
+    /// </summary>
+    /// <exception cref="BookkeepingFileException">
+    /// The copy cannot be read or is not whole, or no file can be made at <paramref name="destinationPath"/>.
+    /// </exception>
+    public static BookkeepingFile Restore(string copyPath, string destinationPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        ReadWithoutChanging(copyPath, copy =>
         {
-            // Any other SQLite error: not a SQLite file, a damaged one, or one without a bookkeeping file's
-            // tables. Or values that can each be read but not built into books, such as amounts too large
-            // to add up, which only a file changed by another program can have.
-            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{path} is not a bookkeeping file, or it is damaged.", e);
-        }
+            copy.CheckWhole();
+            copy.BackupTo(destinationPath);
+            return true;
+        });
+        return Open(destinationPath);
     }
 
     /// <summary>The company settings.</summary>
@@ -146,6 +165,17 @@ public sealed class BookkeepingFile : IDisposable
     /// </remarks>
     public string Revision() =>
         ReadRevision() ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no revision.");
+
+    /// <summary>What the file holds, in short.</summary>
+    public FileSummary Summary()
+    {
+        var (voucherCount, latestDate) = Query(
+            "SELECT count(*), max(date) FROM voucher",
+            row => (row.GetInt32(0), row.IsDBNull(1) ? (DateOnly?)null : row.GetFieldValue<DateOnly>(1)))
+            .Single();
+        var documentCount = Query("SELECT count(*) FROM attachment", row => row.GetInt32(0)).Single();
+        return new FileSummary(Settings().CompanyName, FiscalYears(), voucherCount, latestDate, documentCount, ReadRevision());
+    }
 
     /// <summary>The fiscal years in the file, oldest first.</summary>
     public IReadOnlyList<FiscalYear> FiscalYears() => [.. StoredYears().Select(y => y.Year)];
@@ -411,7 +441,7 @@ public sealed class BookkeepingFile : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
         WriteNewFile(destinationPath, () =>
         {
-            using var destination = Connect(destinationPath);
+            using var destination = Connect(destinationPath, SqliteOpenMode.ReadWrite);
             _connection.BackupDatabase(destination);
         });
     }
@@ -482,9 +512,9 @@ public sealed class BookkeepingFile : IDisposable
     }
 
     /// <summary>Opens the file at a path and prepares it; if preparing fails, the file is closed again.</summary>
-    private static BookkeepingFile OpenWith(string path, Action<BookkeepingFile> prepare)
+    private static BookkeepingFile OpenWith(string path, SqliteOpenMode mode, Action<BookkeepingFile> prepare)
     {
-        var file = new BookkeepingFile(path, Connect(path));
+        var file = new BookkeepingFile(path, Connect(path, mode));
         try
         {
             prepare(file);
@@ -494,6 +524,42 @@ public sealed class BookkeepingFile : IDisposable
         {
             file.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>Opens a file for reading only, so that nothing can change it, lets <paramref name="read"/> read it and closes it.</summary>
+    private static T ReadWithoutChanging<T>(string path, Func<BookkeepingFile, T> read) => Opening(path, () =>
+    {
+        using var file = OpenWith(path, SqliteOpenMode.ReadOnly, _ => { });
+        return read(file);
+    });
+
+    /// <summary>
+    /// Opens a file that exists with <paramref name="open"/>, and turns what SQLite or the core library says about
+    /// the file into a <see cref="BookkeepingFileException"/>.
+    /// </summary>
+    private static T Opening<T>(string path, Func<T> open)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (!File.Exists(path))
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotFound, $"There is no file at {path}.");
+        }
+
+        try
+        {
+            return open();
+        }
+        catch (SqliteException e) when (FileErrorKind(e) is { } kind)
+        {
+            throw new BookkeepingFileException(kind, $"{path} cannot be opened.", e);
+        }
+        catch (Exception e) when (e is SqliteException || IsUnreadable(e))
+        {
+            // Any other SQLite error: not a SQLite file, a damaged one, or one without a bookkeeping file's
+            // tables. Or values that can each be read but not built into books, such as amounts too large
+            // to add up, which only a file changed by another program can have.
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{path} is not a bookkeeping file, or it is damaged.", e);
         }
     }
 
@@ -510,12 +576,12 @@ public sealed class BookkeepingFile : IDisposable
     };
 
     /// <summary>Opens a file that exists. SQLite reads an empty file as a new, empty database.</summary>
-    private static SqliteConnection Connect(string path)
+    private static SqliteConnection Connect(string path, SqliteOpenMode mode)
     {
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = path,
-            Mode = SqliteOpenMode.ReadWrite,
+            Mode = mode,
             Pooling = false,
             ForeignKeys = true,
             DefaultTimeout = 2,
@@ -562,6 +628,35 @@ public sealed class BookkeepingFile : IDisposable
         {
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{Path} has an unknown file version {version}.");
         }
+    }
+
+    /// <summary>
+    /// Reads the settings and the books, which checks that they can be read, and checks the books of each fiscal
+    /// year against every bookkeeping rule. Only reads.
+    /// </summary>
+    private void CheckBooks()
+    {
+        _ = Settings();
+        foreach (var year in FiscalYears())
+        {
+            ReadBooks(year);
+        }
+    }
+
+    /// <summary>
+    /// Checks that the file is a bookkeeping file that this version of the program can read, that SQLite finds every
+    /// page of it whole, and that its books follow every rule. Only reads.
+    /// </summary>
+    private void CheckWhole()
+    {
+        CheckFormat();
+        var problems = Query("PRAGMA integrity_check", row => row.GetString(0));
+        if (problems is not ["ok"])
+        {
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{Path} is damaged: {problems[0]}");
+        }
+
+        CheckBooks();
     }
 
     /// <summary>

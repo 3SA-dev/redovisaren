@@ -65,4 +65,84 @@ public sealed class BackupTests : IDisposable
 
         Assert.Equal(first, reopened.Revision());
     }
+
+    [Fact]
+    public void ACopyIsReadWithoutChangingIt()
+    {
+        using var file = CreateFile(_folder);
+        file.BookWithReceipt(PurchaseWithVat());
+        var copy = _folder.File("kopia.redovisaren-backup");
+        file.BackupTo(copy);
+        var before = File.ReadAllBytes(copy);
+
+        var summary = BookkeepingFile.ReadCopy(copy);
+
+        Assert.Equal(Settings().CompanyName, summary.CompanyName);
+        Assert.Equal([Year2026()], summary.FiscalYears);
+        Assert.Equal(1, summary.VoucherCount);
+        Assert.Equal(new DateOnly(2026, 3, 15), summary.LatestVoucherDate);
+        Assert.Equal(1, summary.DocumentCount);
+        Assert.Equal(file.Revision(), summary.Revision);
+        Assert.Equal(file.Revision(), BookkeepingFile.RevisionOf(copy));
+        Assert.Equal(before, File.ReadAllBytes(copy));
+    }
+
+    [Fact]
+    public void RestoringACopyMakesANewFileWithTheSameBooks()
+    {
+        using var file = CreateFile(_folder);
+        file.BookWithReceipt(PurchaseWithVat());
+        var copy = _folder.File("kopia.redovisaren-backup");
+        file.BackupTo(copy);
+        var before = File.ReadAllBytes(copy);
+
+        using var restored = BookkeepingFile.Restore(copy, _folder.File("återställd" + BookkeepingFile.Extension));
+
+        Assert.Equivalent(file.Ledger(Year2026()).Vouchers, restored.Ledger(Year2026()).Vouchers, strict: true);
+        Assert.Equal(file.ReadAttachment(file.AttachmentsOf(Year2026(), 1)[0].Id), restored.ReadAttachment(restored.AttachmentsOf(Year2026(), 1)[0].Id));
+        Assert.Equal(file.Revision(), restored.Revision());
+        Assert.Equal(before, File.ReadAllBytes(copy));
+    }
+
+    [Fact]
+    public void RestoringNeverOverwritesAFile()
+    {
+        var existing = _folder.File("finns" + BookkeepingFile.Extension);
+        File.WriteAllText(existing, "viktigt");
+        using var file = CreateFile(_folder);
+        var copy = _folder.File("kopia.redovisaren-backup");
+        file.BackupTo(copy);
+
+        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => BookkeepingFile.Restore(copy, existing)));
+
+        Assert.Equal("viktigt", File.ReadAllText(existing));
+    }
+
+    [Fact]
+    public void RefusesACopyThatIsNotAWholeBookkeepingFile()
+    {
+        var notBooks = _folder.File("anteckningar.redovisaren-backup");
+        File.WriteAllText(notBooks, "Det här är ingen bokföring.");
+        var damaged = _folder.File("skadad.redovisaren-backup");
+        using (var file = CreateFile(_folder))
+        {
+            file.BackupTo(damaged);
+        }
+
+        // A page in the middle of the copy, where SQLite keeps one of the tables, is overwritten.
+        Assert.True(new FileInfo(damaged).Length > 5 * 4096);
+        using (var stream = File.OpenWrite(damaged))
+        {
+            stream.Position = 4 * 4096;
+            stream.Write(Enumerable.Repeat((byte)0xFF, 4096).ToArray());
+        }
+
+        var destination = _folder.File("återställd" + BookkeepingFile.Extension);
+        Assert.Equal(BookkeepingFileErrorKind.NotFound, ErrorKindOf(() => BookkeepingFile.ReadCopy(_folder.File("saknas.redovisaren-backup"))));
+        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.ReadCopy(notBooks)));
+        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.ReadCopy(damaged)));
+        Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Restore(damaged, destination)));
+        Assert.Null(BookkeepingFile.RevisionOf(notBooks));
+        Assert.False(File.Exists(destination));
+    }
 }
