@@ -46,7 +46,10 @@ public sealed class VouchersViewModel : ObservableObject
     /// <summary>Tells the page that the panel shows something that the owner did not choose in the list, so that it can put the cursor there.</summary>
     public event EventHandler? PanelShown;
 
-    /// <summary>Tells the page the row of a voucher that was just booked, so that it can scroll to it.</summary>
+    /// <summary>
+    /// Tells the page the row of a voucher that the form just booked, so that it can scroll to it. The row is not
+    /// chosen, since the form stays for the next voucher, so the list does not scroll to it by itself.
+    /// </summary>
     public event EventHandler<VoucherRow>? RowAdded;
 
     public IReadOnlyList<VoucherRow> Rows
@@ -129,7 +132,6 @@ public sealed class VouchersViewModel : ObservableObject
         // The choice is set past the setter, which would first show the correction without the sentence.
         SetProperty(ref _selected, row, nameof(Selected));
         ShowInPanel(DetailsOf(row.Voucher, Texts.SavedNow(Strings.CorrectionBooked, row.Number)));
-        RowAdded?.Invoke(this, row);
     }
 
     private VoucherRow RowOf(Voucher voucher) => Rows.Single(row => row.Number == voucher.Number);

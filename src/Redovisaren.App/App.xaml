@@ -156,8 +156,8 @@
         <!--
             A list of rows to choose one from, such as the accounts or the vouchers. Nothing is edited in it, and Tab
             moves past it in one step, while the arrow keys move in it. It has the window's background below its
-            rows, instead of WPF's grey, and its border shows where it ends. When it is shown, it scrolls to its
-            chosen row (see ListRows).
+            rows, instead of WPF's grey, and its border shows where it ends. It scrolls to its chosen row when it is
+            shown and when another row is chosen, also by the program (see App.ScrollToChosenRow).
         -->
         <Style TargetType="DataGrid">
             <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
@@ -170,7 +170,8 @@
             <Setter Property="CanUserResizeRows" Value="False" />
             <Setter Property="MinRowHeight" Value="28" />
             <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
-            <Setter Property="views:ListRows.KeepChosenInSight" Value="True" />
+            <EventSetter Event="Loaded" Handler="ScrollToChosenRow" />
+            <EventSetter Event="SelectionChanged" Handler="ScrollToChosenRow" />
         </Style>
         <!-- A cell in a list whose text wraps onto more lines, instead of being cut off, such as a long name. -->
         <Style x:Key="WrappingCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
