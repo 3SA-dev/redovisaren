@@ -2,6 +2,7 @@ using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
 using Redovisaren.Core.Reports;
 using Redovisaren.Core.Vat;
+using static Redovisaren.Core.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
@@ -17,7 +18,7 @@ public class VatReportTests
     public void TheVatOnADomesticSaleIsTaxInTheFieldOfItsRate(VatRateKind kind, VatReturnField expected, double vat)
     {
         var books = NewLedger();
-        Book(books, Sale(125.50m, kind));
+        Book(books, SaleEntry(125.50m, kind));
 
         var report = Report(books);
 
@@ -74,7 +75,7 @@ public class VatReportTests
     public void TheTaxToPayIsTheTaxOnSalesMinusTheDeductibleTax()
     {
         var books = NewLedger();
-        Book(books, Sale(125.50m));
+        Book(books, SaleEntry(125.50m));
         Book(books, PurchaseEntry(12.40m));
 
         Assert.Equal(Euros(22.98m), AmountOf(Report(books), VatReturnField.TaxToPay));
@@ -93,8 +94,8 @@ public class VatReportTests
     public void ACorrectionTakesAwayTheVatOfTheVoucherItCorrects()
     {
         var books = NewLedger();
-        Book(books, Sale(125.50m));
-        Assert.True(books.BookCorrection(1, new DateOnly(2026, 3, 2), "Rättelse av verifikat 1").Succeeded);
+        Book(books, SaleEntry(125.50m));
+        Assert.True(books.BookCorrection(1, new DateOnly(2026, 3, 16), "Rättelse av verifikat 1").Succeeded);
 
         var field = FieldOf(Report(books), VatReturnField.GeneralRateTax);
 
@@ -106,8 +107,8 @@ public class VatReportTests
     public void AFieldShowsTheVouchersBehindItsAmountInTheOrderOfTheJournal()
     {
         var books = NewLedger();
-        Book(books, Sale(125.50m, date: new DateOnly(2026, 3, 20)));
-        Book(books, Sale(251.00m, date: new DateOnly(2026, 3, 5)));
+        Book(books, SaleEntry(125.50m, date: new DateOnly(2026, 3, 20)));
+        Book(books, SaleEntry(251.00m, date: new DateOnly(2026, 3, 5)));
 
         var field = FieldOf(Report(books), VatReturnField.GeneralRateTax);
 
@@ -119,8 +120,8 @@ public class VatReportTests
     public void TheReportCountsOnlyTheVouchersOfItsPeriod()
     {
         var books = NewLedger();
-        Book(books, Sale(125.50m, date: new DateOnly(2026, 3, 31)));
-        Book(books, Sale(251.00m, date: new DateOnly(2026, 4, 1)));
+        Book(books, SaleEntry(125.50m, date: new DateOnly(2026, 3, 31)));
+        Book(books, SaleEntry(251.00m, date: new DateOnly(2026, 4, 1)));
 
         var march = Report(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
 
@@ -131,7 +132,7 @@ public class VatReportTests
     public void TheFieldsThatTheProgramCannotFillInHaveNoAmountInsteadOfZero()
     {
         var books = NewLedger();
-        Book(books, Sale(125.50m));
+        Book(books, SaleEntry(125.50m));
 
         var notFilled = Report(books).Fields.Where(f => f.Info.Source is VatFieldSource.NotSupported or VatFieldSource.NotForAland).ToList();
 
@@ -143,7 +144,7 @@ public class VatReportTests
     public void TheVatAccountsAgreeWithTheVatCodesWhenAllVatHasACode()
     {
         var books = NewLedger();
-        Book(books, Sale(125.50m));
+        Book(books, SaleEntry(125.50m));
         Book(books, PurchaseEntry(12.40m));
         Book(books, PurchaseEntry(20.00m, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices });
 
@@ -163,7 +164,7 @@ public class VatReportTests
     {
         var books = NewLedger();
         Book(books, PurchaseEntry(12.40m));
-        Assert.True(books.Book(new VoucherDraft(new DateOnly(2026, 3, 16), "Kontorsstol", [Line(OfficeSupplies, 80m), Line(InputVat, 20m), Line(Bank, -100m)])).Succeeded);
+        BookOrFail(books, new VoucherDraft(new DateOnly(2026, 3, 16), "Kontorsstol", [Line(OfficeSupplies, 80m), Line(InputVat, 20m), Line(Bank, -100m)]));
 
         var checks = Report(books).AccountChecks;
 
@@ -177,7 +178,7 @@ public class VatReportTests
     public void VatWithACodeOnAnotherAccountThanTheSettingsSayIsADifference()
     {
         var books = NewLedger();
-        Book(books, Sale(125.50m));
+        Book(books, SaleEntry(125.50m));
 
         var output = Report(books, accounts: new VatAccounts(InputVat, "2940")).AccountChecks.Single(c => c.AccountNumber == "2940");
 
@@ -190,7 +191,7 @@ public class VatReportTests
     {
         var oneAccount = new VatAccounts(OutputVat, OutputVat);
         var books = NewLedger();
-        Book(books, Sale(125.50m), oneAccount);
+        Book(books, SaleEntry(125.50m), oneAccount);
         Book(books, PurchaseEntry(12.40m), oneAccount);
 
         var check = Assert.Single(Report(books, accounts: oneAccount).AccountChecks);
@@ -225,10 +226,5 @@ public class VatReportTests
     private static Money? AmountOf(VatReport report, VatReturnField field) => FieldOf(report, field).Amount;
 
     /// <summary>Books an entry as the receipt form does.</summary>
-    private static void Book(Ledger books, SimpleEntry entry, VatAccounts? accounts = null) =>
-        Assert.True(books.Book(SimpleEntryBuilder.Build(entry, accounts ?? VatBooking, VatRateTable.Finland).Draft!).Succeeded);
-
-    /// <summary>A made-up sale paid to the bank account, with VAT included in the amount.</summary>
-    private static SimpleEntry Sale(decimal euros, VatRateKind kind = VatRateKind.General, DateOnly? date = null) =>
-        new(date ?? new DateOnly(2026, 3, 2), "Försäljning", EntryDirection.Income, Euros(euros), Sales, Bank, VatCode.DomesticSale, kind);
+    private static void Book(Ledger books, SimpleEntry entry, VatAccounts? accounts = null) => BookOrFail(books, Build(entry, accounts));
 }

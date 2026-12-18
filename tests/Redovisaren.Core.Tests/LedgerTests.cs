@@ -1,17 +1,11 @@
 using Redovisaren.Core.Accounting;
+using static Redovisaren.Core.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
 
 public class LedgerTests
 {
-    private static Voucher BookOrFail(Ledger ledger, VoucherDraft draft)
-    {
-        var result = ledger.Book(draft);
-        Assert.True(result.Succeeded, $"Booking was refused: {string.Join(", ", result.Errors.Select(e => e.Kind))}.");
-        return result.Voucher!;
-    }
-
     [Fact]
     public void NumbersVouchersInBookingOrderWithoutGaps()
     {

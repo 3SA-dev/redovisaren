@@ -73,4 +73,8 @@ internal static class TestBooks
         VatRateKind kind = VatRateKind.General,
         DateOnly? date = null) =>
         new(date ?? new DateOnly(2026, 3, 15), "Kontorsmaterial", EntryDirection.Expense, Euros(euros), OfficeSupplies, OwnerLoan, code, kind);
+
+    /// <summary>A sale paid to the bank account, as the owner describes it, with VAT included in the amount.</summary>
+    public static SimpleEntry SaleEntry(decimal euros, VatRateKind kind = VatRateKind.General, DateOnly? date = null) =>
+        new(date ?? new DateOnly(2026, 3, 15), "Försäljning", EntryDirection.Income, Euros(euros), Sales, Bank, VatCode.DomesticSale, kind);
 }
