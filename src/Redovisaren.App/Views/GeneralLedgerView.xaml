@@ -38,6 +38,26 @@
                   AutomationProperties.Name="{x:Static res:Strings.GeneralLedger}">
             <DataGrid.GroupStyle>
                 <GroupStyle>
+                    <!--
+                        WPF's own template for a group moves its rows 5 pixels to the right, which puts them out of
+                        line with the column headings and pushes the end of the last column out of sight. This is the
+                        same template without that. WPF finds the heading by its name when it makes only the rows in
+                        sight.
+                    -->
+                    <GroupStyle.ContainerStyle>
+                        <Style TargetType="GroupItem">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="GroupItem">
+                                        <StackPanel>
+                                            <ContentPresenter x:Name="PART_Header" />
+                                            <ItemsPresenter />
+                                        </StackPanel>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </GroupStyle.ContainerStyle>
                     <GroupStyle.HeaderTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource SectionHeading}" Margin="6,16,6,6" TextWrapping="Wrap" Text="{Binding Name}" />
