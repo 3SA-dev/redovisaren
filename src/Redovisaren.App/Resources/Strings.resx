@@ -864,7 +864,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Försäljningar, inköp och importer</value>
   </data>
   <data name="VatSectionAccountChecks" xml:space="preserve">
-    <value>Jämförelse med momskontona</value>
+    <value>Momskontonas skillnad mot momskoderna</value>
   </data>
   <data name="VatRatesJoin" xml:space="preserve">
     <value> eller </value>
@@ -936,10 +936,10 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Kontot stämmer med momskoderna under perioden.</value>
   </data>
   <data name="VatAccountDiffers" xml:space="preserve">
-    <value>Kontot har ändrats med {0} under perioden, och momskoderna ger {1}. Verifikaten nedan har rader på kontot utan momskod eller rader med momskod på ett annat konto. Är det moms på ett köp eller en försäljning, rätta verifikatet och bokför det på nytt med momskod, så att momsen kommer med i fälten. En betalning av moms ska inte ha någon momskod. Ett belopp under noll är kredit.</value>
+    <value>Kontot har ändrats med {0} under perioden, och momskoderna ger {1}, så skillnaden är {2}. Verifikaten nedan har rader på kontot utan momskod eller rader med momskod på ett annat konto. Är det moms på ett köp eller en försäljning, rätta verifikatet och bokför det på nytt med momskod, så att momsen kommer med i fälten. En betalning av moms ska inte ha någon momskod. Ett belopp under noll är kredit.</value>
   </data>
   <data name="VatAccountsDifferNote" xml:space="preserve">
-    <value>Momskontona stämmer inte med momskoderna. Se Jämförelse med momskontona sist i listan.</value>
+    <value>Momskontona stämmer inte med momskoderna. Se skillnaderna sist i listan.</value>
   </data>
   <data name="VatNotWholeTaxPeriod" xml:space="preserve">
     <value>Skatteperioden för momsen är kalenderåret, och datumen ovan är inte ett helt kalenderår. Beloppen gäller bara de dagarna.</value>

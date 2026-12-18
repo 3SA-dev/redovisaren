@@ -200,7 +200,9 @@ public static class Texts
 
     /// <summary>Whether a VAT account agrees with the VAT codes, and if not, what the difference can come from.</summary>
     public static string VatAccountCheck(VatAccountCheck check) =>
-        check.Agrees ? Strings.VatAccountAgrees : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes));
+        check.Agrees
+            ? Strings.VatAccountAgrees
+            : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes), Euros(check.Difference));
 
     /// <summary>Which vouchers have VAT that the VAT report cannot put in any field, or null when there are none.</summary>
     public static string? VatUnplaced(IReadOnlyList<Voucher> vouchers) =>
