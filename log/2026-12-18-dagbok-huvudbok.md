@@ -37,3 +37,7 @@ Efter granskningen med `/simplify` (fyra granskare: återanvändning, förenklin
 Efter buggranskningen med `/code-review` (nivå high):
 
 - Huvudboken grupperar sina rader konto för konto. För en lista med grupperade rader håller WPF den valda raden i takt med listans aktuella rad, som är den första raden varje gång listan visas på nytt. Därför valde huvudboken sin första rad när den visades, och den kunde ta den raden i stället för den rad som ägaren hade valt innan ett verifikat öppnades. Ingen lista i programmet använder den aktuella raden, så stilen för alla listor stänger av det. Ändringen har inget test, fast regel 33 säger att en buggfix bör ha ett, eftersom fönstren inte har något testprojekt. Det provas för hand: välj en rad i huvudboken, tryck Enter och gå tillbaka till Huvudbok.
+
+Efter det första bygget på Windows i CI:
+
+- Skärmbildsverktyget stannade efter bild 16. Det bokför en påhittad försäljning på konto 3000, men den påhittade filen som verktyget gör hade inget sådant konto. Fliken Kvitto tog då försäljningen för en kostnad och vägrade momskoden för försäljning, så inget bokfördes, och steget som öppnar försäljningen från huvudboken hittade ingen rad. Nu lägger verktyget till kontot för försäljning tillsammans med de andra konton som dess verifikat använder. Ett verifikat som de senare stegen behöver och som inte bokförs stoppar nu verktyget direkt, med formulärets egen förklaring, i stället för vid ett senare steg.
