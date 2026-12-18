@@ -7,21 +7,39 @@ using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
-/// <summary>One payment method as the user changes it.</summary>
-public sealed class PaymentMethodRow : ObservableObject
+/// <summary>
+/// A row on the settings page with a name that must differ from the other names in its list, and an error shown under
+/// the row. The payment methods and the templates are such rows.
+/// </summary>
+public abstract class NamedRow : ObservableObject
 {
-    public PaymentMethodRow(SettingsViewModel settings, string name, string? accountNumber)
+    protected NamedRow(string name)
     {
         Name = name;
-        AccountNumber = accountNumber;
-        Accounts = settings.AccountChoices;
-        RemoveCommand = new RelayCommand(() => settings.PaymentMethods.Remove(this));
     }
 
     public string Name
     {
         get;
         set => SetProperty(ref field, value);
+    }
+
+    public string? Error
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+}
+
+/// <summary>One payment method as the user changes it.</summary>
+public sealed class PaymentMethodRow : NamedRow
+{
+    public PaymentMethodRow(SettingsViewModel settings, string name, string? accountNumber)
+        : base(name)
+    {
+        AccountNumber = accountNumber;
+        Accounts = settings.AccountChoices;
+        RemoveCommand = new RelayCommand(() => settings.PaymentMethods.Remove(this));
     }
 
     /// <summary>The account the money moves through, or null until the user chooses one.</summary>
@@ -33,12 +51,6 @@ public sealed class PaymentMethodRow : ObservableObject
 
     public IReadOnlyList<AccountChoice> Accounts { get; }
 
-    public string? Error
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
-
     public ICommand RemoveCommand { get; }
 }
 
@@ -46,32 +58,20 @@ public sealed class PaymentMethodRow : ObservableObject
 /// One template as the user changes it. Only its name can change here; the rest is changed by saving the template again
 /// on the Kvitto tab.
 /// </summary>
-public sealed class TemplateRow : ObservableObject
+public sealed class TemplateRow : NamedRow
 {
     private readonly EntryTemplate _template;
 
     /// <param name="summary">What the template fills in besides its name (see <see cref="Texts.TemplateSummary"/>).</param>
     public TemplateRow(SettingsViewModel settings, EntryTemplate template, string summary)
+        : base(template.Name)
     {
         _template = template;
-        Name = template.Name;
         Summary = summary;
         RemoveCommand = new RelayCommand(() => settings.Templates.Remove(this));
     }
 
-    public string Name
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
-
     public string Summary { get; }
-
-    public string? Error
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
 
     public ICommand RemoveCommand { get; }
 
@@ -198,19 +198,19 @@ public sealed class SettingsViewModel : ObservableObject
     private void ShowErrors(IReadOnlyList<SettingsError> errors)
     {
         var otherErrors = Company.ShowErrors(errors);
-        VatError = otherErrors
-            .Where(e => e is { PaymentMethodIndex: null, TemplateIndex: null, Kind: SettingsErrorKind.UnknownAccount or SettingsErrorKind.InactiveAccount })
-            .Select(Texts.SettingsError)
-            .FirstOrDefault();
-        PaymentMethodsError = otherErrors.Where(e => e.Kind == SettingsErrorKind.NoPaymentMethods).Select(Texts.SettingsError).FirstOrDefault();
-        for (var i = 0; i < PaymentMethods.Count; i++)
-        {
-            PaymentMethods[i].Error = otherErrors.Where(e => e.PaymentMethodIndex == i).Select(Texts.SettingsError).FirstOrDefault();
-        }
+        VatError = MessageAbout(e => e is { PaymentMethodIndex: null, TemplateIndex: null, Kind: SettingsErrorKind.UnknownAccount or SettingsErrorKind.InactiveAccount });
+        PaymentMethodsError = MessageAbout(e => e.Kind == SettingsErrorKind.NoPaymentMethods);
+        ShowRowErrors(PaymentMethods, e => e.PaymentMethodIndex);
+        ShowRowErrors(Templates, e => e.TemplateIndex);
 
-        for (var i = 0; i < Templates.Count; i++)
+        string? MessageAbout(Func<SettingsError, bool> isAbout) => otherErrors.Where(isAbout).Select(Texts.SettingsError).FirstOrDefault();
+
+        void ShowRowErrors(IReadOnlyList<NamedRow> rows, Func<SettingsError, int?> rowOf)
         {
-            Templates[i].Error = otherErrors.Where(e => e.TemplateIndex == i).Select(Texts.SettingsError).FirstOrDefault();
+            for (var i = 0; i < rows.Count; i++)
+            {
+                rows[i].Error = MessageAbout(e => rowOf(e) == i);
+            }
         }
     }
 }
