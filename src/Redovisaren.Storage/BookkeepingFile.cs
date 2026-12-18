@@ -935,16 +935,23 @@ public sealed class BookkeepingFile : IDisposable
     {
         using var transaction = _connection.BeginTransaction();
         change(transaction);
-        Execute(
-            transaction,
-            "INSERT INTO file_info (key, value) VALUES ('revision', $revision) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-            ("$revision", Guid.NewGuid().ToString("N")));
+        WriteInfo(transaction, "revision", Guid.NewGuid().ToString("N"));
         transaction.Commit();
     }
 
     /// <summary>The file's revision, or null in a file made before files had revisions.</summary>
-    private string? ReadRevision() =>
-        Query("SELECT value FROM file_info WHERE key = 'revision'", row => row.GetString(0)).SingleOrDefault();
+    private string? ReadRevision() => ReadInfo("revision");
+
+    /// <summary>A value about the file itself, or null when the file has none.</summary>
+    private string? ReadInfo(string key) =>
+        Query("SELECT value FROM file_info WHERE key = $key", row => row.GetString(0), ("$key", key)).SingleOrDefault();
+
+    /// <summary>Sets a value about the file itself.</summary>
+    private void WriteInfo(SqliteTransaction transaction, string key, string value) => Execute(
+        transaction,
+        "INSERT INTO file_info (key, value) VALUES ($key, $value) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        ("$key", key),
+        ("$value", value));
 
     private void Execute(SqliteTransaction? transaction, string sql, params (string Name, object? Value)[] parameters)
     {
