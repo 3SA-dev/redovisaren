@@ -61,7 +61,7 @@ public sealed class BackupFolder
     public IReadOnlyList<BackupCopy> CopiesOf(string filePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-        var prefix = System.IO.Path.GetFileNameWithoutExtension(filePath) + " ";
+        var prefix = NamePrefix(filePath);
         var copies = new List<BackupCopy>();
         foreach (var path in FilesWithTheExtension())
         {
@@ -93,8 +93,7 @@ public sealed class BackupFolder
     {
         ArgumentNullException.ThrowIfNull(file);
         RequireFolder();
-        var name = $"{System.IO.Path.GetFileNameWithoutExtension(file.Path)} {takenAt.ToString(TimeFormat, CultureInfo.InvariantCulture)}{Extension}";
-        var copyPath = System.IO.Path.Combine(Path, name);
+        var copyPath = System.IO.Path.Combine(Path, NamePrefix(file.Path) + takenAt.ToString(TimeFormat, CultureInfo.InvariantCulture) + Extension);
         try
         {
             file.BackupTo(copyPath);
@@ -116,6 +115,9 @@ public sealed class BackupFolder
             Files.TryDelete(old.Path);
         }
     }
+
+    /// <summary>What the names of a file's copies start with: the file's name and a space, before the time.</summary>
+    private static string NamePrefix(string filePath) => System.IO.Path.GetFileNameWithoutExtension(filePath) + " ";
 
     /// <summary>
     /// When a copy was made, as its name says, or null when the name is not that of a copy of the file. Names are
@@ -156,14 +158,16 @@ public sealed class BackupFolder
         }
     }
 
-    /// <summary>The files in the folder whose extension is a copy's.</summary>
-    private List<string> FilesWithTheExtension()
+    /// <summary>
+    /// The files in the folder whose extension is a copy's. Only an extension of three characters also matches longer
+    /// ones in a search pattern, so the pattern is enough.
+    /// </summary>
+    private string[] FilesWithTheExtension()
     {
         RequireFolder();
         try
         {
-            return [.. Directory.GetFiles(Path, "*" + Extension)
-                .Where(path => System.IO.Path.GetExtension(path).Equals(Extension, StringComparison.OrdinalIgnoreCase))];
+            return Directory.GetFiles(Path, "*" + Extension);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

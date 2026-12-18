@@ -4,20 +4,18 @@ namespace Redovisaren.Storage;
 internal static class Files
 {
     /// <summary>
-    /// Removes a file, if it can. A file that cannot be removed, for example on a drive that was taken out, stays,
-    /// and the caller says whether that matters.
+    /// Removes a file, if it can. A file that cannot be removed, for example on a drive that was taken out, stays.
     /// </summary>
-    /// <returns>Whether the file is gone.</returns>
-    public static bool TryDelete(string path)
+    public static void TryDelete(string path)
     {
         try
         {
             File.Delete(path);
-            return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return false;
+            // Not reported: the program only removes its own files to tidy up after something else, and that is what
+            // the caller reports, such as a copy that could not be written.
         }
     }
 }

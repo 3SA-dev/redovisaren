@@ -59,7 +59,7 @@ public sealed class BookkeepingFile : IDisposable
             throw new ArgumentException($"The settings cannot be used: {errors[0].Kind}.", nameof(settings));
         }
 
-        return WriteNewFile(path, () => OpenWith(path, SqliteOpenMode.ReadWrite, file =>
+        return WriteNewFile(path, () => OpenWith(path, file =>
         {
             file.Lock();
             file.WriteNewBooks(settings, chart, firstYear);
@@ -70,7 +70,7 @@ public sealed class BookkeepingFile : IDisposable
     /// <exception cref="BookkeepingFileException">
     /// The file is missing, in use, write-protected, not a bookkeeping file, damaged, too new or breaks a rule.
     /// </exception>
-    public static BookkeepingFile Open(string path) => Opening(path, () => OpenWith(path, SqliteOpenMode.ReadWrite, file =>
+    public static BookkeepingFile Open(string path) => Opening(path, () => OpenWith(path, file =>
     {
         // Checked first and with reads only, so that a SQLite file from another program keeps its journal mode.
         file.CheckFormat();
@@ -451,7 +451,8 @@ public sealed class BookkeepingFile : IDisposable
     /// <summary>
     /// Makes a new file where nothing is and lets <paramref name="write"/> write it. A file that is
     /// already there, or that appears after the path was chosen, is never overwritten. If writing
-    /// fails, the half-made file is removed, and a problem with the drive is reported as such.
+    /// fails, the half-made file is removed if it can be, and the error that made writing fail is the
+    /// one reported, a problem with the drive as such.
     /// </summary>
     /// <param name="write">Writes the file, and closes what it opened if it fails.</param>
     private static T WriteNewFile<T>(string path, Func<T> write)
@@ -463,12 +464,12 @@ public sealed class BookkeepingFile : IDisposable
         }
         catch (SqliteException e) when (FileErrorKind(e) is { } kind)
         {
-            RemoveHalfMadeFile(path);
+            Files.TryDelete(path);
             throw new BookkeepingFileException(kind, $"{path} could not be written.", e);
         }
         catch
         {
-            RemoveHalfMadeFile(path);
+            Files.TryDelete(path);
             throw;
         }
     }
@@ -497,16 +498,10 @@ public sealed class BookkeepingFile : IDisposable
         }
     }
 
-    /// <summary>
-    /// Removes a file made by <see cref="ClaimNewFile"/> after writing it failed. If it cannot be removed, the error
-    /// that made writing fail is still the one to report.
-    /// </summary>
-    private static void RemoveHalfMadeFile(string path) => Files.TryDelete(path);
-
     /// <summary>Opens the file at a path and prepares it; if preparing fails, the file is closed again.</summary>
-    private static BookkeepingFile OpenWith(string path, SqliteOpenMode mode, Action<BookkeepingFile> prepare)
+    private static BookkeepingFile OpenWith(string path, Action<BookkeepingFile> prepare)
     {
-        var file = new BookkeepingFile(path, Connect(path, mode));
+        var file = new BookkeepingFile(path, Connect(path, SqliteOpenMode.ReadWrite));
         try
         {
             prepare(file);
@@ -522,7 +517,7 @@ public sealed class BookkeepingFile : IDisposable
     /// <summary>Opens a file for reading only, so that nothing can change it, lets <paramref name="read"/> read it and closes it.</summary>
     private static T ReadWithoutChanging<T>(string path, Func<BookkeepingFile, T> read) => Opening(path, () =>
     {
-        using var file = OpenWith(path, SqliteOpenMode.ReadOnly, _ => { });
+        using var file = new BookkeepingFile(path, Connect(path, SqliteOpenMode.ReadOnly));
         return read(file);
     });
 
