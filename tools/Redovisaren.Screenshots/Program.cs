@@ -313,7 +313,8 @@ internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
     /// <summary>A folder next to the bookkeeping file, which stands for a USB stick.</summary>
     public string? ChooseBackupFolder(string? current) => Directory.CreateDirectory(Path.Combine(Folder, "kopior")).FullName;
 
-    /// <summary>The newest copy of the bookkeeping file in the backup folder.</summary>
+    /// <summary>The newest copy in the backup folder.</summary>
     public string? ChooseBackupCopy(string? folder) =>
-        new BackupFolder(folder ?? throw new InvalidOperationException("No backup folder is chosen.")).CopiesOf(filePath)[0].Path;
+        Directory.GetFiles(folder ?? throw new InvalidOperationException("No backup folder is chosen."), "*" + BackupFolder.Extension)
+            .MaxBy(BackupFolder.TakenAt);
 }

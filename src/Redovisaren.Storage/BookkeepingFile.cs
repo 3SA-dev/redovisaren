@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
@@ -93,10 +94,12 @@ public sealed class BookkeepingFile : IDisposable
             file.Lock();
             file.CheckBooks();
 
-            // A file made before files had revisions gets its first one, by a change of nothing.
-            if (file.ReadRevision() is null)
+            // A file made before files had ids and revisions gets them, in a change that gives it an id, since every
+            // change gives the file a new revision. An id that the file already has stays.
+            var id = file.ReadId();
+            if (id is null || file.ReadRevision() is null)
             {
-                file.Write(_ => { });
+                file.Write(transaction => file.SetId(transaction, id ?? NewId()));
             }
         });
     });
@@ -135,6 +138,10 @@ public sealed class BookkeepingFile : IDisposable
     /// Makes a new bookkeeping file from a copy, after checking the copy as <see cref="ReadCopy"/> does, and opens
     /// it. The copy is only read, and no file is overwritten.
     /// </summary>
+    /// <remarks>
+    /// The new file gets an id of its own, so that its backups are kept apart from those of the file that the copy was
+    /// made of, which may still be in use, also under the same name.
+    /// </remarks>
     /// <exception cref="BookkeepingFileException">
     /// The copy cannot be read or is not whole, or no file can be made at <paramref name="destinationPath"/>.
     /// </exception>
@@ -144,7 +151,7 @@ public sealed class BookkeepingFile : IDisposable
         ReadWithoutChanging(copyPath, copy =>
         {
             copy.CheckWhole();
-            copy.BackupTo(destinationPath);
+            copy.CopyTo(destinationPath, restored => restored.Write(transaction => restored.SetId(transaction, NewId())));
             return true;
         });
         return Open(destinationPath);
@@ -182,6 +189,14 @@ public sealed class BookkeepingFile : IDisposable
     /// </remarks>
     public string Revision() =>
         ReadRevision() ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no revision.");
+
+    /// <summary>
+    /// The file's id, which every copy of the file has too and which no booking or other change alters. A file that is
+    /// restored from a copy gets an id of its own. The backup folder tells the copies of each file apart by the id, also
+    /// when two files have the same name.
+    /// </summary>
+    public string Id() =>
+        ReadId() ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no id.");
 
     /// <summary>What the file holds, in short.</summary>
     public FileSummary Summary()
@@ -453,15 +468,7 @@ public sealed class BookkeepingFile : IDisposable
     /// bookkeeping file that can be opened.
     /// </summary>
     /// <exception cref="BookkeepingFileException">A file already exists at the path, or no file can be made there.</exception>
-    public void BackupTo(string destinationPath)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        WriteNewFile(destinationPath, () =>
-        {
-            using var destination = Connect(destinationPath, SqliteOpenMode.ReadWrite);
-            _connection.BackupDatabase(destination);
-        });
-    }
+    public void BackupTo(string destinationPath) => CopyTo(destinationPath, change: _ => { });
 
     public void Dispose() => _connection.Dispose();
 
@@ -513,6 +520,21 @@ public sealed class BookkeepingFile : IDisposable
         {
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NoAccess, $"No file can be made at {path}.", e);
         }
+    }
+
+    /// <summary>
+    /// Writes a complete copy of the file to another path, without closing the file, and lets <paramref name="change"/>
+    /// change the copy before the copy is closed. If anything fails, the half-made copy is removed if it can be.
+    /// </summary>
+    private void CopyTo(string destinationPath, Action<BookkeepingFile> change)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        WriteNewFile(destinationPath, () =>
+        {
+            using var destination = new BookkeepingFile(destinationPath, Connect(destinationPath, SqliteOpenMode.ReadWrite));
+            _connection.BackupDatabase(destination._connection);
+            change(destination);
+        });
     }
 
     /// <summary>Opens the file at a path and prepares it; if preparing fails, the file is closed again.</summary>
@@ -689,6 +711,7 @@ public sealed class BookkeepingFile : IDisposable
         Execute(transaction, Schema.CreateTables);
         Execute(transaction, $"PRAGMA application_id = {Schema.ApplicationId}; PRAGMA user_version = {Schema.Version};");
         Execute(transaction, "INSERT INTO file_info (key, value) VALUES ('created_at', $now)", ("$now", DateTimeOffset.UtcNow));
+        SetId(transaction, NewId());
         foreach (var account in chart.Accounts)
         {
             InsertAccount(transaction, account);
@@ -941,6 +964,17 @@ public sealed class BookkeepingFile : IDisposable
 
     /// <summary>The file's revision, or null in a file made before files had revisions.</summary>
     private string? ReadRevision() => ReadInfo("revision");
+
+    /// <summary>The file's id, or null in a file made before files had ids.</summary>
+    private string? ReadId() => ReadInfo("id");
+
+    private void SetId(SqliteTransaction transaction, string id) => WriteInfo(transaction, "id", id);
+
+    /// <summary>
+    /// A new id for a file: eight random hexadecimal digits. The id is part of the name of every copy of the file, so it
+    /// is short, but still long enough that two of the owner's files never get the same one.
+    /// </summary>
+    private static string NewId() => RandomNumberGenerator.GetHexString(8, lowercase: true);
 
     /// <summary>A value about the file itself, or null when the file has none.</summary>
     private string? ReadInfo(string key) =>

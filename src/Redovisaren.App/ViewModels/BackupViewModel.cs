@@ -155,7 +155,7 @@ public sealed class BackupViewModel : ObservableObject
 
         try
         {
-            var (made, copies) = _busy.Run(Strings.BackingUp, () => (folder.Add(_file, DateTime.Now), folder.CopiesOf(_file.Path)));
+            var (made, copies) = _busy.Run(Strings.BackingUp, () => (folder.Add(_file, DateTime.Now), folder.CopiesOf(_file)));
             Status = made ? Texts.SavedNow(Strings.BackupDone) : Strings.BackupUnchanged;
             Problem = null;
             Copies = Times(copies);
@@ -196,7 +196,7 @@ public sealed class BackupViewModel : ObservableObject
 
         try
         {
-            Copies = Times(_busy.Run(Strings.ReadingBackupFolder, () => folder.CopiesOf(_file.Path)));
+            Copies = Times(_busy.Run(Strings.ReadingBackupFolder, () => folder.CopiesOf(_file)));
             return null;
         }
         catch (BackupException e)

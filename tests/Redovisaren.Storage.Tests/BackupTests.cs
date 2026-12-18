@@ -60,6 +60,29 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
+    public void AFileFromBeforeIdsAndRevisionsGetsThemWhenItIsOpened()
+    {
+        var path = CreateAndClose(_folder, _ => { });
+        using (var raw = RawConnection(path))
+        {
+            RawExecute(raw, "DELETE FROM file_info WHERE key IN ('id', 'revision')");
+        }
+
+        string id;
+        string revision;
+        using (var opened = BookkeepingFile.Open(path))
+        {
+            id = opened.Id();
+            revision = opened.Revision();
+        }
+
+        using var reopened = BookkeepingFile.Open(path);
+
+        Assert.Equal(id, reopened.Id());
+        Assert.Equal(revision, reopened.Revision());
+    }
+
+    [Fact]
     public void ACopyIsReadWithoutChangingIt()
     {
         using var file = CreateFile(_folder);
@@ -93,7 +116,7 @@ public sealed class BackupTests : IDisposable
 
         Assert.Equivalent(file.Ledger(Year2026()).Vouchers, restored.Ledger(Year2026()).Vouchers, strict: true);
         Assert.Equal(file.ReadAttachment(file.AttachmentsOf(Year2026(), 1)[0].Id), restored.ReadAttachment(restored.AttachmentsOf(Year2026(), 1)[0].Id));
-        Assert.Equal(file.Revision(), restored.Revision());
+        Assert.NotEqual(file.Id(), restored.Id());
         Assert.Equal(before, File.ReadAllBytes(copy));
     }
 
@@ -139,7 +162,7 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
-    public void ABackupIsACheckedCopyNamedAfterTheFileAndTheTime()
+    public void ABackupIsACheckedCopyNamedAfterTheFileTheTimeAndTheFileId()
     {
         var backups = new BackupFolder(Directory.CreateDirectory(_folder.File("backup")).FullName);
         using var file = CreateFile(_folder);
@@ -147,8 +170,8 @@ public sealed class BackupTests : IDisposable
 
         Assert.True(backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 12)));
 
-        var copy = Assert.Single(backups.CopiesOf(file.Path));
-        Assert.Equal("bolaget 2026-12-18 16.45.12" + BackupFolder.Extension, Path.GetFileName(copy.Path));
+        var copy = Assert.Single(backups.CopiesOf(file));
+        Assert.Equal($"bolaget 2026-12-18 16.45.12 {file.Id()}{BackupFolder.Extension}", Path.GetFileName(copy.Path));
         Assert.Equal(new DateTime(2026, 12, 18, 16, 45, 12), copy.TakenAt);
         Assert.Equal(copy.TakenAt, BackupFolder.TakenAt(copy.Path));
         Assert.Equal(1, BookkeepingFile.ReadCopy(copy.Path).VoucherCount);
@@ -170,14 +193,33 @@ public sealed class BackupTests : IDisposable
         Assert.True(backups.Add(file, new DateTime(2026, 12, 18, 16, 0, 0)));
         Assert.True(backups.HasCopyOf(file));
         Assert.False(backups.Add(file, new DateTime(2026, 12, 18, 16, 30, 0)));
-        Assert.Single(backups.CopiesOf(file.Path));
+        Assert.Single(backups.CopiesOf(file));
 
         file.BookWithReceipt(PurchaseWithVat());
         Assert.False(backups.HasCopyOf(file));
 
         Assert.True(backups.Add(file, new DateTime(2026, 12, 18, 17, 0, 0)));
         Assert.True(backups.HasCopyOf(file));
-        Assert.Equal(2, backups.CopiesOf(file.Path).Count);
+        Assert.Equal(2, backups.CopiesOf(file).Count);
+    }
+
+    [Fact]
+    public void KeepsTheCopiesOfARestoredFileApartFromThoseOfTheFileItWasCopiedFrom()
+    {
+        var backups = new BackupFolder(Directory.CreateDirectory(_folder.File("backup")).FullName);
+        using var file = CreateFile(_folder);
+        Assert.True(backups.Add(file, new DateTime(2026, 12, 18, 16, 0, 0)));
+        var copy = Assert.Single(backups.CopiesOf(file));
+
+        // The copy is restored in another folder under the same name as the file, and changed and backed up there.
+        using var otherFolder = new TempFolder();
+        using var restored = BookkeepingFile.Restore(copy.Path, otherFolder.File(Path.GetFileName(file.Path)));
+        restored.BookWithReceipt(PurchaseWithVat());
+        Assert.True(backups.Add(restored, new DateTime(2026, 12, 18, 17, 0, 0)));
+
+        Assert.Equal(copy, Assert.Single(backups.CopiesOf(file)));
+        Assert.True(backups.HasCopyOf(file));
+        Assert.Equal(new DateTime(2026, 12, 18, 17, 0, 0), Assert.Single(backups.CopiesOf(restored)).TakenAt);
     }
 
     [Fact]
@@ -186,12 +228,15 @@ public sealed class BackupTests : IDisposable
         var folder = Directory.CreateDirectory(_folder.File("backup")).FullName;
         var backups = new BackupFolder(folder);
         using var file = CreateFile(_folder);
+        using var otherFolder = new TempFolder();
+        using var otherFileWithTheSameName = CreateFile(otherFolder);
         var oldCopies = MakeOldCopies(file, folder, BackupFolder.CopiesKept);
         string[] others =
         [
             Path.Combine(folder, "anteckningar.txt"),
             Path.Combine(folder, "annat 2026-01-01 00.00.00" + BackupFolder.Extension),
             Path.Combine(folder, "bolaget kopia" + BackupFolder.Extension),
+            Path.Combine(folder, $"bolaget 2025-12-31 00.00.00 {otherFileWithTheSameName.Id()}{BackupFolder.Extension}"),
         ];
         foreach (var other in others)
         {
@@ -205,7 +250,7 @@ public sealed class BackupTests : IDisposable
         file.BookWithReceipt(PurchaseWithVat());
         Assert.True(backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 0)));
 
-        var kept = backups.CopiesOf(file.Path);
+        var kept = backups.CopiesOf(file);
         Assert.Equal(BackupFolder.CopiesKept, kept.Count);
         Assert.Equal(new DateTime(2026, 12, 18, 16, 45, 0), kept[0].TakenAt);
         Assert.False(File.Exists(oldCopies[0]));
@@ -223,7 +268,7 @@ public sealed class BackupTests : IDisposable
         file.BookWithReceipt(PurchaseWithVat());
 
         // A folder with the new copy's name stands where the copy would be written.
-        Directory.CreateDirectory(Path.Combine(folder, "bolaget 2026-12-18 16.45.00" + BackupFolder.Extension));
+        Directory.CreateDirectory(Path.Combine(folder, $"bolaget 2026-12-18 16.45.00 {file.Id()}{BackupFolder.Extension}"));
 
         var error = Assert.Throws<BackupException>(() => backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 0)));
 
@@ -248,12 +293,12 @@ public sealed class BackupTests : IDisposable
     /// </summary>
     private static List<string> MakeOldCopies(BookkeepingFile file, string folder, int count)
     {
-        var first = Path.Combine(folder, "bolaget 2026-01-01 00.00.00" + BackupFolder.Extension);
+        var first = Path.Combine(folder, $"bolaget 2026-01-01 00.00.00 {file.Id()}{BackupFolder.Extension}");
         file.BackupTo(first);
         List<string> copies = [first];
         for (var minute = 1; minute < count; minute++)
         {
-            var copy = Path.Combine(folder, $"bolaget 2026-01-01 00.{minute:00}.00{BackupFolder.Extension}");
+            var copy = Path.Combine(folder, $"bolaget 2026-01-01 00.{minute:00}.00 {file.Id()}{BackupFolder.Extension}");
             File.Copy(first, copy);
             copies.Add(copy);
         }

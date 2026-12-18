@@ -30,10 +30,15 @@ public sealed class BackupException(BackupErrorKind kind, string message, Except
 }
 
 /// <summary>
-/// A folder with copies of bookkeeping files, for example on a USB stick. Each copy is a whole bookkeeping file,
-/// named after the file and the time the copy was made, and the newest <see cref="CopiesKept"/> copies of each file
-/// are kept.
+/// A folder with copies of bookkeeping files, for example on a USB stick. Each copy is a whole bookkeeping file, named
+/// after the file, the time the copy was made and the file's id, as in "Bolaget Ab 2026-12-18 16.45.00 3f9a1c2e", and
+/// the newest <see cref="CopiesKept"/> copies of each file are kept.
 /// </summary>
+/// <remarks>
+/// The copies of a file are told apart from those of other files by the file's id, not by its name. Two files with the
+/// same name, such as a restored copy in another folder and the file that it was copied from, never share copies, and
+/// a file that is renamed keeps its copies.
+/// </remarks>
 public sealed class BackupFolder
 {
     /// <summary>
@@ -56,18 +61,18 @@ public sealed class BackupFolder
     public string Path { get; }
 
     /// <summary>The copies of a bookkeeping file in the folder, newest first.</summary>
-    /// <param name="filePath">The bookkeeping file, whose name the copies have.</param>
     /// <exception cref="BackupException">The folder does not exist or cannot be read.</exception>
-    public IReadOnlyList<BackupCopy> CopiesOf(string filePath)
+    public IReadOnlyList<BackupCopy> CopiesOf(BookkeepingFile file)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-        var prefix = NamePrefix(filePath);
+        ArgumentNullException.ThrowIfNull(file);
+        var id = file.Id();
         var copies = new List<BackupCopy>();
         foreach (var path in FilesWithTheExtension())
         {
-            if (TimeInName(System.IO.Path.GetFileNameWithoutExtension(path), prefix) is { } takenAt)
+            // Ids are compared as Windows compares names, without regard to case.
+            if (ReadName(path) is { } name && name.FileId.Equals(id, StringComparison.OrdinalIgnoreCase))
             {
-                copies.Add(new BackupCopy(path, takenAt));
+                copies.Add(new BackupCopy(path, name.TakenAt));
             }
         }
 
@@ -82,10 +87,7 @@ public sealed class BackupFolder
     public static DateTime TakenAt(string copyPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(copyPath);
-        var name = System.IO.Path.GetFileNameWithoutExtension(copyPath);
-        return name.Length >= TimeFormat.Length && TimeIn(name[^TimeFormat.Length..]) is { } takenAt
-            ? takenAt
-            : File.GetLastWriteTime(copyPath);
+        return ReadName(copyPath)?.TakenAt ?? File.GetLastWriteTime(copyPath);
     }
 
     /// <summary>Whether the newest copy of a bookkeeping file holds everything that the file holds now.</summary>
@@ -93,7 +95,7 @@ public sealed class BackupFolder
     public bool HasCopyOf(BookkeepingFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        return CopiesOf(file.Path) is [var newest, ..] && BookkeepingFile.RevisionOf(newest.Path) == file.Revision();
+        return CopiesOf(file) is [var newest, ..] && BookkeepingFile.RevisionOf(newest.Path) == file.Revision();
     }
 
     /// <summary>
@@ -118,7 +120,7 @@ public sealed class BackupFolder
             return false;
         }
 
-        var copyPath = System.IO.Path.Combine(Path, NamePrefix(file.Path) + takenAt.ToString(TimeFormat, CultureInfo.InvariantCulture) + Extension);
+        var copyPath = System.IO.Path.Combine(Path, CopyName(file, takenAt) + Extension);
         try
         {
             file.BackupTo(copyPath);
@@ -134,7 +136,7 @@ public sealed class BackupFolder
             throw new BackupException(BackupErrorKind.CopyNotWhole, $"{copyPath} was not whole when it was read back, so it was removed.");
         }
 
-        foreach (var old in CopiesOf(file.Path).Skip(CopiesKept))
+        foreach (var old in CopiesOf(file).Skip(CopiesKept))
         {
             // A copy that cannot be removed stays, and is tried again after the next backup.
             Files.TryDelete(old.Path);
@@ -143,17 +145,22 @@ public sealed class BackupFolder
         return true;
     }
 
-    /// <summary>What the names of a file's copies start with: the file's name and a space, before the time.</summary>
-    private static string NamePrefix(string filePath) => System.IO.Path.GetFileNameWithoutExtension(filePath) + " ";
+    /// <summary>
+    /// The name of a copy of a file, without the extension: the file's name, the time the copy was made and the file's
+    /// id, with a space between each.
+    /// </summary>
+    private static string CopyName(BookkeepingFile file, DateTime takenAt) =>
+        $"{System.IO.Path.GetFileNameWithoutExtension(file.Path)} {takenAt.ToString(TimeFormat, CultureInfo.InvariantCulture)} {file.Id()}";
 
     /// <summary>
-    /// When a copy was made, as its name says, or null when the name is not that of a copy of the file. Names are
-    /// compared as Windows compares them, without regard to case.
+    /// When a copy was made and the id of the file that it is a copy of, as the last three words of its name say: the
+    /// date, the time of day and the id. Null when the name is not that of a copy.
     /// </summary>
-    /// <param name="name">The name of a file in the folder, without its extension.</param>
-    /// <param name="prefix">The bookkeeping file's name and a space, which the name of each of its copies starts with.</param>
-    private static DateTime? TimeInName(string name, string prefix) =>
-        name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? TimeIn(name[prefix.Length..]) : null;
+    private static (DateTime TakenAt, string FileId)? ReadName(string copyPath)
+    {
+        var words = System.IO.Path.GetFileNameWithoutExtension(copyPath).Split(' ');
+        return words.Length >= 3 && TimeIn($"{words[^3]} {words[^2]}") is { } takenAt ? (takenAt, words[^1]) : null;
+    }
 
     /// <summary>The time that a text gives in the form of a copy's name, or null when it is not such a time.</summary>
     private static DateTime? TimeIn(string text) =>
