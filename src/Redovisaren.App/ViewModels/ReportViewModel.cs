@@ -24,7 +24,6 @@ public abstract record ReportRow(int? VoucherNumber, bool IsTotal)
 /// </summary>
 public abstract class ReportViewModel : ObservableObject
 {
-    private readonly BookkeepingFile _file;
     private readonly string? _emptyNote;
 
     /// <param name="period">The days that the report shows.</param>
@@ -32,7 +31,7 @@ public abstract class ReportViewModel : ObservableObject
     /// <param name="emptyNote">What the page says when the report has no rows, or null for a report that always has rows.</param>
     protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string? emptyNote)
     {
-        _file = file;
+        File = file;
         Period = period;
         _emptyNote = emptyNote;
         OpenCommand = new RelayCommand(
@@ -47,6 +46,9 @@ public abstract class ReportViewModel : ObservableObject
     }
 
     public ReportPeriodForm Period { get; }
+
+    /// <summary>The bookkeeping file that the report is read from.</summary>
+    protected BookkeepingFile File { get; }
 
     public IReadOnlyList<ReportRow> Rows
     {
@@ -85,7 +87,7 @@ public abstract class ReportViewModel : ObservableObject
     public void Refresh()
     {
         var chosen = Selected;
-        Rows = ReadRows(_file.Ledger(Period.Year), Period.Period);
+        Rows = ReadRows(File.Ledger(Period.Year), Period.Period);
         Selected = chosen is null ? null : Rows.FirstOrDefault(row => row.IsSameRowAs(chosen));
     }
 

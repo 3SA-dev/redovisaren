@@ -200,7 +200,11 @@ public static class Texts
 
     /// <summary>Whether a VAT account agrees with the VAT codes, and if not, what the difference can come from.</summary>
     public static string VatAccountCheck(VatAccountCheck check) =>
-        check.Differences.Count == 0 ? Strings.VatAccountAgrees : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes));
+        check.Agrees ? Strings.VatAccountAgrees : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes));
+
+    /// <summary>Which vouchers have VAT that the VAT report cannot put in any field, or null when there are none.</summary>
+    public static string? VatUnplaced(IReadOnlyList<Voucher> vouchers) =>
+        vouchers.Count > 0 ? Format(Strings.VatUnplacedNote, VoucherNumbers(vouchers.Select(voucher => voucher.Number))) : null;
 
     /// <summary>A VAT rate: "25,5 %".</summary>
     private static string Percent(decimal percent) => Format(Strings.Percent, NumberText.Format(percent, "0.##"));
@@ -279,8 +283,11 @@ public static class Texts
     public static string? AlsoBelongsTo(IEnumerable<VoucherReference> vouchers, FiscalYear year, int? except = null)
     {
         var numbers = vouchers.Where(voucher => voucher.FiscalYearStart == year.Start && voucher.Number != except).Select(voucher => voucher.Number).ToList();
-        return numbers.Count > 0 ? Format(Strings.DocumentAlsoBelongsTo, string.Join(", ", numbers)) : null;
+        return numbers.Count > 0 ? Format(Strings.DocumentAlsoBelongsTo, VoucherNumbers(numbers)) : null;
     }
+
+    /// <summary>Voucher numbers in a sentence, as in "3, 7".</summary>
+    private static string VoucherNumbers(IEnumerable<int> numbers) => string.Join(", ", numbers);
 
     /// <summary>Why no backup could be made, as a sentence that says what to do.</summary>
     /// <param name="error">What went wrong.</param>

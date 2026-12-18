@@ -46,7 +46,7 @@ public sealed record VatReportRow(string Section, string Name, string Amount, st
         field.Amount?.ToString() ?? "",
         Texts.VatFieldExplanation(field),
         [.. field.Entries.Select(VatEntryRow.For)],
-        IsTotal: field.Info.Source == VatFieldSource.OtherFields)
+        IsTotal: field.Info.Field == VatReturnField.TaxToPay)
     {
         Field = field.Info.Field,
     };
@@ -74,18 +74,9 @@ public sealed record VatReportRow(string Section, string Name, string Amount, st
 /// the list, and Enter or a double-click on one opens it on the vouchers page. The owner types the amounts into
 /// MinSkatt; the program sends nothing.
 /// </summary>
-public sealed class VatReportViewModel : ReportViewModel
+public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
+    : ReportViewModel(file, period, showVoucher, emptyNote: null)
 {
-    private readonly BookkeepingFile _file;
-
-    /// <param name="period">The days of the report, the whole fiscal year to begin with.</param>
-    /// <param name="showVoucher">Opens a voucher, by its number, on the vouchers page.</param>
-    public VatReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
-        : base(file, period, showVoucher, emptyNote: null)
-    {
-        _file = file;
-    }
-
     /// <summary>What the panel says while no row is chosen, or null.</summary>
     public string? PanelHint => Selected is null ? Strings.ChooseVatField : null;
 
@@ -105,11 +96,9 @@ public sealed class VatReportViewModel : ReportViewModel
 
     protected override IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period)
     {
-        var report = new VatReport(books, period, _file.Settings().Vat, VatRateTable.Finland);
-        UnplacedNote = report.Unplaced.Count > 0
-            ? Texts.Format(Strings.VatUnplacedNote, string.Join(", ", report.Unplaced.Select(voucher => voucher.Number)))
-            : null;
-        DifferenceNote = report.AccountChecks.Any(check => check.Differences.Count > 0) ? Strings.VatAccountsDifferNote : null;
+        var report = new VatReport(books, period, File.Settings().Vat, VatRateTable.Finland);
+        UnplacedNote = Texts.VatUnplaced(report.Unplaced);
+        DifferenceNote = report.AccountChecks.All(check => check.Agrees) ? null : Strings.VatAccountsDifferNote;
         return
         [
             .. report.Fields.Select(field => VatReportRow.For(field, period)),
