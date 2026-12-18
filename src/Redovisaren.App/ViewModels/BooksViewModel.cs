@@ -35,9 +35,9 @@ public sealed class BooksViewModel : ObservableObject
         _file = file;
         Backup = backup;
 
-        // The reports show the newest fiscal year, the one that vouchers are booked in. They share the days they show,
-        // and only the report on the screen is read again when the days change: the other is read when it is chosen.
-        var period = new ReportPeriodForm(file.FiscalYears()[^1]);
+        // The reports show the fiscal year that vouchers are booked in. They share the days they show, and only the
+        // report on the screen is read again when the days change: the other is read when it is chosen.
+        var period = new ReportPeriodForm(file.CurrentFiscalYear());
         var journal = new JournalViewModel(file, period, ShowVoucher);
         var generalLedger = new GeneralLedgerViewModel(file, period, ShowVoucher);
         period.Changed += (_, _) => (Section as ReportViewModel)?.Refresh();

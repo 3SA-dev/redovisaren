@@ -212,6 +212,12 @@ public sealed class BookkeepingFile : IDisposable
     /// <summary>The fiscal years in the file, oldest first.</summary>
     public IReadOnlyList<FiscalYear> FiscalYears() => [.. StoredYears().Select(y => y.Year)];
 
+    /// <summary>
+    /// The fiscal year that vouchers are booked in now: the newest. Until the program can add a year, it is the only
+    /// one.
+    /// </summary>
+    public FiscalYear CurrentFiscalYear() => FiscalYears()[^1];
+
     /// <summary>The books of a fiscal year, as they are in the file now.</summary>
     /// <exception cref="ArgumentException">The file has no such fiscal year.</exception>
     public IReadOnlyLedger Ledger(FiscalYear year) => ReadBooks(year).Ledger;
