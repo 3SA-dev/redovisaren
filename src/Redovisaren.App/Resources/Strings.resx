@@ -116,7 +116,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="DateFormatError" xml:space="preserve">
     <value>Skriv datumen som dag.månad.år, till exempel 31.12.2026.</value>
   </data>
-  <data name="FiscalYearEndsBeforeStart" xml:space="preserve">
+  <data name="PeriodEndsBeforeStart" xml:space="preserve">
     <value>Perioden slutar innan den börjar.</value>
   </data>
   <data name="FiscalYearTooLong" xml:space="preserve">

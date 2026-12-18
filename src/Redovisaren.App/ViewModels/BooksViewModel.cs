@@ -7,7 +7,19 @@ namespace Redovisaren.App.ViewModels;
 /// <summary>A part of the books that the user chooses on the left, such as the chart of accounts.</summary>
 /// <param name="Name">The part's name in the list.</param>
 /// <param name="Open">Makes the part's page, or brings it up to date, from the file as it is now.</param>
-public sealed record BooksSection(string Name, Func<ObservableObject> Open);
+public sealed record BooksSection(string Name, Func<ObservableObject> Open)
+{
+    /// <summary>A part whose page keeps what the user chose on it, and is brought up to date each time it is chosen.</summary>
+    /// <param name="name">The part's name in the list.</param>
+    /// <param name="page">The page.</param>
+    /// <param name="refresh">Brings the page up to date from the file as it is now.</param>
+    public static BooksSection Kept(string name, ObservableObject page, Action refresh) =>
+        new(name, () =>
+        {
+            refresh();
+            return page;
+        });
+}
 
 /// <summary>The books in the open file: the parts to choose from on the left, and the chosen part.</summary>
 public sealed class BooksViewModel : ObservableObject
@@ -27,11 +39,7 @@ public sealed class BooksViewModel : ObservableObject
             new BooksSection(Strings.OpeningBalances, () => new OpeningBalancesViewModel(file)),
             new BooksSection(Strings.ChartOfAccounts, () => new ChartViewModel(file)),
             new BooksSection(Strings.Settings, () => new SettingsViewModel(file, saved: () => OnPropertyChanged(nameof(CompanyName)))),
-            new BooksSection(Strings.Backup, () =>
-            {
-                backup.Refresh();
-                return backup;
-            }),
+            BooksSection.Kept(Strings.Backup, backup, backup.Refresh),
         ];
         _selectedSection = Sections[0];
         _section = _selectedSection.Open();
