@@ -11,12 +11,34 @@ internal static class Schema
     public const int ApplicationId = 0x52445652;
 
     /// <summary>
-    /// The version of the tables. When they change, raise it and add code that upgrades files with
-    /// an older version when they are opened. Until then a file must have exactly this version.
+    /// The version of the tables. When they change, raise it, and add to <see cref="BookkeepingFile"/>'s upgrade
+    /// what a file of an older version needs, which it gets when it is opened.
     /// </summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
-    public const string CreateTables = """
+    /// <summary>The oldest version that the program reads. A file of it is upgraded when it is opened.</summary>
+    public const int OldestVersion = 1;
+
+    /// <summary>The version that added the templates.</summary>
+    public const int FirstVersionWithTemplates = 2;
+
+    /// <summary>
+    /// The templates for receipts that come back. Like the payment methods, a template follows an account that gets
+    /// another number.
+    /// </summary>
+    public const string CreateTemplateTable = """
+        CREATE TABLE entry_template (
+            position               INTEGER PRIMARY KEY,
+            name                   TEXT NOT NULL,
+            account_number         TEXT NOT NULL REFERENCES account (number) ON UPDATE CASCADE,
+            counter_account_number TEXT NOT NULL REFERENCES account (number) ON UPDATE CASCADE,
+            vat_code               TEXT NOT NULL,
+            vat_rate_kind          TEXT NOT NULL,
+            amount_cents           INTEGER
+        );
+        """;
+
+    public const string CreateTables = $"""
         CREATE TABLE file_info (
             key   TEXT PRIMARY KEY,
             value TEXT NOT NULL
@@ -29,8 +51,8 @@ internal static class Schema
             is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
         );
 
-        -- The company settings follow an account that gets another number (ON UPDATE CASCADE), which
-        -- only an unused account can (see the triggers below).
+        -- The company settings and the templates follow an account that gets another number (ON UPDATE
+        -- CASCADE), which only an unused account can (see the triggers below).
         CREATE TABLE company (
             id                 INTEGER PRIMARY KEY CHECK (id = 1),
             name               TEXT NOT NULL,
@@ -44,6 +66,8 @@ internal static class Schema
             name           TEXT NOT NULL,
             account_number TEXT NOT NULL REFERENCES account (number) ON UPDATE CASCADE
         );
+
+        {CreateTemplateTable}
 
         CREATE TABLE fiscal_year (
             id         INTEGER PRIMARY KEY,

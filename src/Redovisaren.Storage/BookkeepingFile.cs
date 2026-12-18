@@ -73,7 +73,8 @@ public sealed class BookkeepingFile : IDisposable
 
     /// <summary>Opens a bookkeeping file, reads the settings and checks every rule on the books in it.</summary>
     /// <remarks>
-    /// A copy in a backup folder is refused, so that a copy that was opened by mistake never takes new bookings. Its
+    /// A file from an older version of the program is upgraded to this version, and that version can no longer open
+    /// it. A copy in a backup folder is refused, so that a copy that was opened by mistake never takes new bookings. Its
     /// name is that of a copy, so a later backup could remove it together with the bookings.
     /// </remarks>
     /// <exception cref="BookkeepingFileException">
@@ -90,9 +91,11 @@ public sealed class BookkeepingFile : IDisposable
         return OpenWith(path, file =>
         {
             // Checked first and with reads only, so that a SQLite file from another program keeps its journal mode.
+            // Only books that follow every rule are upgraded.
             file.CheckFormat();
             file.Lock();
             file.CheckBooks();
+            file.Upgrade();
 
             // A file made before files had ids and revisions gets them, in a change that gives it an id, since every
             // change gives the file a new revision. An id that the file already has stays.
@@ -140,7 +143,8 @@ public sealed class BookkeepingFile : IDisposable
     /// </summary>
     /// <remarks>
     /// The new file gets an id of its own, so that its backups are kept apart from those of the file that the copy was
-    /// made of, which may still be in use, also under the same name.
+    /// made of, which may still be in use, also under the same name. A copy from an older version of the program gives
+    /// a file of this version, as <see cref="Open"/> upgrades it.
     /// </remarks>
     /// <exception cref="BookkeepingFileException">
     /// The copy cannot be read or is not whole, or no file can be made at <paramref name="destinationPath"/>.
@@ -163,13 +167,17 @@ public sealed class BookkeepingFile : IDisposable
         var methods = Query(
             "SELECT name, account_number FROM payment_method ORDER BY position",
             row => new PaymentMethod(row.GetString(0), row.GetString(1)));
+        var templates = ReadTemplates();
         var settings = Query(
             "SELECT name, business_id, input_vat_account, output_vat_account FROM company",
             row => new CompanySettings(
                 row.GetString(0),
                 row.IsDBNull(1) ? null : row.GetString(1),
                 new VatAccounts(row.GetString(2), row.GetString(3)),
-                methods));
+                methods)
+            {
+                Templates = templates,
+            });
         return settings.SingleOrDefault()
             ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no company settings.");
     }
@@ -648,7 +656,7 @@ public sealed class BookkeepingFile : IDisposable
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{Path} is not a bookkeeping file.");
         }
 
-        var version = Query("PRAGMA user_version", row => row.GetInt64(0)).Single();
+        var version = FileVersion();
         if (version > Schema.Version)
         {
             throw new BookkeepingFileException(
@@ -656,10 +664,36 @@ public sealed class BookkeepingFile : IDisposable
                 $"{Path} was written by a newer version of the program (file version {version}).");
         }
 
-        if (version < Schema.Version)
+        if (version < Schema.OldestVersion)
         {
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, $"{Path} has an unknown file version {version}.");
         }
+    }
+
+    /// <summary>The version of the file's tables (see <see cref="Schema.Version"/>).</summary>
+    private long FileVersion() => Query("PRAGMA user_version", row => row.GetInt64(0)).Single();
+
+    /// <summary>
+    /// Brings the tables of a file from an older version of the program up to this version, in one change. That
+    /// version can no longer open the file afterwards, since the file is newer than the version knows.
+    /// </summary>
+    private void Upgrade()
+    {
+        var version = FileVersion();
+        if (version >= Schema.Version)
+        {
+            return;
+        }
+
+        Write(transaction =>
+        {
+            if (version < Schema.FirstVersionWithTemplates)
+            {
+                Execute(transaction, Schema.CreateTemplateTable);
+            }
+
+            Execute(transaction, $"PRAGMA user_version = {Schema.Version}");
+        });
     }
 
     /// <summary>
@@ -790,6 +824,31 @@ public sealed class BookkeepingFile : IDisposable
         ("$year", yearId))
         .ToDictionary(b => b.Account, b => b.Amount);
 
+    /// <summary>
+    /// The templates, in the order they were saved. A file from before templates has none: until it is upgraded when it
+    /// is opened, and for good when it is a copy that is only read.
+    /// </summary>
+    private List<EntryTemplate> ReadTemplates()
+    {
+        if (FileVersion() < Schema.FirstVersionWithTemplates)
+        {
+            return [];
+        }
+
+        return Query(
+            """
+            SELECT name, account_number, counter_account_number, vat_code, vat_rate_kind, amount_cents
+            FROM entry_template ORDER BY position
+            """,
+            row => new EntryTemplate(
+                row.GetString(0),
+                row.GetString(1),
+                row.GetString(2),
+                ParseEnum<VatCode>(row.GetString(3)),
+                ParseEnum<VatRateKind>(row.GetString(4)),
+                row.IsDBNull(5) ? null : new Money(row.GetInt64(5))));
+    }
+
     private AttachmentInfo? DocumentWithHash(string sha256) =>
         QueryAttachments("a.sha256 = $sha", ("$sha", sha256)).SingleOrDefault();
 
@@ -900,7 +959,7 @@ public sealed class BookkeepingFile : IDisposable
 
     private void ReplaceSettings(SqliteTransaction transaction, CompanySettings settings)
     {
-        Execute(transaction, "DELETE FROM payment_method; DELETE FROM company;");
+        Execute(transaction, "DELETE FROM entry_template; DELETE FROM payment_method; DELETE FROM company;");
         Execute(
             transaction,
             "INSERT INTO company (id, name, business_id, input_vat_account, output_vat_account) VALUES (1, $name, $business, $input, $output)",
@@ -917,7 +976,26 @@ public sealed class BookkeepingFile : IDisposable
                 ("$name", settings.PaymentMethods[i].Name),
                 ("$account", settings.PaymentMethods[i].AccountNumber));
         }
+
+        for (var i = 0; i < settings.Templates.Count; i++)
+        {
+            InsertTemplate(transaction, i, settings.Templates[i]);
+        }
     }
+
+    private void InsertTemplate(SqliteTransaction transaction, int position, EntryTemplate template) => Execute(
+        transaction,
+        """
+        INSERT INTO entry_template (position, name, account_number, counter_account_number, vat_code, vat_rate_kind, amount_cents)
+        VALUES ($position, $name, $account, $counter_account, $code, $kind, $amount)
+        """,
+        ("$position", position),
+        ("$name", template.Name),
+        ("$account", template.AccountNumber),
+        ("$counter_account", template.CounterAccountNumber),
+        ("$code", template.VatCode.ToString()),
+        ("$kind", template.RateKind.ToString()),
+        ("$amount", template.Amount?.Cents));
 
     /// <summary>Makes sure that no other account in the chart has the number of <paramref name="account"/>.</summary>
     /// <param name="replacing">The account that is being changed, which may keep its number.</param>

@@ -64,6 +64,15 @@ internal static class TestFiles
         return connection;
     }
 
+    /// <summary>The version of a closed file's tables, read directly with SQLite.</summary>
+    public static long VersionOf(string path)
+    {
+        using var connection = RawConnection(path);
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA user_version";
+        return (long)command.ExecuteScalar()!;
+    }
+
     /// <summary>Runs every statement and reports the first error, also one after a statement that returns rows.</summary>
     public static void RawExecute(SqliteConnection connection, string sql)
     {
