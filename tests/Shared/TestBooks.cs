@@ -77,4 +77,11 @@ internal static class TestBooks
     /// <summary>A sale paid to the bank account, as the owner describes it, with VAT included in the amount.</summary>
     public static SimpleEntry SaleEntry(decimal euros, VatRateKind kind = VatRateKind.General, DateOnly? date = null) =>
         new(date ?? new DateOnly(2026, 3, 15), "Försäljning", EntryDirection.Income, Euros(euros), Sales, Bank, VatCode.DomesticSale, kind);
+
+    /// <summary>
+    /// A template for a made-up service that comes back every month: bought from abroad and paid with the owner's own
+    /// money, with an amount only if one is given.
+    /// </summary>
+    public static EntryTemplate ServiceTemplate(string name, decimal? euros = null) =>
+        new(name, ItServices, OwnerLoan, VatCode.ForeignServicePurchase, VatRateKind.General, euros is { } amount ? Euros(amount) : null);
 }

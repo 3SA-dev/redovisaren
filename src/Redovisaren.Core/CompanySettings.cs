@@ -22,6 +22,37 @@ public sealed record CompanySettings(
     VatAccounts Vat,
     IReadOnlyList<PaymentMethod> PaymentMethods)
 {
+    /// <summary>The templates for receipts that come back, in the order they were first saved.</summary>
+    public IReadOnlyList<EntryTemplate> Templates { get; init; } = [];
+
+    /// <summary>The template with a name (see <see cref="SameName"/>), or null.</summary>
+    public EntryTemplate? TemplateNamed(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return Templates.FirstOrDefault(template => SameName(template.Name, name));
+    }
+
+    /// <summary>
+    /// The settings with a template saved: in place of the template with the same name, which keeps its place in the
+    /// list, or last.
+    /// </summary>
+    public CompanySettings WithTemplate(EntryTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        var templates = Templates.ToList();
+        var index = templates.FindIndex(existing => SameName(existing.Name, template.Name));
+        if (index < 0)
+        {
+            templates.Add(template);
+        }
+        else
+        {
+            templates[index] = template;
+        }
+
+        return this with { Templates = templates };
+    }
+
     /// <summary>
     /// Whether two names in one list, such as the names of two payment methods, count as the same. Case and the spaces
     /// around a name do not count, so that two names in a list never differ only by them.
@@ -35,10 +66,12 @@ public enum SettingsErrorKind
 {
     MissingCompanyName,
 
-    /// <summary>A VAT account or a payment method points to an account that does not exist.</summary>
+    /// <summary>A VAT account, a payment method or a template points to an account that does not exist.</summary>
     UnknownAccount,
 
-    /// <summary>A VAT account or a payment method points to an inactive account, which new vouchers cannot use.</summary>
+    /// <summary>
+    /// A VAT account, a payment method or a template points to an inactive account, which new vouchers cannot use.
+    /// </summary>
     InactiveAccount,
 
     /// <summary>At least one payment method is needed to book anything.</summary>
@@ -46,12 +79,19 @@ public enum SettingsErrorKind
 
     MissingPaymentMethodName,
     DuplicatePaymentMethodName,
+    MissingTemplateName,
+    DuplicateTemplateName,
 }
 
 /// <param name="Kind">What is wrong.</param>
 /// <param name="AccountNumber">The account concerned, when the error is about an account.</param>
 /// <param name="PaymentMethodIndex">The payment method concerned, counted from 0.</param>
-public sealed record SettingsError(SettingsErrorKind Kind, string? AccountNumber = null, int? PaymentMethodIndex = null);
+/// <param name="TemplateIndex">The template concerned, counted from 0.</param>
+public sealed record SettingsError(
+    SettingsErrorKind Kind,
+    string? AccountNumber = null,
+    int? PaymentMethodIndex = null,
+    int? TemplateIndex = null);
 
 public static class CompanySettingsValidator
 {
@@ -94,7 +134,33 @@ public static class CompanySettingsValidator
             }
         }
 
+        errors.AddRange(TemplateErrors(settings.Templates, chart));
         return errors;
+    }
+
+    /// <summary>
+    /// A template needs a name of its own, and accounts that can be used like the other accounts in the settings,
+    /// since vouchers are booked on them.
+    /// </summary>
+    private static IEnumerable<SettingsError> TemplateErrors(IReadOnlyList<EntryTemplate> templates, Accounting.ChartOfAccounts chart)
+    {
+        for (var i = 0; i < templates.Count; i++)
+        {
+            var template = templates[i];
+            var earlierNames = templates.Take(i).Select(earlier => earlier.Name);
+            if (NameError(template.Name, earlierNames, SettingsErrorKind.MissingTemplateName, SettingsErrorKind.DuplicateTemplateName) is { } kind)
+            {
+                yield return new SettingsError(kind, TemplateIndex: i);
+            }
+
+            foreach (var account in new[] { template.AccountNumber, template.CounterAccountNumber })
+            {
+                if (AccountError(chart, account) is { } error)
+                {
+                    yield return error with { TemplateIndex = i };
+                }
+            }
+        }
     }
 
     /// <summary>
