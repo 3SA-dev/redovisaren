@@ -32,6 +32,17 @@
         <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Paragraph}">
             <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
         </Style>
+        <!-- A sentence that is there only sometimes, such as that a voucher is corrected. It takes no room when there is none. -->
+        <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource Paragraph}">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SubtleNote" TargetType="TextBlock" BasedOn="{StaticResource Note}">
+            <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
+        </Style>
         <!--
             An error is always a sentence, never only a colour, and it takes no room when there is none.
             A TextBlock turns a missing text (null) into "", so one trigger covers both.
