@@ -19,4 +19,14 @@ public static class DateText
     /// </summary>
     public static bool TryParse(string? text, out DateOnly date) =>
         DateOnly.TryParseExact(text?.Trim(), Pattern, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
+    /// <summary>
+    /// Reads the first and the last day of a period, each as <see cref="TryParse"/> reads a date. Returns false unless
+    /// both are dates. Whether the period itself makes sense is for the caller to check.
+    /// </summary>
+    public static bool TryParsePeriod(string? startText, string? endText, out DateOnly start, out DateOnly end)
+    {
+        end = default;
+        return TryParse(startText, out start) && TryParse(endText, out end);
+    }
 }

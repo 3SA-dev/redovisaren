@@ -59,7 +59,7 @@ public sealed class ReportPeriodForm : ObservableObject
     /// <summary>Shows the typed dates in the reports, or says why they cannot be shown.</summary>
     private void Show()
     {
-        if (!DateText.TryParse(From, out var start) || !DateText.TryParse(To, out var end))
+        if (!DateText.TryParsePeriod(From, To, out var start, out var end))
         {
             Error = Strings.DateFormatError;
             return;
