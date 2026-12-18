@@ -27,12 +27,10 @@ public sealed record VatReportField(VatReturnFieldInfo Info, Money? Amount, IRea
 /// <param name="OnAccount">What the account got in the period: its debits minus its credits.</param>
 /// <param name="Differences">The vouchers that make the difference, each with its part of it, in the order of the dagbok.</param>
 /// <param name="LeftToCheck">
-/// The differences of the vouchers that nothing cancels out in the books (<see cref="IReadOnlyLedger.CounterpartOf"/>),
-/// which the owner should check. Together with <see cref="PairedOutsideThePeriod"/> they add up to <see cref="Difference"/>.
+/// The differences of the vouchers without a counterpart in the books (<see cref="IReadOnlyLedger.CounterpartOf"/>), which
+/// the owner should check. Together with <see cref="PairedOutsideThePeriod"/> they add up to <see cref="Difference"/>.
 /// </param>
-/// <param name="PairedOutsideThePeriod">
-/// The differences of the vouchers whose counterpart is outside the period, which evens them out in another period.
-/// </param>
+/// <param name="PairedOutsideThePeriod">The differences of the vouchers whose counterpart is outside the period.</param>
 public sealed record VatAccountCheck(
     string AccountNumber,
     Money ByVatCodes,
@@ -50,12 +48,15 @@ public sealed record VatAccountCheck(
     /// </summary>
     public bool Agrees => Differences.Count == 0;
 
-    /// <summary>The differences that a correction has already taken care of: all but those <see cref="LeftToCheck"/>.</summary>
-    public IReadOnlyList<VatReportEntry> AlreadyCorrected => [.. Differences.Except(LeftToCheck)];
+    /// <summary>
+    /// The differences of the vouchers whose counterpart is in the period too, so that they cancel out: all but those
+    /// <see cref="LeftToCheck"/> and <see cref="PairedOutsideThePeriod"/>.
+    /// </summary>
+    public IReadOnlyList<VatReportEntry> PairedInThePeriod => [.. Differences.Except(LeftToCheck).Except(PairedOutsideThePeriod)];
 
     /// <summary>
-    /// Whether the owner should look at the differences: some are left to check, or paired with a voucher outside the
-    /// period. A voucher and its correction that are both in the period need nothing.
+    /// Whether the owner should look at the differences: some are left to check or paired outside the period. Differences
+    /// paired in the period need nothing.
     /// </summary>
     public bool NeedsAttention => LeftToCheck.Count > 0 || PairedOutsideThePeriod.Count > 0;
 }

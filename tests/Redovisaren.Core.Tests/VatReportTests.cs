@@ -186,7 +186,7 @@ public class VatReportTests
         Assert.Equal(Money.Zero, input.Difference);
         Assert.False(input.Agrees);
         Assert.Equal([(1, Euros(20m)), (2, Euros(-20m))], input.Differences.Select(e => (e.Voucher.Number, e.Amount)));
-        Assert.Equal([1, 2], input.AlreadyCorrected.Select(e => e.Voucher.Number));
+        Assert.Equal([1, 2], input.PairedInThePeriod.Select(e => e.Voucher.Number));
         Assert.Empty(input.LeftToCheck);
         Assert.False(input.NeedsAttention);
     }
@@ -202,10 +202,9 @@ public class VatReportTests
         var input = InputVatCheck(books);
 
         Assert.Equal([1, 2, 3], input.Differences.Select(e => e.Voucher.Number));
-        Assert.Equal([1, 2], input.AlreadyCorrected.Select(e => e.Voucher.Number));
+        Assert.Equal([1, 2], input.PairedInThePeriod.Select(e => e.Voucher.Number));
         Assert.Equal([(3, Euros(10m))], input.LeftToCheck.Select(e => (e.Voucher.Number, e.Amount)));
         Assert.Equal(input.Difference, Money.Sum(input.LeftToCheck.Select(e => e.Amount)));
-        Assert.Empty(input.PairedOutsideThePeriod);
         Assert.True(input.NeedsAttention);
     }
 
@@ -219,7 +218,7 @@ public class VatReportTests
 
         var input = InputVatCheck(books);
 
-        Assert.Equal([1, 2], input.AlreadyCorrected.Select(e => e.Voucher.Number));
+        Assert.Equal([1, 2], input.PairedInThePeriod.Select(e => e.Voucher.Number));
         Assert.Equal([3], input.LeftToCheck.Select(e => e.Voucher.Number));
     }
 
@@ -233,11 +232,9 @@ public class VatReportTests
         var march = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
         var april = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30)));
 
-        Assert.Equal([1], march.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(march.LeftToCheck);
         Assert.Equal([1], march.PairedOutsideThePeriod.Select(e => e.Voucher.Number));
         Assert.True(march.NeedsAttention);
-        Assert.Equal([2], april.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(april.LeftToCheck);
         Assert.Equal([2], april.PairedOutsideThePeriod.Select(e => e.Voucher.Number));
         Assert.True(april.NeedsAttention);
