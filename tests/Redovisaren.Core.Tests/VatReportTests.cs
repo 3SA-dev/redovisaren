@@ -186,6 +186,35 @@ public class VatReportTests
         Assert.Equal(Money.Zero, input.Difference);
         Assert.False(input.Agrees);
         Assert.Equal([(1, Euros(20m)), (2, Euros(-20m))], input.Differences.Select(e => (e.Voucher.Number, e.Amount)));
+        Assert.Empty(input.Uncorrected);
+    }
+
+    [Fact]
+    public void OnlyTheDifferencesBesideAVoucherAndItsCorrectionAreLeftToCheck()
+    {
+        var books = NewLedger();
+        BookOrFail(books, new VoucherDraft(new DateOnly(2026, 3, 16), "Kontorsstol", [Line(OfficeSupplies, 80m), Line(InputVat, 20m), Line(Bank, -100m)]));
+        Assert.True(books.BookCorrection(1, new DateOnly(2026, 3, 17), "Rättelse av verifikat 1").Succeeded);
+        BookOrFail(books, new VoucherDraft(new DateOnly(2026, 3, 18), "Pärmar", [Line(OfficeSupplies, 40m), Line(InputVat, 10m), Line(Bank, -50m)]));
+
+        var input = Report(books).AccountChecks.Single(c => c.AccountNumber == InputVat);
+
+        Assert.Equal([1, 2, 3], input.Differences.Select(e => e.Voucher.Number));
+        Assert.Equal([(3, Euros(10m))], input.Uncorrected.Select(e => (e.Voucher.Number, e.Amount)));
+        Assert.Equal(input.Difference, Money.Sum(input.Uncorrected.Select(e => e.Amount)));
+    }
+
+    [Fact]
+    public void ACorrectedCorrectionLeavesTheVoucherThatItCorrectedToCheck()
+    {
+        var books = NewLedger();
+        BookOrFail(books, new VoucherDraft(new DateOnly(2026, 3, 16), "Kontorsstol", [Line(OfficeSupplies, 80m), Line(InputVat, 20m), Line(Bank, -100m)]));
+        Assert.True(books.BookCorrection(1, new DateOnly(2026, 3, 17), "Rättelse av verifikat 1").Succeeded);
+        Assert.True(books.BookCorrection(2, new DateOnly(2026, 3, 18), "Rättelse av verifikat 2").Succeeded);
+
+        var input = Report(books).AccountChecks.Single(c => c.AccountNumber == InputVat);
+
+        Assert.Equal([1], input.Uncorrected.Select(e => e.Voucher.Number));
     }
 
     [Fact]

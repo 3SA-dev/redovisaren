@@ -36,6 +36,32 @@ public sealed record VatAccountCheck(string AccountNumber, Money ByVatCodes, Mon
     /// VAT code and its correction, still make them differ, so that the vouchers are shown.
     /// </summary>
     public bool Agrees => Differences.Count == 0;
+
+    /// <summary>
+    /// The differences that are left when each voucher whose correction is also among them is taken out together with
+    /// the correction, if the two cancel out. They add up to <see cref="Difference"/>. Each of them is something to
+    /// check, while a voucher and its correction need nothing more.
+    /// </summary>
+    public IReadOnlyList<VatReportEntry> Uncorrected
+    {
+        get
+        {
+            var left = Differences.ToList();
+
+            // The newest correction first, so that a correction that is itself corrected goes with its own correction,
+            // and the voucher that it corrected is left.
+            foreach (var correction in Differences.Where(entry => entry.Voucher.CorrectsNumber is not null).OrderByDescending(entry => entry.Voucher.Number))
+            {
+                var corrected = left.Find(entry => entry.Voucher.Number == correction.Voucher.CorrectsNumber && entry.Amount == -correction.Amount);
+                if (corrected is not null && left.Remove(correction))
+                {
+                    left.Remove(corrected);
+                }
+            }
+
+            return left;
+        }
+    }
 }
 
 /// <summary>
