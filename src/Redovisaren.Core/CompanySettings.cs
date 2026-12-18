@@ -124,28 +124,36 @@ public static class CompanySettingsValidator
             }
         }
 
-        if (settings.PaymentMethods.Count == 0)
+        errors.AddRange(PaymentMethodErrors(settings.PaymentMethods, chart));
+        errors.AddRange(TemplateErrors(settings.Templates, chart));
+        return errors;
+    }
+
+    /// <summary>
+    /// At least one payment method is needed to book anything. Each needs a name of its own, and an account that can
+    /// be used, since vouchers are booked on it.
+    /// </summary>
+    private static IEnumerable<SettingsError> PaymentMethodErrors(IReadOnlyList<PaymentMethod> methods, Accounting.ChartOfAccounts chart)
+    {
+        if (methods.Count == 0)
         {
-            errors.Add(new SettingsError(SettingsErrorKind.NoPaymentMethods));
+            yield return new SettingsError(SettingsErrorKind.NoPaymentMethods);
         }
 
-        for (var i = 0; i < settings.PaymentMethods.Count; i++)
+        for (var i = 0; i < methods.Count; i++)
         {
-            var method = settings.PaymentMethods[i];
-            var earlierNames = settings.PaymentMethods.Take(i).Select(earlier => earlier.Name);
+            var method = methods[i];
+            var earlierNames = methods.Take(i).Select(earlier => earlier.Name);
             if (NameError(method.Name, earlierNames, SettingsErrorKind.MissingPaymentMethodName, SettingsErrorKind.DuplicatePaymentMethodName) is { } kind)
             {
-                errors.Add(new SettingsError(kind, PaymentMethodIndex: i));
+                yield return new SettingsError(kind, PaymentMethodIndex: i);
             }
 
             if (AccountError(chart, method.AccountNumber) is { } error)
             {
-                errors.Add(error with { PaymentMethodIndex = i });
+                yield return error with { PaymentMethodIndex = i };
             }
         }
-
-        errors.AddRange(TemplateErrors(settings.Templates, chart));
-        return errors;
     }
 
     /// <summary>
