@@ -69,6 +69,30 @@ public static class DebitCredit
         (amount.IsPositive ? amount.ToString() : "", amount.IsNegative ? amount.Negate().ToString() : "");
 
     /// <summary>
+    /// Adds up amounts from the books in the two columns: the debits, which are the amounts above zero, and the
+    /// credits, which are the amounts below zero, without their sign.
+    /// </summary>
+    public static (Money Debit, Money Credit) Sum(IEnumerable<Money> amounts)
+    {
+        ArgumentNullException.ThrowIfNull(amounts);
+        var debit = Money.Zero;
+        var credit = Money.Zero;
+        foreach (var amount in amounts)
+        {
+            if (amount.IsPositive)
+            {
+                debit += amount;
+            }
+            else
+            {
+                credit -= amount;
+            }
+        }
+
+        return (debit, credit);
+    }
+
+    /// <summary>
     /// Adds up the debit column and the credit column of some rows, each as typed: a minus sign counts,
     /// and a row may have an amount in both columns. The rules for one row are in <see cref="Read"/>.
     /// </summary>
