@@ -186,7 +186,7 @@ public class VatReportTests
         Assert.Equal(Money.Zero, input.Difference);
         Assert.False(input.Agrees);
         Assert.Equal([(1, Euros(20m)), (2, Euros(-20m))], input.Differences.Select(e => (e.Voucher.Number, e.Amount)));
-        Assert.Equal([1, 2], input.Cancelling.Select(e => e.Voucher.Number));
+        Assert.Equal([1, 2], input.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(input.LeftToCheck);
     }
 
@@ -201,7 +201,7 @@ public class VatReportTests
         var input = InputVatCheck(books);
 
         Assert.Equal([1, 2, 3], input.Differences.Select(e => e.Voucher.Number));
-        Assert.Equal([1, 2], input.Cancelling.Select(e => e.Voucher.Number));
+        Assert.Equal([1, 2], input.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Equal([(3, Euros(10m))], input.LeftToCheck.Select(e => (e.Voucher.Number, e.Amount)));
         Assert.Equal(input.Difference, Money.Sum(input.LeftToCheck.Select(e => e.Amount)));
     }
@@ -216,7 +216,7 @@ public class VatReportTests
 
         var input = InputVatCheck(books);
 
-        Assert.Equal([1, 2], input.Cancelling.Select(e => e.Voucher.Number));
+        Assert.Equal([1, 2], input.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Equal([3], input.LeftToCheck.Select(e => e.Voucher.Number));
     }
 
@@ -227,12 +227,12 @@ public class VatReportTests
         BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
         CorrectOrFail(books, 1, new DateOnly(2026, 4, 2));
 
-        var march = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 1, 1), new DateOnly(2026, 3, 31)));
-        var april = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 4, 1), new DateOnly(2026, 6, 30)));
+        var march = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
+        var april = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30)));
 
-        Assert.Equal([1], march.Cancelling.Select(e => e.Voucher.Number));
+        Assert.Equal([1], march.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(march.LeftToCheck);
-        Assert.Equal([2], april.Cancelling.Select(e => e.Voucher.Number));
+        Assert.Equal([2], april.AlreadyCorrected.Select(e => e.Voucher.Number));
         Assert.Empty(april.LeftToCheck);
     }
 

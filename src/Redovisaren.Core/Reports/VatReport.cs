@@ -27,10 +27,9 @@ public sealed record VatReportField(VatReturnFieldInfo Info, Money? Amount, IRea
 /// <param name="OnAccount">What the account got in the period: its debits minus its credits.</param>
 /// <param name="Differences">The vouchers that make the difference, each with its part of it, in the order of the dagbok.</param>
 /// <param name="LeftToCheck">
-/// The differences of the vouchers that still count in the books, which the owner should check: all but those of a
-/// corrected voucher and of a correction that undoes one, also when the other voucher of the two is outside the period.
-/// When the period holds every voucher of each chain of corrections, such as the whole fiscal year, they add up to
-/// <see cref="Difference"/>.
+/// The differences of the vouchers that still count in the books (<see cref="IReadOnlyLedger.StillCounts"/>), which the
+/// owner should check, also when a voucher and its correction are in different periods. When the period holds every
+/// voucher of each chain of corrections, such as the whole fiscal year, they add up to <see cref="Difference"/>.
 /// </param>
 public sealed record VatAccountCheck(
     string AccountNumber,
@@ -48,8 +47,8 @@ public sealed record VatAccountCheck(
     /// </summary>
     public bool Agrees => Differences.Count == 0;
 
-    /// <summary>The differences of corrected vouchers and of corrections that undo one, which need nothing more: all but those <see cref="LeftToCheck"/>.</summary>
-    public IReadOnlyList<VatReportEntry> Cancelling => [.. Differences.Except(LeftToCheck)];
+    /// <summary>The differences that a correction has already taken care of: all but those <see cref="LeftToCheck"/>.</summary>
+    public IReadOnlyList<VatReportEntry> AlreadyCorrected => [.. Differences.Except(LeftToCheck)];
 }
 
 /// <summary>

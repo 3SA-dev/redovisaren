@@ -209,13 +209,13 @@ public static class Texts
             return Strings.VatAccountAgrees;
         }
 
-        var cancelling = check.Cancelling;
+        var corrected = check.AlreadyCorrected;
         string?[] sentences =
         [
             check.Difference.IsZero
                 ? Format(Strings.VatAccountChangedAsVatCodes, Euros(check.OnAccount))
                 : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes), Euros(check.Difference)),
-            cancelling.Count > 0 ? Format(Strings.VatAccountCancellingVouchers, VoucherNumbers(cancelling.Select(entry => entry.Voucher.Number))) : null,
+            corrected.Count > 0 ? Format(Strings.VatAccountCorrectedVouchers, VoucherNumbers(corrected.Select(entry => entry.Voucher.Number))) : null,
             check.LeftToCheck.Count > 0 ? Strings.VatAccountDifferenceAdvice : null,
         ];
         return string.Join(' ', sentences.OfType<string>());

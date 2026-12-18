@@ -941,7 +941,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="VatAccountChangedAsVatCodes" xml:space="preserve">
     <value>Kontot har ändrats med {0} under perioden, lika mycket som momskoderna ger, men inte i varje verifikat.</value>
   </data>
-  <data name="VatAccountCancellingVouchers" xml:space="preserve">
+  <data name="VatAccountCorrectedVouchers" xml:space="preserve">
     <value>Verifikat {0} är rättade eller rättelser och behöver inte rättas igen.</value>
   </data>
   <data name="VatAccountDifferenceAdvice" xml:space="preserve">
