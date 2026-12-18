@@ -16,7 +16,10 @@ public enum VatRateKind
 /// <summary>A VAT percentage of one kind, valid between two dates (both included).</summary>
 public sealed record VatRate(VatRateKind Kind, decimal Percent, DateOnly ValidFrom, DateOnly? ValidTo)
 {
-    public bool IsValidOn(DateOnly date) => date >= ValidFrom && (ValidTo is null || date <= ValidTo);
+    public bool IsValidOn(DateOnly date) => IsValidBetween(date, date);
+
+    /// <summary>Whether the rate applies on some day from <paramref name="start"/> to <paramref name="end"/>.</summary>
+    public bool IsValidBetween(DateOnly start, DateOnly end) => ValidFrom <= end && (ValidTo is null || ValidTo >= start);
 }
 
 /// <summary>
@@ -97,7 +100,7 @@ public sealed class VatRateTable
     public IReadOnlyList<decimal> PercentsBetween(VatRateKind kind, DateOnly start, DateOnly end) =>
     [
         .. _rates
-            .Where(r => r.Kind == kind && r.ValidFrom <= end && (r.ValidTo is null || r.ValidTo >= start))
+            .Where(r => r.Kind == kind && r.IsValidBetween(start, end))
             .OrderBy(r => r.ValidFrom)
             .Select(r => r.Percent),
     ];

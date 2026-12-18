@@ -30,6 +30,12 @@ public sealed record VatAccountCheck(string AccountNumber, Money ByVatCodes, Mon
 {
     /// <summary>What the account got beyond what the VAT codes put on it.</summary>
     public Money Difference => OnAccount - ByVatCodes;
+
+    /// <summary>
+    /// Whether the account and the VAT codes agree on every voucher. Differences that cancel out, such as VAT without a
+    /// VAT code and its correction, still make them differ, so that the vouchers are shown.
+    /// </summary>
+    public bool Agrees => Differences.Count == 0;
 }
 
 /// <summary>
@@ -48,32 +54,29 @@ public sealed class VatReport
     {
         ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(rates);
-        var vouchers = new Journal(ledger, period).Vouchers;
-        var vatLines = vouchers
-            .SelectMany(voucher => voucher.Lines, (voucher, line) => (Voucher: voucher, Line: line))
+        var lines = new Journal(ledger, period).Lines;
+        var vatLines = lines
             .Where(entry => entry.Line.Vat is { Role: not VatLineRole.Base })
-            .Select(entry => (entry.Voucher, Field: FieldOf(entry.Line.Vat!, rates), Amount: Declared(entry.Line)))
+            .Select(entry => (entry.Voucher, Field: FieldOf(entry.Line, rates), Amount: Declared(entry.Line)))
             .ToList();
         Unplaced = [.. vatLines.Where(line => line.Field is null).Select(line => line.Voucher).Distinct()];
 
-        var placed = vatLines.Where(line => line.Field is not null).ToLookup(line => line.Field!.Value, line => (line.Voucher, line.Amount));
-        var fromCodes = VatReturnLayout.Fields
-            .Where(info => info.Source == VatFieldSource.VatCodes)
-            .ToDictionary(info => info.Field, info => new VatReportField(info, Money.Sum(placed[info.Field].Select(p => p.Amount)), PerVoucher(placed[info.Field])));
+        var placed = vatLines.Where(line => line.Field is not null).ToList();
+        var byField = placed.ToLookup(line => line.Field, line => (line.Voucher, line.Amount));
 
         // The taxes in the first parts of the return minus the deductible tax, as MinSkatt works it out.
-        var taxToPay = Money.Sum(fromCodes.Values.Select(field => field.Info.Section == VatReturnSection.DeductibleTax ? -field.Amount!.Value : field.Amount!.Value));
+        var taxToPay = Money.Sum(placed.Select(line => line.Field == VatReturnField.DeductibleTax ? -line.Amount : line.Amount));
         Fields =
         [
             .. VatReturnLayout.Fields.Select(info => info.Source switch
             {
-                VatFieldSource.VatCodes => fromCodes[info.Field],
+                VatFieldSource.VatCodes => FromCodes(info, byField[info.Field]),
                 VatFieldSource.OtherFields => new VatReportField(info, taxToPay, []),
                 _ => new VatReportField(info, Amount: null, Entries: []),
             }),
         ];
 
-        AccountChecks = [.. new[] { accounts.InputVatAccount, accounts.OutputVatAccount }.Distinct().Select(account => Check(account, vouchers, accounts))];
+        AccountChecks = [.. new[] { accounts.InputVatAccount, accounts.OutputVatAccount }.Distinct().Select(account => Check(account, lines, accounts))];
     }
 
     /// <summary>The fields of the return in the order of MinSkatt.</summary>
@@ -93,23 +96,30 @@ public sealed class VatReport
     /// A company established only on Åland declares the VAT on a service bought from abroad as tax at its rate and the
     /// same VAT as deductible tax (docs/regler.md). A line keeps only its percentage, and the rate table tells its kind.
     /// </remarks>
-    private static VatReturnField? FieldOf(VatTag tag, VatRateTable rates) => (tag.Code, tag.Role) switch
+    private static VatReturnField? FieldOf(VoucherLine line, VatRateTable rates) => line.Vat switch
     {
-        (VatCode.DomesticSale or VatCode.ForeignServicePurchase, VatLineRole.OutputVat) when rates.TryGetKind(tag.Percent, out var kind) =>
+        { Code: VatCode.DomesticSale or VatCode.ForeignServicePurchase, Role: VatLineRole.OutputVat } vat when rates.TryGetKind(vat.Percent, out var kind) =>
             VatReturnLayout.SalesTaxField(kind),
-        (VatCode.DomesticPurchase or VatCode.ForeignServicePurchase, VatLineRole.InputVat) => VatReturnField.DeductibleTax,
+        { Code: VatCode.DomesticPurchase or VatCode.ForeignServicePurchase, Role: VatLineRole.InputVat } => VatReturnField.DeductibleTax,
         _ => null,
     };
 
     /// <summary>A VAT line's amount as the return has it: VAT owed, a credit in the books, and VAT deducted are both above zero.</summary>
-    private static Money Declared(VoucherLine line) => line.Vat!.Role == VatLineRole.OutputVat ? -line.Amount : line.Amount;
+    private static Money Declared(VoucherLine line) => line.Vat?.Role == VatLineRole.OutputVat ? -line.Amount : line.Amount;
+
+    /// <summary>A field that the VAT codes fill in, from the declared amounts of its lines.</summary>
+    private static VatReportField FromCodes(VatReturnFieldInfo info, IEnumerable<(Voucher Voucher, Money Amount)> parts)
+    {
+        var entries = PerVoucher(parts);
+        return new VatReportField(info, Money.Sum(entries.Select(entry => entry.Amount)), entries);
+    }
 
     /// <summary>Compares a VAT account with the lines that their VAT codes put on it, according to the settings.</summary>
-    private static VatAccountCheck Check(string account, IReadOnlyList<Voucher> vouchers, VatAccounts accounts)
+    private static VatAccountCheck Check(string account, IReadOnlyList<(Voucher Voucher, VoucherLine Line)> lines, VatAccounts accounts)
     {
-        var lines = vouchers.SelectMany(voucher => voucher.Lines, (voucher, line) => (Voucher: voucher, Line: line)).ToList();
         Money OnAccount(VoucherLine line) => line.AccountNumber == account ? line.Amount : Money.Zero;
-        Money ByVatCode(VoucherLine line) => AccountByVatCode(line, accounts) == account ? line.Amount : Money.Zero;
+        Money ByVatCode(VoucherLine line) =>
+            line.Vat is { Role: not VatLineRole.Base } vat && accounts.AccountFor(vat.Role) == account ? line.Amount : Money.Zero;
 
         var differences = PerVoucher(lines.Select(entry => (entry.Voucher, OnAccount(entry.Line) - ByVatCode(entry.Line))))
             .Where(entry => !entry.Amount.IsZero);
@@ -119,14 +129,6 @@ public sealed class VatReport
             Money.Sum(lines.Select(entry => OnAccount(entry.Line))),
             [.. differences]);
     }
-
-    /// <summary>The account that a line's VAT code puts it on according to the settings, or null for a line that is no VAT.</summary>
-    private static string? AccountByVatCode(VoucherLine line, VatAccounts accounts) => line.Vat?.Role switch
-    {
-        VatLineRole.InputVat => accounts.InputVatAccount,
-        VatLineRole.OutputVat => accounts.OutputVatAccount,
-        _ => null,
-    };
 
     /// <summary>Adds up the parts of each voucher, keeping the order of the vouchers.</summary>
     private static IReadOnlyList<VatReportEntry> PerVoucher(IEnumerable<(Voucher Voucher, Money Amount)> parts) =>

@@ -175,6 +175,20 @@ public class VatReportTests
     }
 
     [Fact]
+    public void VatWithoutAVatCodeAndItsCorrectionAreBothShownAlthoughTheyCancelOut()
+    {
+        var books = NewLedger();
+        BookOrFail(books, new VoucherDraft(new DateOnly(2026, 3, 16), "Kontorsstol", [Line(OfficeSupplies, 80m), Line(InputVat, 20m), Line(Bank, -100m)]));
+        Assert.True(books.BookCorrection(1, new DateOnly(2026, 3, 17), "Rättelse av verifikat 1").Succeeded);
+
+        var input = Report(books).AccountChecks.Single(c => c.AccountNumber == InputVat);
+
+        Assert.Equal(Money.Zero, input.Difference);
+        Assert.False(input.Agrees);
+        Assert.Equal([(1, Euros(20m)), (2, Euros(-20m))], input.Differences.Select(e => (e.Voucher.Number, e.Amount)));
+    }
+
+    [Fact]
     public void VatWithACodeOnAnotherAccountThanTheSettingsSayIsADifference()
     {
         var books = NewLedger();
@@ -216,6 +230,35 @@ public class VatReportTests
 
         Assert.Equal([1], report.Unplaced.Select(v => v.Number));
         Assert.All(report.Fields, field => Assert.Empty(field.Entries));
+    }
+
+    private static readonly VatLineRole[] VatRoles = [VatLineRole.InputVat, VatLineRole.OutputVat];
+
+    /// <summary>A percentage that the rate table knows, and one that it has never had.</summary>
+    private static readonly decimal[] KnownAndUnknownPercents = [25.5m, 12m];
+
+    /// <summary>A line of VAT for every VAT code, either kind of VAT and both percentages.</summary>
+    public static TheoryData<VatCode, VatLineRole, decimal> EveryVatLine() =>
+        new(from code in Enum.GetValues<VatCode>()
+            from role in VatRoles
+            from percent in KnownAndUnknownPercents
+            select (code, role, percent));
+
+    [Theory]
+    [MemberData(nameof(EveryVatLine))]
+    public void TheVatOfEveryLineIsEitherInAFieldOrShownWithItsVoucher(VatCode code, VatLineRole role, decimal percent)
+    {
+        var vat = role == VatLineRole.OutputVat ? Euros(-12m) : Euros(12m);
+        var books = new Ledger(
+            Year2026(),
+            Chart(),
+            [Voucher.Restore(1, new DateOnly(2026, 3, 2), "Moms", [new(VatBooking.AccountFor(role), vat, new VatTag(code, percent, role)), new(Bank, -vat)], correctsNumber: null)]);
+
+        var report = Report(books);
+
+        var inAField = report.Fields.Any(field => field.Entries.Any(entry => entry.Voucher.Number == 1 && entry.Amount == Euros(12m)));
+        var shown = report.Unplaced.Any(voucher => voucher.Number == 1);
+        Assert.True(inAField != shown, $"The VAT of {code} at {percent} % as {role} must be in a field or shown with its voucher, and not both.");
     }
 
     private static VatReport Report(Ledger books, ReportPeriod? period = null, VatAccounts? accounts = null) =>
