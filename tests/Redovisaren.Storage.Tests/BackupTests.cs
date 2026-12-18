@@ -26,8 +26,7 @@ public sealed class BackupTests : IDisposable
             afterChanges = file.Revision();
 
             // A refused voucher, with the receipt that is already stored, and reading change nothing.
-            var unbalanced = new VoucherDraft(new(2026, 3, 1), "Obalans", [Line(OfficeSupplies, 1.00m), Line(OwnerLoan, -0.99m)]);
-            Assert.False(file.BookWithReceipt(unbalanced).Succeeded);
+            Assert.False(file.BookWithReceipt(Unbalanced()).Succeeded);
             _ = file.Ledger(Year2026());
 
             Assert.NotEqual(created, afterBooking);
@@ -43,12 +42,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void AFileFromBeforeRevisionsGetsOneWhenItIsOpened()
     {
-        string path;
-        using (var file = CreateFile(_folder))
-        {
-            path = file.Path;
-        }
-
+        var path = CreateAndClose(_folder, _ => { });
         using (var raw = RawConnection(path))
         {
             RawExecute(raw, "DELETE FROM file_info WHERE key = 'revision'");
@@ -70,7 +64,7 @@ public sealed class BackupTests : IDisposable
     {
         using var file = CreateFile(_folder);
         file.BookWithReceipt(PurchaseWithVat());
-        var copy = _folder.File("kopia.redovisaren-backup");
+        var copy = _folder.File("kopia" + BackupFolder.Extension);
         file.BackupTo(copy);
         var before = File.ReadAllBytes(copy);
 
@@ -91,7 +85,7 @@ public sealed class BackupTests : IDisposable
     {
         using var file = CreateFile(_folder);
         file.BookWithReceipt(PurchaseWithVat());
-        var copy = _folder.File("kopia.redovisaren-backup");
+        var copy = _folder.File("kopia" + BackupFolder.Extension);
         file.BackupTo(copy);
         var before = File.ReadAllBytes(copy);
 
@@ -101,20 +95,6 @@ public sealed class BackupTests : IDisposable
         Assert.Equal(file.ReadAttachment(file.AttachmentsOf(Year2026(), 1)[0].Id), restored.ReadAttachment(restored.AttachmentsOf(Year2026(), 1)[0].Id));
         Assert.Equal(file.Revision(), restored.Revision());
         Assert.Equal(before, File.ReadAllBytes(copy));
-    }
-
-    [Fact]
-    public void RestoringNeverOverwritesAFile()
-    {
-        var existing = _folder.File("finns" + BookkeepingFile.Extension);
-        File.WriteAllText(existing, "viktigt");
-        using var file = CreateFile(_folder);
-        var copy = _folder.File("kopia.redovisaren-backup");
-        file.BackupTo(copy);
-
-        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => BookkeepingFile.Restore(copy, existing)));
-
-        Assert.Equal("viktigt", File.ReadAllText(existing));
     }
 
     [Fact]
@@ -136,13 +116,10 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void RefusesACopyThatIsNotAWholeBookkeepingFile()
     {
-        var notBooks = _folder.File("anteckningar.redovisaren-backup");
+        var notBooks = _folder.File("anteckningar" + BackupFolder.Extension);
         File.WriteAllText(notBooks, "Det här är ingen bokföring.");
-        var damaged = _folder.File("skadad.redovisaren-backup");
-        using (var file = CreateFile(_folder))
-        {
-            file.BackupTo(damaged);
-        }
+        var damaged = _folder.File("skadad" + BackupFolder.Extension);
+        CreateAndClose(_folder, file => file.BackupTo(damaged));
 
         // A page in the middle of the copy, where SQLite keeps one of the tables, is overwritten.
         Assert.True(new FileInfo(damaged).Length > 5 * 4096);
@@ -153,7 +130,7 @@ public sealed class BackupTests : IDisposable
         }
 
         var destination = _folder.File("återställd" + BookkeepingFile.Extension);
-        Assert.Equal(BookkeepingFileErrorKind.NotFound, ErrorKindOf(() => BookkeepingFile.ReadCopy(_folder.File("saknas.redovisaren-backup"))));
+        Assert.Equal(BookkeepingFileErrorKind.NotFound, ErrorKindOf(() => BookkeepingFile.ReadCopy(_folder.File("saknas" + BackupFolder.Extension))));
         Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.ReadCopy(notBooks)));
         Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.ReadCopy(damaged)));
         Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Restore(damaged, destination)));

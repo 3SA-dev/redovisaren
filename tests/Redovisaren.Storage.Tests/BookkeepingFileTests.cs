@@ -18,7 +18,7 @@ public sealed class BookkeepingFileTests : IDisposable
     public void ReopensWithExactlyTheBooksThatWereWritten()
     {
         IReadOnlyList<Voucher> written = [];
-        var path = CreateAndClose(file =>
+        var path = CreateAndClose(_folder, file =>
         {
             Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 500m), (OwnerLoan, -500m))));
             Assert.True(file.BookWithReceipt(PurchaseWithVat()).Succeeded);
@@ -40,7 +40,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void NumberingContinuesAfterReopening()
     {
-        var path = CreateAndClose(file => file.BookWithReceipt(PurchaseWithVat()));
+        var path = CreateAndClose(_folder, file => file.BookWithReceipt(PurchaseWithVat()));
 
         using var reopened = BookkeepingFile.Open(path);
 
@@ -50,8 +50,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void ARefusedVoucherLeavesNothingInTheFile()
     {
-        var unbalanced = new VoucherDraft(new(2026, 3, 1), "Obalans", [Line(OfficeSupplies, 1.00m), Line(OwnerLoan, -0.99m)]);
-        var path = CreateAndClose(file => Assert.False(file.BookWithReceipt(unbalanced).Succeeded));
+        var path = CreateAndClose(_folder, file => Assert.False(file.BookWithReceipt(Unbalanced()).Succeeded));
 
         using var reopened = BookkeepingFile.Open(path);
 
@@ -79,7 +78,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [InlineData("DELETE FROM account WHERE number = '1910'")]
     public void TheFileItselfRefusesChangesThatBreakTheBookkeepingRules(string sql)
     {
-        var path = CreateAndClose(file =>
+        var path = CreateAndClose(_folder, file =>
         {
             Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 100m), (OwnerLoan, -100m))));
             var receipt = file.AddAttachment("kvitto.jpg", [1, 2, 3]);
@@ -95,7 +94,7 @@ public sealed class BookkeepingFileTests : IDisposable
     public void ALockedYearStaysLockedAndTakesNoVouchersOrDocuments()
     {
         long receiptId = 0;
-        var path = CreateAndClose(file =>
+        var path = CreateAndClose(_folder, file =>
         {
             file.BookWithReceipt(PurchaseWithVat());
             file.LockFiscalYear(Year2026());
@@ -128,7 +127,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void AFileCanOnlyBeOpenInOnePlaceAtATime()
     {
-        var path = CreateAndClose(created => Assert.Equal(BookkeepingFileErrorKind.InUse, ErrorKindOf(() => BookkeepingFile.Open(created.Path))));
+        var path = CreateAndClose(_folder, created => Assert.Equal(BookkeepingFileErrorKind.InUse, ErrorKindOf(() => BookkeepingFile.Open(created.Path))));
 
         using var opened = BookkeepingFile.Open(path);
 
@@ -138,7 +137,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void AFileThatAnotherProgramIsReadingCannotBeOpened()
     {
-        var path = CreateAndClose(_ => { });
+        var path = CreateAndClose(_folder, _ => { });
         using var otherProgram = RawConnection(path);
         RawExecute(otherProgram, "BEGIN; SELECT count(*) FROM account;");
 
@@ -174,7 +173,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [InlineData("INSERT INTO opening_balance VALUES (1, '1910', 9223372036854775807), (1, '2330', 1)")]
     public void RefusesADamagedFile(string damage)
     {
-        var path = CreateAndClose(_ => { });
+        var path = CreateAndClose(_folder, _ => { });
         using (var raw = RawConnection(path))
         {
             RawExecute(raw, damage);
@@ -186,7 +185,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void RefusesAWriteProtectedFileBeforeAnythingIsBooked()
     {
-        var path = CreateAndClose(_ => { });
+        var path = CreateAndClose(_folder, _ => { });
         File.SetAttributes(path, FileAttributes.ReadOnly);
         try
         {
@@ -203,7 +202,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void RefusesBooksThatWereChangedBehindTheProgramsBack()
     {
-        var path = CreateAndClose(file => file.BookWithReceipt(PurchaseWithVat()));
+        var path = CreateAndClose(_folder, file => file.BookWithReceipt(PurchaseWithVat()));
 
         // Another tool removes the file's own protection and adds a voucher that does not balance.
         using (var raw = RawConnection(path))
@@ -225,15 +224,18 @@ public sealed class BookkeepingFileTests : IDisposable
     }
 
     [Fact]
-    public void NeitherANewFileNorABackupOverwritesAFile()
+    public void NoNewFileBackupOrRestoreOverwritesAFile()
     {
         var existing = _folder.File("finns" + BookkeepingFile.Extension);
         File.WriteAllText(existing, "viktigt");
         using var file = CreateFile(_folder);
+        var copy = _folder.File("kopia" + BackupFolder.Extension);
+        file.BackupTo(copy);
 
         Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => CreateFile(existing)));
         Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => file.BackupTo(existing)));
         Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => file.BackupTo(file.Path)));
+        Assert.Equal(BookkeepingFileErrorKind.AlreadyExists, ErrorKindOf(() => BookkeepingFile.Restore(copy, existing)));
 
         Assert.Equal("viktigt", File.ReadAllText(existing));
     }
@@ -284,7 +286,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void RefusesAVoucherWithoutADocument()
     {
-        var path = CreateAndClose(file => Assert.Throws<ArgumentException>(() => file.Book(Year2026(), PurchaseWithVat(), [])));
+        var path = CreateAndClose(_folder, file => Assert.Throws<ArgumentException>(() => file.Book(Year2026(), PurchaseWithVat(), [])));
 
         using var reopened = BookkeepingFile.Open(path);
 
@@ -382,7 +384,7 @@ public sealed class BookkeepingFileTests : IDisposable
     public void AnInactiveAccountKeepsItsOldVouchersButTakesNoNewOnes()
     {
         var draft = new VoucherDraft(new(2026, 2, 1), "Program", [Line("7700", 5.00m), Line(OwnerLoan, -5.00m)]);
-        var path = CreateAndClose(file =>
+        var path = CreateAndClose(_folder, file =>
         {
             file.AddAccount(new Account("7700", "Programvara", AccountType.Expense));
             Assert.True(file.BookWithReceipt(draft).Succeeded);
@@ -400,7 +402,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void TheAccountsTheSettingsUseStayActive()
     {
-        var path = CreateAndClose(file =>
+        var path = CreateAndClose(_folder, file =>
         {
             Assert.Contains(
                 file.UpdateAccount(InputVat, new Account(InputVat, "Ingående moms", AccountType.Asset, isActive: false)),
@@ -419,7 +421,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void AnUnusedAccountCanBeChangedCompletelyOrRemoved()
     {
-        var path = CreateAndClose(file =>
+        var path = CreateAndClose(_folder, file =>
         {
             file.AddAccount(new Account("7700", "Programvara", AccountType.Expense));
             file.AddAccount(new Account("7710", "Felskrivet konto", AccountType.Expense));
@@ -449,7 +451,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void AUsedAccountKeepsItsNumberAndTypeAndStaysInTheChart()
     {
-        var path = CreateAndClose(file =>
+        var path = CreateAndClose(_folder, file =>
         {
             Assert.True(file.BookWithReceipt(Purchase(5.00m)).Succeeded);
             Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 100m), (OwnerLoan, -100m))));
@@ -477,7 +479,7 @@ public sealed class BookkeepingFileTests : IDisposable
     [Fact]
     public void TheSettingsFollowAnAccountToANewNumberAndKeepItFromBeingRemoved()
     {
-        var path = CreateAndClose(file =>
+        var path = CreateAndClose(_folder, file =>
         {
             Assert.Empty(file.UpdateAccount(Bank, new Account("1911", "Bankkonto", AccountType.Asset)));
             Assert.Empty(file.UpdateAccount(InputVat, new Account("1764", "Ingående moms", AccountType.Asset)));
@@ -500,7 +502,7 @@ public sealed class BookkeepingFileTests : IDisposable
     public void ChangedSettingsAreKeptAndWrongOnesRefused()
     {
         var changed = Settings() with { PaymentMethods = [new PaymentMethod("Betalt privat", OwnerLoan)] };
-        var path = CreateAndClose(file =>
+        var path = CreateAndClose(_folder, file =>
         {
             Assert.Empty(file.UpdateSettings(changed));
             Assert.Contains(file.UpdateSettings(changed with { CompanyName = " " }), e => e.Kind == SettingsErrorKind.MissingCompanyName);
@@ -532,13 +534,5 @@ public sealed class BookkeepingFileTests : IDisposable
         {
             return false;
         }
-    }
-
-    /// <summary>Creates a file, lets the test write to it, closes it and returns its path.</summary>
-    private string CreateAndClose(Action<BookkeepingFile> write)
-    {
-        using var file = CreateFile(_folder);
-        write(file);
-        return file.Path;
     }
 }
