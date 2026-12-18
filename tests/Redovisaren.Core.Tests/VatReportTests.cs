@@ -221,12 +221,8 @@ public class VatReportTests
     public void VatThatTheReportCannotPutInAFieldIsShownWithItsVoucherInsteadOfBeingLeftOut(VatCode code, double percent, VatLineRole role)
     {
         var vat = new VatTag(code, (decimal)percent, role);
-        var books = new Ledger(
-            Year2026(),
-            Chart(),
-            [Voucher.Restore(1, new DateOnly(2026, 3, 2), "Försäljning", [new(Sales, Euros(-100m)), new(OutputVat, Euros(-12m), vat), Line(Bank, 112m)], correctsNumber: null)]);
 
-        var report = Report(books);
+        var report = Report(BooksWith([new(Sales, Euros(-100m)), new(OutputVat, Euros(-12m), vat), Line(Bank, 112m)]));
 
         Assert.Equal([1], report.Unplaced.Select(v => v.Number));
         Assert.All(report.Fields, field => Assert.Empty(field.Entries));
@@ -235,15 +231,13 @@ public class VatReportTests
     [Fact]
     public void AVoucherWithVatThatTheReportCannotPlaceIsLeftOutWhole()
     {
-        var service = Voucher.Restore(1, new DateOnly(2026, 3, 2), "Molntjänst",
+        var report = Report(BooksWith(
         [
             new(ItServices, Euros(20m), new VatTag(VatCode.ForeignServicePurchase, 12m, VatLineRole.Base)),
             new(InputVat, Euros(2.40m), new VatTag(VatCode.ForeignServicePurchase, 12m, VatLineRole.InputVat)),
             new(OutputVat, Euros(-2.40m), new VatTag(VatCode.ForeignServicePurchase, 12m, VatLineRole.OutputVat)),
             Line(Bank, -20m),
-        ], correctsNumber: null);
-
-        var report = Report(new Ledger(Year2026(), Chart(), [service]));
+        ]));
 
         Assert.Equal([1], report.Unplaced.Select(v => v.Number));
         Assert.All(report.Fields, field => Assert.Empty(field.Entries));
@@ -257,7 +251,7 @@ public class VatReportTests
         var fromJuly = new Ledger(new FiscalYear(new DateOnly(2025, 7, 1), new DateOnly(2026, 6, 30)), Chart());
 
         Assert.True(Report(books).IsWholeTaxPeriod);
-        Assert.False(Report(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31))).IsWholeTaxPeriod);
+        Assert.False(Report(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 1, 1), new DateOnly(2026, 3, 31))).IsWholeTaxPeriod);
         Assert.False(Report(fromJuly).IsWholeTaxPeriod);
     }
 
@@ -278,17 +272,17 @@ public class VatReportTests
     public void TheVatOfEveryLineIsEitherInAFieldOrShownWithItsVoucher(VatCode code, VatLineRole role, decimal percent)
     {
         var vat = role == VatLineRole.OutputVat ? Euros(-12m) : Euros(12m);
-        var books = new Ledger(
-            Year2026(),
-            Chart(),
-            [Voucher.Restore(1, new DateOnly(2026, 3, 2), "Moms", [new(VatBooking.AccountFor(role), vat, new VatTag(code, percent, role)), new(Bank, -vat)], correctsNumber: null)]);
 
-        var report = Report(books);
+        var report = Report(BooksWith([new(VatBooking.AccountFor(role), vat, new VatTag(code, percent, role)), new(Bank, -vat)]));
 
         var inAField = report.Fields.Any(field => field.Entries.Any(entry => entry.Voucher.Number == 1 && entry.Amount == Euros(12m)));
         var shown = report.Unplaced.Any(voucher => voucher.Number == 1);
         Assert.True(inAField != shown, $"The VAT of {code} at {percent} % as {role} must be in a field or shown with its voucher, and not both.");
     }
+
+    /// <summary>Books with one voucher as the file can hold it, also with VAT that the program would not book today.</summary>
+    private static Ledger BooksWith(IEnumerable<VoucherLine> lines) =>
+        new(Year2026(), Chart(), [Voucher.Restore(1, new DateOnly(2026, 3, 2), "Moms", lines, correctsNumber: null)]);
 
     private static VatReport Report(Ledger books, ReportPeriod? period = null, VatAccounts? accounts = null) =>
         new(books, period ?? ReportPeriod.WholeYear(books.FiscalYear), accounts ?? VatBooking, VatRateTable.Finland);
