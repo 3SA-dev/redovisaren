@@ -225,6 +225,28 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!--
+            A document in a list, such as a receipt: its file name, a button that opens it and, when it can be taken
+            away, one that removes it, and a note under it.
+        -->
+        <DataTemplate DataType="{x:Type vm:DocumentRow}">
+            <StackPanel Margin="0,0,0,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding FileName}" ToolTip="{Binding FileName}" />
+                    <Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static res:Strings.OpenDocumentButton}" Command="{Binding OpenCommand}"
+                            AutomationProperties.HelpText="{Binding FileName}" />
+                    <Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static res:Strings.RemoveDocumentButton}" Command="{Binding RemoveCommand}"
+                            Visibility="{Binding CanRemove, Converter={StaticResource VisibleWhenTrue}}"
+                            AutomationProperties.HelpText="{Binding FileName}" />
+                </Grid>
+                <TextBlock Style="{StaticResource SubtleNote}" Margin="0,2,0,0" Text="{Binding Note}" />
+            </StackPanel>
+        </DataTemplate>
         <!-- The heading across a list above a group of its rows, such as an account in the huvudbok. -->
         <DataTemplate x:Key="GroupHeading">
             <TextBlock Style="{StaticResource SectionHeading}" Margin="6,16,6,6" TextWrapping="Wrap" Text="{Binding Name}" />
