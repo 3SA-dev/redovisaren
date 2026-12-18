@@ -17,17 +17,7 @@
                 <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.BackupFolderHint}" />
                 <Button HorizontalAlignment="Left" Content="{x:Static res:Strings.ChooseBackupFolderButton}" Command="{Binding ChooseFolderCommand}" />
 
-                <!-- The copies show once the folder has been read, which is when there is a note under them. -->
-                <StackPanel>
-                    <StackPanel.Style>
-                        <Style TargetType="StackPanel">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding CopiesNote}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </StackPanel.Style>
+                <StackPanel Visibility="{Binding ListsCopies, Converter={StaticResource VisibleWhenTrue}}">
                     <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.BackupCopiesSection}" />
                     <ItemsControl Focusable="False" ItemsSource="{Binding Copies}"
                                   AutomationProperties.Name="{x:Static res:Strings.BackupCopiesName}">

@@ -15,6 +15,9 @@ public sealed class BackupViewModel : ObservableObject
     private readonly IFileDialogs _dialogs;
     private readonly BusyWork _busy;
 
+    /// <summary>The folder for the copies, or null until the user chooses one.</summary>
+    private BackupFolder? _folder;
+
     /// <param name="folder">Where the computer remembers the backup folder.</param>
     /// <param name="busy">Shows that the program is busy while a copy is made.</param>
     public BackupViewModel(BookkeepingFile file, RememberedPath folder, IFileDialogs dialogs, BusyWork busy)
@@ -23,46 +26,44 @@ public sealed class BackupViewModel : ObservableObject
         _rememberedFolder = folder;
         _dialogs = dialogs;
         _busy = busy;
-        Folder = folder.Load();
+        _folder = folder.Load() is { } path ? new BackupFolder(path) : null;
         Notice = NoticeNow();
-        ChooseFolderCommand = new RelayCommand(() => ChooseFolder());
+        ChooseFolderCommand = new RelayCommand(ChooseFolder);
         SaveCommand = new RelayCommand(BackUpNow);
     }
 
     public string Intro { get; } = Texts.Format(Strings.BackupIntro, BackupFolder.CopiesKept);
 
-    /// <summary>The folder for the copies, or null until the user chooses one.</summary>
-    public string? Folder
+    /// <summary>The folder for the copies, or a sentence that says that none is chosen.</summary>
+    public string FolderText => _folder?.Path ?? Strings.NoBackupFolder;
+
+    /// <summary>
+    /// When the copies of the file in the folder were made, newest first, as in "18.12.2026 kl. 16.45". Null while no
+    /// folder is chosen or the folder cannot be read, and then the page shows no copies at all.
+    /// </summary>
+    public IReadOnlyList<string>? Copies
     {
         get;
         private set
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(FolderText));
+                OnPropertyChanged(nameof(ListsCopies));
+                OnPropertyChanged(nameof(CopiesNote));
             }
         }
     }
 
-    /// <summary>The folder, or a sentence that says that none is chosen.</summary>
-    public string FolderText => Folder ?? Strings.NoBackupFolder;
+    /// <summary>Whether the page lists the copies, which it does once the folder has been read.</summary>
+    public bool ListsCopies => Copies is not null;
 
-    /// <summary>When the copies of the file in the folder were made, newest first, as in "18.12.2026 kl. 16.45".</summary>
-    public IReadOnlyList<string> Copies
+    /// <summary>The sentence under the copies: that there are none yet, or how one is restored.</summary>
+    public string? CopiesNote => Copies switch
     {
-        get;
-        private set => SetProperty(ref field, value);
-    } = [];
-
-    /// <summary>
-    /// A sentence under the copies: that there are none yet, or how one is restored. It is null while no folder is
-    /// chosen or the folder cannot be read, and then the page shows no copies at all.
-    /// </summary>
-    public string? CopiesNote
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
+        null => null,
+        [] => Strings.NoBackupCopies,
+        _ => Strings.BackupRestoreHint,
+    };
 
     /// <summary>
     /// What the top of the window says about the backups, or null when the newest copy holds the books. It is worked
@@ -72,8 +73,16 @@ public sealed class BackupViewModel : ObservableObject
     public string? Notice
     {
         get;
-        private set => SetProperty(ref field, value);
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasNotice));
+            }
+        }
     }
+
+    public bool HasNotice => Notice is not null;
 
     /// <summary>What the last backup did, on the Backup page.</summary>
     public string? Status
@@ -111,106 +120,104 @@ public sealed class BackupViewModel : ObservableObject
     /// <returns>Why no copy could be made, or null.</returns>
     public string? BackUpBeforeClosing()
     {
-        if (Folder is not { } folder)
+        if (_folder is not { } folder)
         {
             return null;
         }
 
         try
         {
-            CopyIfChanged(folder);
+            _busy.Run(Strings.BackingUp, () => folder.Add(_file, DateTime.Now));
             return null;
         }
         catch (BackupException e)
         {
-            return Texts.Format(Strings.BackupFailedOnClose, Texts.BackupError(e, folder));
+            return Texts.Format(Strings.BackupFailedOnClose, Texts.BackupError(e, folder.Path));
         }
     }
 
-    /// <summary>Asks for the folder for the copies and remembers it on this computer.</summary>
-    /// <returns>The folder, or null when the user cancels.</returns>
-    private string? ChooseFolder()
+    private void ChooseFolder()
     {
-        if (_dialogs.ChooseBackupFolder(Folder) is not { } folder)
+        if (AskForFolder() is not null)
         {
-            return null;
+            Refresh();
+            Notice = NoticeNow();
         }
-
-        _rememberedFolder.Save(folder);
-        Folder = folder;
-        Status = null;
-        Problem = ListCopies();
-        Notice = NoticeNow();
-        return folder;
     }
 
     private void BackUpNow()
     {
-        if ((Folder ?? ChooseFolder()) is not { } folder)
+        if ((_folder ?? AskForFolder()) is not { } folder)
         {
             return;
         }
 
         try
         {
-            Status = CopyIfChanged(folder) ? Texts.SavedNow(Strings.BackupDone) : Strings.BackupUnchanged;
+            var made = _busy.Run(Strings.BackingUp, () => folder.Add(_file, DateTime.Now));
+            Status = made ? Texts.SavedNow(Strings.BackupDone) : Strings.BackupUnchanged;
             Problem = ListCopies();
             Notice = null;
         }
         catch (BackupException e)
         {
             Status = null;
-            Problem = Notice = Texts.BackupError(e, folder);
+            Problem = Notice = Texts.BackupError(e, folder.Path);
             ListCopies();
         }
     }
 
-    /// <summary>
-    /// Copies the file into the folder, unless the newest copy holds the books, while the window says that it is
-    /// taking a backup.
-    /// </summary>
-    /// <returns>Whether a copy was made.</returns>
-    /// <exception cref="BackupException">No whole copy could be made.</exception>
-    private bool CopyIfChanged(string folder) => _busy.Run(Strings.BackingUp, () => new BackupFolder(folder).Add(_file, DateTime.Now));
+    /// <summary>Asks for the folder for the copies and remembers it on this computer.</summary>
+    /// <returns>The folder, or null when the user cancels.</returns>
+    private BackupFolder? AskForFolder()
+    {
+        if (_dialogs.ChooseBackupFolder(_folder?.Path) is not { } path)
+        {
+            return null;
+        }
+
+        _rememberedFolder.Save(path);
+        _folder = new BackupFolder(path);
+        OnPropertyChanged(nameof(FolderText));
+        return _folder;
+    }
 
     /// <summary>Lists the copies of the file in the folder.</summary>
     /// <returns>Why they cannot be listed, or null.</returns>
     private string? ListCopies()
     {
-        Copies = [];
-        CopiesNote = null;
-        if (Folder is not { } folder)
+        Copies = null;
+        if (_folder is not { } folder)
         {
             return null;
         }
 
         try
         {
-            Copies = [.. new BackupFolder(folder).CopiesOf(_file.Path).Select(copy => Texts.DateAndTime(copy.TakenAt))];
-            CopiesNote = Copies.Count > 0 ? Strings.BackupRestoreHint : Strings.NoBackupCopies;
+            Copies = [.. folder.CopiesOf(_file.Path).Select(copy => Texts.DateAndTime(copy.TakenAt))];
             return null;
         }
         catch (BackupException e)
         {
-            return Texts.BackupError(e, folder);
+            return Texts.BackupError(e, folder.Path);
         }
     }
 
     /// <summary>What the top of the window says about the backups now, or null when the newest copy holds the books.</summary>
     private string? NoticeNow()
     {
-        if (Folder is not { } folder)
+        if (_folder is not { } folder)
         {
             return Strings.BackupNoticeNoFolder;
         }
 
         try
         {
-            return new BackupFolder(folder).HasCopyOf(_file) ? null : Strings.BackupNoticeNotCopied;
+            return folder.HasCopyOf(_file) ? null : Strings.BackupNoticeNotCopied;
         }
         catch (BackupException e)
         {
-            return Texts.BackupError(e, folder);
+            return Texts.BackupError(e, folder.Path);
         }
     }
 }
