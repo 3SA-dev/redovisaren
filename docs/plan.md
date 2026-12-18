@@ -1,6 +1,6 @@
 # Plan för Redovisaren
 
-Status: **godkänd 9.12.2026**, med ägarens ändringar samma dag (WPF i stället för Avalonia, ingen molntjänst, inga egna måldatum för faserna).
+Status: **godkänd 9.12.2026**, med ägarens ändringar samma dag (WPF i stället för Avalonia, ingen molntjänst, inga egna måldatum för faserna). Ordningen för resten av fas 1 godkänd 18.12.2026, se fas 1.
 
 ## Mål
 
@@ -33,7 +33,7 @@ Datum som styr planen (se `docs/regler.md`):
   - All bokföringslogik ligger i egna projekt utan WPF, så att den kan testas var som helst. Skärmbilder av fönstren tas automatiskt på en Windows-maskin på GitHub, så att jag ser resultatet medan du provar programmet på din dator.
   - Rust är också ett bra val men går långsammare för formulär, tabeller och rapporter. C++ ger mycket extra arbete utan vinst.
 - **Data:** en SQLite-fil per bolag ("bokföringsfilen"), med kvittona inuti. Bilder och PDF:er är redan komprimerade, så de sparas som de är. En enda fil gör backup enkel.
-- **Backup:** programmet kopierar automatiskt bokföringsfilen till en mapp du väljer (till exempel ett USB-minne, en extern disk eller en annan dator i nätverket) när du stänger det, och sparar de senaste 30 kopiorna. Kopian görs bara om något har ändrats sedan förra backupen, och i bakgrunden, eftersom filen växer med kvittona. Ingen molntjänst behövs. Programmet påminner om backupen inte har kunnat göras på länge. Återställning görs från menyn. Vid årets slut gör programmet dessutom en arkivexport (PDF, CSV och kvittofiler) som går att läsa utan programmet, för lagens krav på 6 och 10 års arkivering.
+- **Backup:** programmet kopierar automatiskt bokföringsfilen till en mapp du väljer (till exempel ett USB-minne, en extern disk eller en annan dator i nätverket) när du stänger filen eller programmet, och sparar de senaste 30 kopiorna. Kopian görs bara om något har ändrats sedan förra backupen, och den läses tillbaka och kontrolleras. Medan kopian görs står det "Tar backup…" i fönstret, eftersom filen måste vara öppen tills kopian är klar och ett fel ska kunna visas innan programmet stängs (planen sade först att kopian görs i bakgrunden). Ingen molntjänst behövs. Överst i fönstret påminner programmet när det senast ändrade inte finns i någon kopia. Återställning görs från startsidan och sparar kopian som en ny bokföringsfil. Vid årets slut gör programmet dessutom en arkivexport (PDF, CSV och kvittofiler) som går att läsa utan programmet, för lagens krav på 6 och 10 års arkivering.
 - **Kod:** i ett privat GitHub-repo som jag skapar, och som du hämtar till `c:\projects\redovisaren` med git. Bokföringsdata hamnar aldrig i repot.
 - **Språk:** kod och commitar på engelska. All text i programmet på svenska, samlad på ett ställe så att finska kan läggas till om du säljer.
 - **Leverans:** först en körbar fil. Installationsprogram och kodsignering först om programmet ska säljas.
@@ -70,7 +70,18 @@ Vi bygger så fort det går. Faserna har inga egna måldatum, bara de lagstadgad
 
 Sedan bokför du 2026 i programmet och deklarerar momsen före 1.3.2027.
 
-**Reservplan:** om fas 1 inte är klar och provad i god tid före 1.3.2027 räknar vi ut momsen för 2026 i Briox eller för hand, så att datumet hålls.
+Ordningen för resten av fas 1, godkänd 18.12.2026. Steg 1–3 kom från planen "De första fönstren i Redovisaren": bokföringsfilen och kontoplanen, de ingående balanserna och verifikaten. Varje steg blir en pull request som läggs in i programmet först när ägaren har sagt ja.
+
+4. Backup och återställning, så att den riktiga bokföringen är skyddad från det första verifikatet.
+5. Dagbok och huvudbok.
+6. Momsrapport för året, med fälten i MinSkatt.
+7. Mallar för det som återkommer.
+8. Inkorg: dra och släpp först, QR-koden sist, eller i fas 3 om papperskvittona är få.
+9. Resultaträkning och balansräkning, med raderna i ett mikroföretags bokslut.
+
+Efter steg 9 går jag igenom hela koden och fönstrens layout: upprepad kod, kod som bör delas eller brytas ut till egna filer, hur filerna är ordnade och hur fönstren ser ut. Det som hittas rättas.
+
+**Reservplan:** om fas 1 inte är klar och provad i god tid före 1.3.2027 räknar vi ut momsen för 2026 i Briox eller för hand, så att datumet hålls. Vi bestämmer oss senast 15.2.2027.
 
 ### Fas 2: Bokslut och skatt (behövs före 30.4.2027)
 
