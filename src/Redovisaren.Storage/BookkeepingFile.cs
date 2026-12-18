@@ -174,10 +174,8 @@ public sealed class BookkeepingFile : IDisposable
                 row.GetString(0),
                 row.IsDBNull(1) ? null : row.GetString(1),
                 new VatAccounts(row.GetString(2), row.GetString(3)),
-                methods)
-            {
-                Templates = templates,
-            });
+                methods,
+                templates));
         return settings.SingleOrDefault()
             ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no company settings.");
     }

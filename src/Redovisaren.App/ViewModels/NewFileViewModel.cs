@@ -149,7 +149,8 @@ public sealed class NewFileViewModel : ObservableObject
             [
                 new PaymentMethod(Strings.BankPaymentMethodName, Bank.Form.TrimmedNumber),
                 new PaymentMethod(Strings.PrivatePaymentMethodName, OwnerLoan.Form.TrimmedNumber),
-            ]);
+            ],
+            templates: []);
         var errors = CompanySettingsValidator.Validate(settings, new ChartOfAccounts(accounts ?? []));
         var otherErrors = Company.ShowErrors(errors);
         if (accounts is null)

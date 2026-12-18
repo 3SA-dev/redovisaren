@@ -175,8 +175,9 @@ public sealed class SettingsViewModel : ObservableObject
     {
         var settings = Company.Settings(
             new VatAccounts(InputVatAccount!, OutputVatAccount!),
-            [.. PaymentMethods.Select(row => new PaymentMethod(row.Name.Trim(), row.AccountNumber!))]);
-        var errors = _file.UpdateSettings(settings with { Templates = [.. Templates.Select(row => row.Template)] });
+            [.. PaymentMethods.Select(row => new PaymentMethod(row.Name.Trim(), row.AccountNumber!))],
+            [.. Templates.Select(row => row.Template)]);
+        var errors = _file.UpdateSettings(settings);
         ShowErrors(errors);
         return errors.Count == 0;
     }

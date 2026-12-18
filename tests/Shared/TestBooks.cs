@@ -41,7 +41,8 @@ internal static class TestBooks
         "Exempelbolaget Ab",
         "1234567-8",
         VatBooking,
-        [new PaymentMethod("Bolagets bankkonto", Bank), new PaymentMethod("Betalt privat", OwnerLoan)]);
+        [new PaymentMethod("Bolagets bankkonto", Bank), new PaymentMethod("Betalt privat", OwnerLoan)],
+        Templates: []);
 
     /// <summary>A date written as in ISO 8601 ("2026-03-15"), which reads more easily in a test than three numbers.</summary>
     public static DateOnly Date(string isoDate) => DateOnly.Parse(isoDate, CultureInfo.InvariantCulture);

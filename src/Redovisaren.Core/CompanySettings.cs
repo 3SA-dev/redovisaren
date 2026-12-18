@@ -16,15 +16,14 @@ public sealed record PaymentMethod(string Name, string AccountNumber);
 /// <param name="BusinessId">FO-nummer (Y-tunnus), if given.</param>
 /// <param name="Vat">The accounts where VAT is booked.</param>
 /// <param name="PaymentMethods">The ways money moves, in the order the owner wants them offered.</param>
+/// <param name="Templates">The templates for receipts that come back, in the order they were first saved.</param>
 public sealed record CompanySettings(
     string CompanyName,
     string? BusinessId,
     VatAccounts Vat,
-    IReadOnlyList<PaymentMethod> PaymentMethods)
+    IReadOnlyList<PaymentMethod> PaymentMethods,
+    IReadOnlyList<EntryTemplate> Templates)
 {
-    /// <summary>The templates for receipts that come back, in the order they were first saved.</summary>
-    public IReadOnlyList<EntryTemplate> Templates { get; init; } = [];
-
     /// <summary>The template with a name (see <see cref="SameName"/>), or null.</summary>
     public EntryTemplate? TemplateNamed(string name)
     {
