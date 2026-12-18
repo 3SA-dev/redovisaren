@@ -152,7 +152,7 @@ public sealed class BackupTests : IDisposable
         using var file = CreateFile(_folder);
         file.BookWithReceipt(PurchaseWithVat());
 
-        backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 12));
+        Assert.True(backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 12)));
 
         var copy = Assert.Single(backups.CopiesOf(file.Path));
         Assert.Equal("bolaget 2026-12-18 16.45.12" + BackupFolder.Extension, Path.GetFileName(copy.Path));
@@ -161,20 +161,23 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
-    public void OnlyACopyMadeAfterTheLastChangeHoldsTheBooks()
+    public void MakesACopyOnlyWhenTheBooksChangedSinceTheNewestCopy()
     {
         var backups = new BackupFolder(Directory.CreateDirectory(_folder.File("backup")).FullName);
         using var file = CreateFile(_folder);
         Assert.False(backups.HasCopyOf(file));
 
-        backups.Add(file, new DateTime(2026, 12, 18, 16, 0, 0));
+        Assert.True(backups.Add(file, new DateTime(2026, 12, 18, 16, 0, 0)));
         Assert.True(backups.HasCopyOf(file));
+        Assert.False(backups.Add(file, new DateTime(2026, 12, 18, 16, 30, 0)));
+        Assert.Single(backups.CopiesOf(file.Path));
 
         file.BookWithReceipt(PurchaseWithVat());
         Assert.False(backups.HasCopyOf(file));
 
-        backups.Add(file, new DateTime(2026, 12, 18, 17, 0, 0));
+        Assert.True(backups.Add(file, new DateTime(2026, 12, 18, 17, 0, 0)));
         Assert.True(backups.HasCopyOf(file));
+        Assert.Equal(2, backups.CopiesOf(file.Path).Count);
     }
 
     [Fact]
@@ -195,7 +198,12 @@ public sealed class BackupTests : IDisposable
             File.WriteAllText(other, "rörs inte");
         }
 
-        backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 0));
+        // The old copies hold the books as they are, so a backup now makes no copy and removes none.
+        Assert.False(backups.Add(file, new DateTime(2026, 12, 18, 16, 0, 0)));
+        Assert.All(oldCopies, copy => Assert.True(File.Exists(copy)));
+
+        file.BookWithReceipt(PurchaseWithVat());
+        Assert.True(backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 0)));
 
         var kept = backups.CopiesOf(file.Path);
         Assert.Equal(BackupFolder.CopiesKept, kept.Count);
@@ -212,6 +220,7 @@ public sealed class BackupTests : IDisposable
         var backups = new BackupFolder(folder);
         using var file = CreateFile(_folder);
         var oldCopies = MakeOldCopies(file, folder, BackupFolder.CopiesKept);
+        file.BookWithReceipt(PurchaseWithVat());
 
         // A folder with the new copy's name stands where the copy would be written.
         Directory.CreateDirectory(Path.Combine(folder, "bolaget 2026-12-18 16.45.00" + BackupFolder.Extension));
@@ -235,7 +244,7 @@ public sealed class BackupTests : IDisposable
 
     /// <summary>
     /// Copies of the file as they were made on earlier days, one minute apart from 1.1.2026, oldest first. All are copies of
-    /// the file as it is now, which is all the tests need.
+    /// the file as it is now, so a test changes the file before it backs the file up again.
     /// </summary>
     private static List<string> MakeOldCopies(BookkeepingFile file, string folder, int count)
     {

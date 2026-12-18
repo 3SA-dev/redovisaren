@@ -171,17 +171,7 @@ public sealed class BackupViewModel : ObservableObject
     /// </summary>
     /// <returns>Whether a copy was made.</returns>
     /// <exception cref="BackupException">No whole copy could be made.</exception>
-    private bool CopyIfChanged(string folder) => _busy.Run(Strings.BackingUp, () =>
-    {
-        var backups = new BackupFolder(folder);
-        if (backups.HasCopyOf(_file))
-        {
-            return false;
-        }
-
-        backups.Add(_file, DateTime.Now);
-        return true;
-    });
+    private bool CopyIfChanged(string folder) => _busy.Run(Strings.BackingUp, () => new BackupFolder(folder).Add(_file, DateTime.Now));
 
     /// <summary>Lists the copies of the file in the folder.</summary>
     /// <returns>Why they cannot be listed, or null.</returns>

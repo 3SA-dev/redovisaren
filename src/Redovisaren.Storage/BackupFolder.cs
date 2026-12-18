@@ -83,16 +83,27 @@ public sealed class BackupFolder
     }
 
     /// <summary>
-    /// Copies a bookkeeping file into the folder, reads the copy back to check that it is whole, and then removes the
-    /// copies of the file beyond the newest <see cref="CopiesKept"/>. Reading the whole copy back can take some
-    /// seconds on a slow USB stick.
+    /// Copies a bookkeeping file into the folder, unless the newest copy already holds everything that the file holds.
+    /// The copy is read back to check that it is whole, and then the copies of the file beyond the newest
+    /// <see cref="CopiesKept"/> are removed. Reading the whole copy back can take some seconds on a slow USB stick.
     /// </summary>
+    /// <remarks>
+    /// Without the first check, closing the file again and again without a change would fill the folder with the
+    /// same books and remove the older copies that hold something else.
+    /// </remarks>
     /// <param name="takenAt">The time now, which the copy is named after.</param>
-    /// <exception cref="BackupException">No whole copy could be made. Then no older copy is removed either.</exception>
-    public void Add(BookkeepingFile file, DateTime takenAt)
+    /// <returns>Whether a copy was made.</returns>
+    /// <exception cref="BackupException">
+    /// The folder does not exist or cannot be read, or no whole copy could be made. Then no older copy is removed either.
+    /// </exception>
+    public bool Add(BookkeepingFile file, DateTime takenAt)
     {
         ArgumentNullException.ThrowIfNull(file);
-        RequireFolder();
+        if (HasCopyOf(file))
+        {
+            return false;
+        }
+
         var copyPath = System.IO.Path.Combine(Path, NamePrefix(file.Path) + takenAt.ToString(TimeFormat, CultureInfo.InvariantCulture) + Extension);
         try
         {
@@ -114,6 +125,8 @@ public sealed class BackupFolder
             // A copy that cannot be removed stays, and is tried again after the next backup.
             Files.TryDelete(old.Path);
         }
+
+        return true;
     }
 
     /// <summary>What the names of a file's copies start with: the file's name and a space, before the time.</summary>
