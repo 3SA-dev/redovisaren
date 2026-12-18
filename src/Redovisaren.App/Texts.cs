@@ -198,11 +198,37 @@ public static class Texts
         _ => throw new ArgumentOutOfRangeException(nameof(field)),
     };
 
-    /// <summary>Whether a VAT account agrees with the VAT codes, and if not, what the difference can come from.</summary>
-    public static string VatAccountCheck(VatAccountCheck check) =>
-        check.Agrees
-            ? Strings.VatAccountAgrees
-            : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes), Euros(check.Difference));
+    /// <summary>
+    /// Whether a VAT account agrees with the VAT codes, and if not, what the difference is, which vouchers need nothing
+    /// more since they are vouchers and their corrections, and what the other differences can come from.
+    /// </summary>
+    public static string VatAccountCheck(VatAccountCheck check)
+    {
+        if (check.Agrees)
+        {
+            return Strings.VatAccountAgrees;
+        }
+
+        var uncorrected = check.Uncorrected;
+        var corrected = check.Differences.Except(uncorrected).Select(entry => entry.Voucher.Number).ToList();
+        List<string> sentences =
+        [
+            check.Difference.IsZero
+                ? Format(Strings.VatAccountChangedAsVatCodes, Euros(check.OnAccount))
+                : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes), Euros(check.Difference)),
+        ];
+        if (corrected.Count > 0)
+        {
+            sentences.Add(Format(Strings.VatAccountCorrectedVouchers, VoucherNumbers(corrected)));
+        }
+
+        if (uncorrected.Count > 0)
+        {
+            sentences.Add(Strings.VatAccountDifferenceAdvice);
+        }
+
+        return string.Join(' ', sentences);
+    }
 
     /// <summary>Which vouchers have VAT that the VAT report cannot put in any field, or null when there are none.</summary>
     public static string? VatUnplaced(IReadOnlyList<Voucher> vouchers) =>

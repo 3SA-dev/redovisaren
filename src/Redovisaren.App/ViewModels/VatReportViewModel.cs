@@ -94,7 +94,10 @@ public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm pe
         private set => SetProperty(ref field, value);
     }
 
-    /// <summary>That a VAT account differs from the VAT codes, or null when both agree.</summary>
+    /// <summary>
+    /// That a VAT account differs from the VAT codes in a voucher that is something to check, or null when they agree but
+    /// for vouchers and their corrections.
+    /// </summary>
     public string? DifferenceNote
     {
         get;
@@ -106,7 +109,7 @@ public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm pe
         var report = new VatReport(books, period, File.Settings().Vat, VatRateTable.Finland);
         PeriodNote = report.IsWholeTaxPeriod ? null : Strings.VatNotWholeTaxPeriod;
         UnplacedNote = Texts.VatUnplaced(report.Unplaced);
-        DifferenceNote = report.AccountChecks.All(check => check.Agrees) ? null : Strings.VatAccountsDifferNote;
+        DifferenceNote = report.AccountChecks.Any(check => check.Uncorrected.Count > 0) ? Strings.VatAccountsDifferNote : null;
         return
         [
             .. report.Fields.Select(field => VatReportRow.For(field, period)),
