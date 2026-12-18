@@ -15,7 +15,7 @@ public sealed class ReceiptTemplates : ObservableObject
     private readonly DateAndDescription _header;
     private readonly ReceiptFields _receipt;
 
-    /// <param name="books">Where the templates are saved, with the templates that the page read when it opened.</param>
+    /// <param name="books">Where the templates are kept.</param>
     /// <param name="header">The voucher's description, which is a template's name.</param>
     /// <param name="receipt">The receipt that a template fills in, or is made from.</param>
     public ReceiptTemplates(VoucherBooks books, DateAndDescription header, ReceiptFields receipt)
@@ -23,7 +23,7 @@ public sealed class ReceiptTemplates : ObservableObject
         _books = books;
         _header = header;
         _receipt = receipt;
-        Templates = books.Settings.Templates;
+        Templates = books.Templates();
         SaveCommand = new RelayCommand(Save);
     }
 
@@ -102,7 +102,7 @@ public sealed class ReceiptTemplates : ObservableObject
     private void Save()
     {
         Status = Problem = null;
-        var hasName = _header.RequireTemplateName();
+        var hasName = _header.RequireDescription(Strings.TemplateNeedsDescription);
         var template = _receipt.TryBuildTemplate(_header.TrimmedDescription, SaveAmount);
         if (!hasName || template is null)
         {
@@ -111,15 +111,17 @@ public sealed class ReceiptTemplates : ObservableObject
         }
 
         var settings = _books.File.Settings();
-        var replaces = settings.TemplateNamed(template.Name) is not null;
-        var errors = _books.File.UpdateSettings(settings.WithTemplate(template));
+        var saved = settings.WithTemplate(template);
+        var errors = _books.File.UpdateSettings(saved);
         if (errors.Count > 0)
         {
             Problem = Texts.SettingsError(errors[0]);
             return;
         }
 
-        Templates = _books.File.Settings().Templates;
-        Status = Texts.Format(replaces ? Strings.TemplateChanged : Strings.TemplateSaved, template.Name);
+        // A template with the name of another takes its place, so there are as many templates as before.
+        var changedOne = saved.Templates.Count == settings.Templates.Count;
+        Templates = _books.Templates();
+        Status = Texts.Format(changedOne ? Strings.TemplateChanged : Strings.TemplateSaved, template.Name);
     }
 }

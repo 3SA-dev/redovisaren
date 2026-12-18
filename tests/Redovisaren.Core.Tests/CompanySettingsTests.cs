@@ -55,7 +55,6 @@ public class CompanySettingsTests
         var saved = settings.WithTemplate(changed);
 
         Assert.Equal([changed, settings.Templates[1]], saved.Templates);
-        Assert.Equal(changed, saved.TemplateNamed("MOLNTJÄNST"));
         Assert.Equal(ServiceTemplate("Molntjänst"), settings.Templates[0]);
     }
 
@@ -67,6 +66,6 @@ public class CompanySettingsTests
         var saved = settings.WithTemplate(ServiceTemplate("Webbhotell"));
 
         Assert.Equal(["Molntjänst", "Webbhotell"], saved.Templates.Select(template => template.Name));
-        Assert.Null(settings.TemplateNamed("Webbhotell"));
+        Assert.Single(settings.Templates);
     }
 }

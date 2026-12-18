@@ -1,13 +1,14 @@
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
 using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>
 /// What the vouchers page works with: the file, and what it reads from the file when it opens, which is the fiscal
-/// year that vouchers are booked in, the accounts and the settings. Nothing on the page changes those, so they are
-/// read once. The one exception is the templates in the settings, which the Kvitto tab reads again when it saves one.
+/// year that vouchers are booked in, the accounts and the settings. Nothing on the page changes those, apart from the
+/// templates in the settings, so they are read once. The vouchers and the templates are read when they are needed.
 /// </summary>
 public sealed class VoucherBooks
 {
@@ -38,4 +39,7 @@ public sealed class VoucherBooks
 
     /// <summary>The year's vouchers, as they are in the file now.</summary>
     public IReadOnlyLedger Ledger() => File.Ledger(Year);
+
+    /// <summary>The templates for receipts, as they are in the file now.</summary>
+    public IReadOnlyList<EntryTemplate> Templates() => File.Settings().Templates;
 }

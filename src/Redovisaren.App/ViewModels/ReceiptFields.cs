@@ -157,8 +157,9 @@ public sealed class ReceiptFields : ObservableObject
     }
 
     /// <summary>
-    /// Fills in the fields from a template: its amount, or none when it has none, its VAT code and account, and the payment
-    /// method that goes through its counter account. The errors from before go away.
+    /// Fills in the fields from a template: its VAT code and account, the payment method that goes through its counter
+    /// account, and its amount. A template without an amount empties the amount, so that the amount of another receipt is
+    /// never booked by mistake. The errors from before go away, since they were about other values.
     /// </summary>
     public void Fill(EntryTemplate template)
     {

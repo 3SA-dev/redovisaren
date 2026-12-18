@@ -24,13 +24,6 @@ public sealed record CompanySettings(
     IReadOnlyList<PaymentMethod> PaymentMethods,
     IReadOnlyList<EntryTemplate> Templates)
 {
-    /// <summary>The template with a name (see <see cref="SameName"/>), or null.</summary>
-    public EntryTemplate? TemplateNamed(string name)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-        return Templates.FirstOrDefault(template => SameName(template.Name, name));
-    }
-
     /// <summary>
     /// The payment method that a template's money goes through: the first that goes through the template's counter
     /// account, or null when none does any longer.
