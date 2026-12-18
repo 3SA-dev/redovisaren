@@ -114,7 +114,7 @@ internal static class Program
         Save(main, output, "08-receipt.png", wholePage: true);
 
         // After the booking the form waits for the next voucher. Made-up lines on the Fri tab, with a digit too few.
-        voucher.SaveCommand.Execute(null);
+        Book(voucher);
         voucher.IsFreeTab = true;
         voucher.Header.Description = "Webbhotell för ett år";
         TypeLine(voucher.Free.Rows[0], ItServices, "120,00", "");
@@ -146,7 +146,7 @@ internal static class Program
         voucher.Header.Description = "Försäljning av IT-tjänster";
         TypeReceipt(voucher.Receipt, "251,00", GeneralRate(voucher.Receipt, VatCode.DomesticSale), Sales, paymentAccount: Bank);
         voucher.Documents.AttachCommand.Execute(null);
-        voucher.SaveCommand.Execute(null);
+        Book(voucher);
 
         Choose<JournalViewModel>(books, Strings.Journal);
         Save(main, output, "14-journal.png", wholePage: true);
@@ -269,6 +269,19 @@ internal static class Program
     {
         books.SelectedSection = books.Sections.Single(section => section.Name == name);
         return Expect<TPage>(books.Section);
+    }
+
+    /// <summary>
+    /// Books what the form holds, the way the owner would. A voucher that the later steps need and that is not booked
+    /// stops the tool here, with the form's own reason, rather than at a later step that cannot find it.
+    /// </summary>
+    private static void Book(VoucherForm voucher)
+    {
+        voucher.SaveCommand.Execute(null);
+        if (voucher.Problem is { } problem)
+        {
+            throw new InvalidOperationException($"The voucher was not booked: {problem} {voucher.Receipt.LinesError}");
+        }
     }
 
     /// <summary>A page, or a panel on a page, which the step expects to be a <typeparamref name="TPage"/>.</summary>
