@@ -135,9 +135,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public void CloseFile()
     {
-        var problem = BackUpBeforeClosing();
-        CloseWithoutBackup();
-        Page = new StartViewModel(this, problem);
+        string? problem = null;
+        try
+        {
+            problem = BackUpBeforeClosing();
+        }
+        finally
+        {
+            // The file is closed also after an error that the backup does not expect, as when the window is closed, and
+            // the program then says what went wrong, as after any other unexpected error.
+            CloseWithoutBackup();
+            Page = new StartViewModel(this, problem);
+        }
     }
 
     /// <summary>

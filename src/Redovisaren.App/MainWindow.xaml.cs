@@ -41,12 +41,20 @@ public partial class MainWindow : Window
 
     private void BackUpAndClose(MainViewModel main)
     {
-        if (main.BackUpBeforeClosing() is { } problem)
+        try
         {
-            MessageBox.Show(this, problem, Strings.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (main.BackUpBeforeClosing() is { } problem)
+            {
+                MessageBox.Show(this, problem, Strings.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
-
-        _backedUp = true;
-        Close();
+        finally
+        {
+            // The window closes also after an error that the backup does not expect, such as a bookkeeping file that
+            // cannot be read any more, and the program then says what went wrong, as after any other unexpected error.
+            // Otherwise every later click on the cross would be cancelled, as if the backup were still running.
+            _backedUp = true;
+            Close();
+        }
     }
 }
