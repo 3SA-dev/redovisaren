@@ -188,6 +188,14 @@
         <Style x:Key="AmountCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
+        <!-- A row of a report, such as the dagbok. A row with sums or a balance at the end is in bold. -->
+        <Style x:Key="ReportRow" TargetType="DataGridRow">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
 
         <!-- The pages. The window shows a view model, and these templates say how each one looks. -->
         <DataTemplate DataType="{x:Type vm:StartViewModel}">

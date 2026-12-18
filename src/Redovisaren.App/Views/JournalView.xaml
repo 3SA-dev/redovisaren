@@ -26,14 +26,11 @@
                   views:ListRows.OpenCommand="{Binding OpenCommand}"
                   AutomationProperties.Name="{x:Static res:Strings.Journal}">
             <DataGrid.RowStyle>
-                <Style TargetType="DataGridRow">
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource ReportRow}">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsFirstLine}" Value="True">
                             <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
                             <Setter Property="BorderThickness" Value="0,1,0,0" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding IsSum}" Value="True">
-                            <Setter Property="FontWeight" Value="SemiBold" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

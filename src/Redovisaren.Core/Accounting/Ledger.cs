@@ -25,6 +25,9 @@ public interface IReadOnlyLedger
 {
     FiscalYear FiscalYear { get; }
 
+    /// <summary>The company's accounts, as they were when the books were read.</summary>
+    ChartOfAccounts Chart { get; }
+
     /// <summary>The booked vouchers, ordered by number.</summary>
     IReadOnlyList<Voucher> Vouchers { get; }
 
@@ -56,7 +59,6 @@ public interface IReadOnlyLedger
 /// </summary>
 public sealed class Ledger : IReadOnlyLedger
 {
-    private readonly ChartOfAccounts _chart;
     private readonly List<Voucher> _vouchers = [];
     private SortedDictionary<string, Money> _openingBalances;
 
@@ -74,7 +76,7 @@ public sealed class Ledger : IReadOnlyLedger
         ArgumentNullException.ThrowIfNull(fiscalYear);
         ArgumentNullException.ThrowIfNull(chart);
         FiscalYear = fiscalYear;
-        _chart = chart;
+        Chart = chart;
 
         _openingBalances = WithoutZeros(openingBalances ?? new Dictionary<string, Money>());
         var openingErrors = OpeningBalanceValidator.ValidateRestored(_openingBalances, chart);
@@ -91,6 +93,8 @@ public sealed class Ledger : IReadOnlyLedger
 
     public FiscalYear FiscalYear { get; }
 
+    public ChartOfAccounts Chart { get; }
+
     public IReadOnlyList<Voucher> Vouchers => _vouchers;
 
     public IReadOnlyDictionary<string, Money> OpeningBalances => _openingBalances;
@@ -101,7 +105,7 @@ public sealed class Ledger : IReadOnlyLedger
     public BookingResult Book(VoucherDraft draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        return BookChecked(draft, VoucherValidator.Validate(draft, _chart, FiscalYear), correctsNumber: null);
+        return BookChecked(draft, VoucherValidator.Validate(draft, Chart, FiscalYear), correctsNumber: null);
     }
 
     /// <summary>
@@ -119,7 +123,7 @@ public sealed class Ledger : IReadOnlyLedger
         }
 
         var reversed = new VoucherDraft(date, description, original.ReversedLines());
-        return BookChecked(reversed, VoucherValidator.ValidateCorrection(reversed, _chart, FiscalYear), originalNumber);
+        return BookChecked(reversed, VoucherValidator.ValidateCorrection(reversed, Chart, FiscalYear), originalNumber);
     }
 
     /// <summary>
@@ -130,7 +134,7 @@ public sealed class Ledger : IReadOnlyLedger
     {
         ArgumentNullException.ThrowIfNull(balances);
         var withoutZeros = WithoutZeros(balances);
-        var errors = OpeningBalanceValidator.Validate(withoutZeros, _openingBalances, _chart, FiscalYear);
+        var errors = OpeningBalanceValidator.Validate(withoutZeros, _openingBalances, Chart, FiscalYear);
         if (errors.Count == 0)
         {
             _openingBalances = withoutZeros;
@@ -195,7 +199,7 @@ public sealed class Ledger : IReadOnlyLedger
         }
 
         var draft = new VoucherDraft(voucher.Date, voucher.Description, voucher.Lines);
-        var errors = VoucherValidator.ValidateRestored(draft, _chart, FiscalYear).Concat(CorrectionErrors(voucher.CorrectsNumber)).ToList();
+        var errors = VoucherValidator.ValidateRestored(draft, Chart, FiscalYear).Concat(CorrectionErrors(voucher.CorrectsNumber)).ToList();
         if (errors.Count > 0)
         {
             throw new InvalidBooksException(voucher.Number, errors[0]);

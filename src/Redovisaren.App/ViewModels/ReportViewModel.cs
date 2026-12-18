@@ -1,4 +1,6 @@
 using System.Windows.Input;
+using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Reports;
 using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
@@ -8,7 +10,8 @@ namespace Redovisaren.App.ViewModels;
 /// so that the chosen row can be found again after the report is read again.
 /// </summary>
 /// <param name="VoucherNumber">The voucher of the line, or null for a row that is not a line, such as the sums.</param>
-public abstract record ReportRow(int? VoucherNumber);
+/// <param name="IsTotal">Whether the row holds sums or a balance at the end, which are in bold.</param>
+public abstract record ReportRow(int? VoucherNumber, bool IsTotal);
 
 /// <summary>
 /// A report page, such as the dagbok: the rows of the books for the days in the period form, which the reports share.
@@ -18,6 +21,7 @@ public abstract record ReportRow(int? VoucherNumber);
 /// </summary>
 public abstract class ReportViewModel : ObservableObject
 {
+    private readonly BookkeepingFile _file;
     private readonly string _emptyNote;
 
     /// <param name="period">The days that the reports show.</param>
@@ -25,7 +29,7 @@ public abstract class ReportViewModel : ObservableObject
     /// <param name="emptyNote">What the page says when the report has no rows.</param>
     protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string emptyNote)
     {
-        File = file;
+        _file = file;
         Period = period;
         _emptyNote = emptyNote;
         OpenCommand = new RelayCommand(
@@ -65,8 +69,6 @@ public abstract class ReportViewModel : ObservableObject
     /// <summary>Opens the voucher of the chosen row.</summary>
     public ICommand OpenCommand { get; }
 
-    protected BookkeepingFile File { get; }
-
     /// <summary>
     /// Reads the report from the file again, for example after a voucher is booked. The chosen row stays chosen while
     /// the report still has it.
@@ -74,10 +76,12 @@ public abstract class ReportViewModel : ObservableObject
     public void Refresh()
     {
         var chosen = Selected;
-        Rows = ReadRows();
+        Rows = ReadRows(_file.Ledger(Period.Year), Period.Period);
         Selected = Rows.FirstOrDefault(row => row.Equals(chosen));
     }
 
-    /// <summary>The report's rows, from the books in the file as they are now.</summary>
-    protected abstract IReadOnlyList<ReportRow> ReadRows();
+    /// <summary>The report's rows.</summary>
+    /// <param name="books">The books of the fiscal year, as they are in the file now.</param>
+    /// <param name="period">The days to show.</param>
+    protected abstract IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period);
 }

@@ -28,9 +28,11 @@
         <!--
             Each account has a heading across the list, then its balance at the start, its lines, the sums and the
             balance at the end. The sums and the balance at the end are in bold. The description gets the width that
-            the other columns leave, and a long one wraps.
+            the other columns leave, and a long one wraps. When rows are grouped, WPF makes all of them at once unless
+            it is told to make only those in sight, and a year of lines would then make the list slow.
         -->
-        <DataGrid Grid.Row="3" CanUserSortColumns="False"
+        <DataGrid Grid.Row="3" CanUserSortColumns="False" RowStyle="{StaticResource ReportRow}"
+                  VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
                   ItemsSource="{Binding Source={StaticResource RowsByAccount}}" SelectedItem="{Binding Selected}"
                   views:ListRows.OpenCommand="{Binding OpenCommand}"
                   AutomationProperties.Name="{x:Static res:Strings.GeneralLedger}">
@@ -38,20 +40,11 @@
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>
                         <DataTemplate>
-                            <TextBlock Margin="6,16,6,6" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Name}" />
+                            <TextBlock Style="{StaticResource SectionHeading}" Margin="6,16,6,6" TextWrapping="Wrap" Text="{Binding Name}" />
                         </DataTemplate>
                     </GroupStyle.HeaderTemplate>
                 </GroupStyle>
             </DataGrid.GroupStyle>
-            <DataGrid.RowStyle>
-                <Style TargetType="DataGridRow">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsTotal}" Value="True">
-                            <Setter Property="FontWeight" Value="SemiBold" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </DataGrid.RowStyle>
             <DataGrid.Columns>
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.VoucherNumberColumn}" Binding="{Binding VoucherNumber}" />

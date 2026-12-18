@@ -18,12 +18,9 @@ public sealed class Journal
             throw new ArgumentException("The period is not within the fiscal year of the books.", nameof(period));
         }
 
-        Period = period;
         Vouchers = [.. ledger.Vouchers.Where(v => period.Contains(v.Date)).OrderBy(v => v.Date).ThenBy(v => v.Number)];
         Sums = DebitCredit.Sum(Vouchers.SelectMany(v => v.Lines).Select(l => l.Amount));
     }
-
-    public ReportPeriod Period { get; }
 
     /// <summary>The vouchers dated in the period, by date and then by number.</summary>
     public IReadOnlyList<Voucher> Vouchers { get; }

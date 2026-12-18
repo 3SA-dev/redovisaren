@@ -14,7 +14,6 @@ namespace Redovisaren.App.ViewModels;
 /// <param name="Debit">The amount of the line or the sum of the debits, or empty.</param>
 /// <param name="Credit">The amount of the line or the sum of the credits, or empty.</param>
 /// <param name="Balance">The balance after the line, at the start or at the end, or empty.</param>
-/// <param name="IsTotal">Whether the row is the sums or the balance at the end, which are in bold.</param>
 public sealed record LedgerRow(
     string Account,
     int? VoucherNumber,
@@ -24,7 +23,7 @@ public sealed record LedgerRow(
     string Credit,
     string Balance,
     bool IsTotal = false)
-    : ReportRow(VoucherNumber)
+    : ReportRow(VoucherNumber, IsTotal)
 {
     /// <summary>The rows of an account: the balance at the start, each line, the sums and the balance at the end.</summary>
     /// <param name="account">The account in the huvudbok.</param>
@@ -53,10 +52,9 @@ public sealed record LedgerRow(
 public sealed class GeneralLedgerViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
     : ReportViewModel(file, period, showVoucher, Strings.NoAccountsInPeriod)
 {
-    protected override IReadOnlyList<ReportRow> ReadRows()
+    protected override IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period)
     {
-        var chart = File.Chart();
-        var ledger = new GeneralLedger(File.Ledger(Period.Year), Period.Period);
-        return [.. ledger.Accounts.SelectMany(account => LedgerRow.For(account, Texts.Account(chart, account.Number)))];
+        var generalLedger = new GeneralLedger(books, period);
+        return [.. generalLedger.Accounts.SelectMany(account => LedgerRow.For(account, Texts.Account(books.Chart, account.Number)))];
     }
 }

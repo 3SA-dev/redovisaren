@@ -15,13 +15,10 @@ namespace Redovisaren.App.ViewModels;
 /// <param name="Description">The voucher's description, on its first line only.</param>
 /// <param name="Line">The account and the amount, or "Summa" and the sums.</param>
 public sealed record JournalRow(int? VoucherNumber, bool IsFirstLine, string? Date, string? Description, LineRow Line)
-    : ReportRow(VoucherNumber)
+    : ReportRow(VoucherNumber, IsTotal: VoucherNumber is null)
 {
     /// <summary>The voucher's number, on its first line only.</summary>
     public int? Number => IsFirstLine ? VoucherNumber : null;
-
-    /// <summary>Whether the row holds the sums, which are in bold.</summary>
-    public bool IsSum => VoucherNumber is null;
 
     /// <summary>The rows of a voucher: one for each line, with the voucher's number, date and description on the first.</summary>
     public static IEnumerable<JournalRow> For(Voucher voucher, ChartOfAccounts chart) =>
@@ -41,12 +38,11 @@ public sealed record JournalRow(int? VoucherNumber, bool IsFirstLine, string? Da
 public sealed class JournalViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
     : ReportViewModel(file, period, showVoucher, Strings.NoVouchersInPeriod)
 {
-    protected override IReadOnlyList<ReportRow> ReadRows()
+    protected override IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period)
     {
-        var chart = File.Chart();
-        var journal = new Journal(File.Ledger(Period.Year), Period.Period);
+        var journal = new Journal(books, period);
         return journal.Vouchers.Count == 0
             ? []
-            : [.. journal.Vouchers.SelectMany(voucher => JournalRow.For(voucher, chart)), JournalRow.Sums(journal.Sums)];
+            : [.. journal.Vouchers.SelectMany(voucher => JournalRow.For(voucher, books.Chart)), JournalRow.Sums(journal.Sums)];
     }
 }

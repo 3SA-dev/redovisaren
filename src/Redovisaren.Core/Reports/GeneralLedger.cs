@@ -67,7 +67,6 @@ public sealed class GeneralLedger
             .SelectMany(voucher => voucher.Lines, (voucher, line) => (Voucher: voucher, Line: line))
             .ToLookup(entry => entry.Line.AccountNumber);
 
-        Period = period;
         Accounts =
         [
             .. openingBalances.Keys.Union(lines.Select(account => account.Key))
@@ -76,8 +75,6 @@ public sealed class GeneralLedger
                 .Where(account => !account.OpeningBalance.IsZero || account.Entries.Count > 0),
         ];
     }
-
-    public ReportPeriod Period { get; }
 
     public IReadOnlyList<LedgerAccount> Accounts { get; }
 }
