@@ -221,6 +221,7 @@ public static class Texts
         BookkeepingFileErrorKind.InvalidBooks => error.BrokenRule?.VoucherNumber is { } number
             ? Format(Strings.FileInvalidVoucher, number)
             : Strings.FileInvalidOpeningBalances,
+        BookkeepingFileErrorKind.BackupCopy => Strings.FileIsBackupCopy,
         _ => throw new ArgumentOutOfRangeException(nameof(error)),
     };
 

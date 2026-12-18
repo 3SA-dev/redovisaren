@@ -67,22 +67,35 @@ public sealed class BookkeepingFile : IDisposable
     }
 
     /// <summary>Opens a bookkeeping file, reads the settings and checks every rule on the books in it.</summary>
+    /// <remarks>
+    /// A copy in a backup folder is refused, so that a copy that was opened by mistake never takes new bookings. Its
+    /// name is that of a copy, so a later backup could remove it together with the bookings.
+    /// </remarks>
     /// <exception cref="BookkeepingFileException">
-    /// The file is missing, in use, write-protected, not a bookkeeping file, damaged, too new or breaks a rule.
+    /// The file is missing, in use, write-protected, not a bookkeeping file, damaged, too new, breaks a rule or is a
+    /// backup copy.
     /// </exception>
-    public static BookkeepingFile Open(string path) => Opening(path, () => OpenWith(path, file =>
+    public static BookkeepingFile Open(string path) => Opening(path, () =>
     {
-        // Checked first and with reads only, so that a SQLite file from another program keeps its journal mode.
-        file.CheckFormat();
-        file.Lock();
-        file.CheckBooks();
-
-        // A file made before files had revisions gets its first one, by a change of nothing.
-        if (file.ReadRevision() is null)
+        if (System.IO.Path.GetExtension(path).Equals(BackupFolder.Extension, StringComparison.OrdinalIgnoreCase))
         {
-            file.Write(_ => { });
+            throw new BookkeepingFileException(BookkeepingFileErrorKind.BackupCopy, $"{path} is a backup copy, which is restored instead of opened.");
         }
-    }));
+
+        return OpenWith(path, file =>
+        {
+            // Checked first and with reads only, so that a SQLite file from another program keeps its journal mode.
+            file.CheckFormat();
+            file.Lock();
+            file.CheckBooks();
+
+            // A file made before files had revisions gets its first one, by a change of nothing.
+            if (file.ReadRevision() is null)
+            {
+                file.Write(_ => { });
+            }
+        });
+    });
 
     /// <summary>
     /// Reads what a copy of a bookkeeping file holds, without changing the copy. The copy has to be whole and follow

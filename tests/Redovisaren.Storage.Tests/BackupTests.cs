@@ -118,6 +118,22 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
+    public void RefusesToOpenACopyAsTheBooks()
+    {
+        using var file = CreateFile(_folder);
+        var copy = _folder.File("bolaget 2026-12-18 16.45.00" + BackupFolder.Extension);
+        var renamed = _folder.File("bolaget" + BackupFolder.Extension.ToUpperInvariant());
+        file.BackupTo(copy);
+        file.BackupTo(renamed);
+        var before = File.ReadAllBytes(copy);
+
+        Assert.Equal(BookkeepingFileErrorKind.BackupCopy, ErrorKindOf(() => BookkeepingFile.Open(copy)));
+        Assert.Equal(BookkeepingFileErrorKind.BackupCopy, ErrorKindOf(() => BookkeepingFile.Open(renamed)));
+
+        Assert.Equal(before, File.ReadAllBytes(copy));
+    }
+
+    [Fact]
     public void RefusesACopyThatIsNotAWholeBookkeepingFile()
     {
         var notBooks = _folder.File("anteckningar.redovisaren-backup");

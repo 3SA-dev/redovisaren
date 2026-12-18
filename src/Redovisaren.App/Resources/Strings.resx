@@ -56,6 +56,9 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="FileInvalidVoucher" xml:space="preserve">
     <value>Verifikat {0} i den bryter mot en bokföringsregel, så filen har troligen ändrats med ett annat program.</value>
   </data>
+  <data name="FileIsBackupCopy" xml:space="preserve">
+    <value>Den är en kopia ur backupen. Välj Återställ från backup på startsidan, så blir kopian en ny bokföringsfil.</value>
+  </data>
   <data name="FileInvalidOpeningBalances" xml:space="preserve">
     <value>De ingående balanserna i den bryter mot en bokföringsregel, så filen har troligen ändrats med ett annat program.</value>
   </data>
