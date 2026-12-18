@@ -42,7 +42,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public void ShowStart() => Page = new StartViewModel(this, problem: null);
 
-    public void StartNewFile() => Page = new NewFileViewModel(this, _dialogs);
+    public void StartNewFile() => Page = new NewFileViewModel(this);
 
     public void ChooseFileToOpen()
     {
@@ -62,6 +62,37 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         catch (BookkeepingFileException e)
         {
             Page = new StartViewModel(this, Texts.Format(Strings.CannotOpenFile, path, Texts.FileError(e)));
+        }
+    }
+
+    /// <summary>
+    /// Asks where a new bookkeeping file should be saved, makes it there with <paramref name="make"/> and shows its
+    /// books. A folder that OneDrive syncs is refused, and so is a file that is already there.
+    /// </summary>
+    /// <param name="companyName">The company's name, which the file is named after at first.</param>
+    /// <param name="make">Makes the file at the path that the user chose.</param>
+    /// <returns>Why no file was made, or null when it was made or the user cancelled.</returns>
+    public string? SaveNewFile(string companyName, Func<string, BookkeepingFile> make)
+    {
+        ArgumentNullException.ThrowIfNull(make);
+        if (_dialogs.ChooseNewFile(companyName) is not { } path)
+        {
+            return null;
+        }
+
+        if (CloudFolders.Contain(path))
+        {
+            return Strings.FileInCloudFolder;
+        }
+
+        try
+        {
+            Show(make(path));
+            return null;
+        }
+        catch (BookkeepingFileException e)
+        {
+            return Texts.Format(Strings.CannotCreateFile, Texts.FileError(e));
         }
     }
 
