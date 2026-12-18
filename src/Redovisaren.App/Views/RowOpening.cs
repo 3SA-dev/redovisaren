@@ -5,27 +5,27 @@ using System.Windows.Input;
 namespace Redovisaren.App.Views;
 
 /// <summary>
-/// What a list of rows does beyond WPF's own list. With <c>OpenCommand</c>, Enter or a double-click on a row runs a
-/// command for the chosen row, such as opening the voucher of a report's row.
+/// Lets Enter or a double-click on a row of a list run a command for the chosen row, such as opening the voucher of a
+/// report's row.
 /// </summary>
-public static class ListRows
+public static class RowOpening
 {
-    public static readonly DependencyProperty OpenCommandProperty = DependencyProperty.RegisterAttached(
-        "OpenCommand", typeof(ICommand), typeof(ListRows), new PropertyMetadata(null, OnOpenCommandChanged));
+    public static readonly DependencyProperty CommandProperty = DependencyProperty.RegisterAttached(
+        "Command", typeof(ICommand), typeof(RowOpening), new PropertyMetadata(null, OnCommandChanged));
 
-    public static ICommand? GetOpenCommand(DataGrid list)
+    public static ICommand? GetCommand(DataGrid list)
     {
         ArgumentNullException.ThrowIfNull(list);
-        return (ICommand?)list.GetValue(OpenCommandProperty);
+        return (ICommand?)list.GetValue(CommandProperty);
     }
 
-    public static void SetOpenCommand(DataGrid list, ICommand? value)
+    public static void SetCommand(DataGrid list, ICommand? value)
     {
         ArgumentNullException.ThrowIfNull(list);
-        list.SetValue(OpenCommandProperty, value);
+        list.SetValue(CommandProperty, value);
     }
 
-    private static void OnOpenCommandChanged(DependencyObject element, DependencyPropertyChangedEventArgs e)
+    private static void OnCommandChanged(DependencyObject element, DependencyPropertyChangedEventArgs e)
     {
         var list = (DataGrid)element;
         list.PreviewKeyDown -= OpenOnEnter;
@@ -65,7 +65,7 @@ public static class ListRows
 
     private static void Open(DataGrid list)
     {
-        if (GetOpenCommand(list) is { } command && command.CanExecute(null))
+        if (GetCommand(list) is { } command && command.CanExecute(null))
         {
             command.Execute(null);
         }

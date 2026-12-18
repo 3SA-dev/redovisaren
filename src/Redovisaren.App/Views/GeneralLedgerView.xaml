@@ -34,7 +34,7 @@
         <DataGrid Grid.Row="3" CanUserSortColumns="False" RowStyle="{StaticResource ReportRow}"
                   VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
                   ItemsSource="{Binding Source={StaticResource RowsByAccount}}" SelectedItem="{Binding Selected}"
-                  views:ListRows.OpenCommand="{Binding OpenCommand}"
+                  views:RowOpening.Command="{Binding OpenCommand}"
                   AutomationProperties.Name="{x:Static res:Strings.GeneralLedger}">
             <DataGrid.GroupStyle>
                 <GroupStyle>

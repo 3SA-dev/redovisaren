@@ -23,7 +23,7 @@
         -->
         <DataGrid Grid.Row="3" CanUserSortColumns="False" GridLinesVisibility="None"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
-                  views:ListRows.OpenCommand="{Binding OpenCommand}"
+                  views:RowOpening.Command="{Binding OpenCommand}"
                   AutomationProperties.Name="{x:Static res:Strings.Journal}">
             <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource ReportRow}">
