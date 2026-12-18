@@ -6,7 +6,8 @@ namespace Redovisaren.App.ViewModels;
 
 /// <summary>
 /// The backups of the open bookkeeping file: the Backup page, the notice at the top of the window when the books are
-/// in no copy, and the copy that is made when the file is closed.
+/// in no copy, and the copy that is made when the file is closed. The folder is only read or written while the
+/// window says so, since it can be on a disk that has to wake up or on another computer that does not answer.
 /// </summary>
 public sealed class BackupViewModel : ObservableObject
 {
@@ -19,7 +20,7 @@ public sealed class BackupViewModel : ObservableObject
     private BackupFolder? _folder;
 
     /// <param name="folder">Where the computer remembers the backup folder.</param>
-    /// <param name="busy">Shows that the program is busy while a copy is made.</param>
+    /// <param name="busy">Shows that the program is busy while the folder is read or a copy is made.</param>
     public BackupViewModel(BookkeepingFile file, RememberedPath folder, IFileDialogs dialogs, BusyWork busy)
     {
         _file = file;
@@ -154,16 +155,17 @@ public sealed class BackupViewModel : ObservableObject
 
         try
         {
-            var made = _busy.Run(Strings.BackingUp, () => folder.Add(_file, DateTime.Now));
+            var (made, copies) = _busy.Run(Strings.BackingUp, () => (folder.Add(_file, DateTime.Now), folder.CopiesOf(_file.Path)));
             Status = made ? Texts.SavedNow(Strings.BackupDone) : Strings.BackupUnchanged;
-            Problem = ListCopies();
+            Problem = null;
+            Copies = Times(copies);
             Notice = null;
         }
         catch (BackupException e)
         {
+            // The copies that were listed are still there, since a backup that fails removes none.
             Status = null;
             Problem = Notice = Texts.BackupError(e, folder.Path);
-            ListCopies();
         }
     }
 
@@ -194,7 +196,7 @@ public sealed class BackupViewModel : ObservableObject
 
         try
         {
-            Copies = [.. folder.CopiesOf(_file.Path).Select(copy => Texts.DateAndTime(copy.TakenAt))];
+            Copies = Times(_busy.Run(Strings.ReadingBackupFolder, () => folder.CopiesOf(_file.Path)));
             return null;
         }
         catch (BackupException e)
@@ -202,6 +204,9 @@ public sealed class BackupViewModel : ObservableObject
             return Texts.BackupError(e, folder.Path);
         }
     }
+
+    /// <summary>When each copy was made, as the page lists it.</summary>
+    private static List<string> Times(IEnumerable<BackupCopy> copies) => [.. copies.Select(copy => Texts.DateAndTime(copy.TakenAt))];
 
     /// <summary>What the top of the window says about the backups now, or null when the newest copy holds the books.</summary>
     private string? NoticeNow()
@@ -213,7 +218,7 @@ public sealed class BackupViewModel : ObservableObject
 
         try
         {
-            return folder.HasCopyOf(_file) ? null : Strings.BackupNoticeNotCopied;
+            return _busy.Run(Strings.ReadingBackupFolder, () => folder.HasCopyOf(_file)) ? null : Strings.BackupNoticeNotCopied;
         }
         catch (BackupException e)
         {

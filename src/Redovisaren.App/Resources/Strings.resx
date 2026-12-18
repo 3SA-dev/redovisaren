@@ -704,6 +704,9 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="BackingUp" xml:space="preserve">
     <value>Tar backup…</value>
   </data>
+  <data name="ReadingBackupFolder" xml:space="preserve">
+    <value>Läser backupmappen…</value>
+  </data>
   <data name="BackupDone" xml:space="preserve">
     <value>Backupen blev klar kl. {0}.</value>
   </data>
