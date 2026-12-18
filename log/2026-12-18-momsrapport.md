@@ -52,3 +52,8 @@ Granskningen med `/simplify` av de rättelserna:
 - Tre tester byggde en bokföring med ett verifikat på samma sätt, och delar nu en hjälp. Testet av ett helt kalenderår valde mars, som skiljer sig på första dagen precis som räkenskapsperioden från juli, så den sista dagen prövades inte. Nu väljer det januari till mars.
 - Planen säger nu att rapporterna, och särskilt momsrapporten, måste kunna visa 2026 när programmet kan lägga till räkenskapsperioden 2027, eftersom momsen för 2026 deklareras senast 1.3.2027 och verifikat för 2027 kan vara bokförda före det.
 - Inte ändrat: regeln att skatteperioden är kalenderåret står bara i momsrapporten. Granskaren föreslog att den får ett eget ställe i bokföringskärnan när momsrapporten kan välja räkenskapsperiod, så att datumen som rapporten börjar med och kontrollen använder samma regel. Det görs då.
+
+Buggranskningen med `/code-review` (nivå high) av de rättelserna:
+
+- Panelen för ett fält utan verifikat sade att inga verifikat inom perioden har moms i fältet. Det stämmer inte alltid: ett verifikat vars moms inte helt kan föras till fälten lämnas utanför, och moms som bokförts på ett momskonto utan momskod finns inte i något fält. Båda nämns i meningarna överst på sidan. Nu säger panelen bara att programmet inte har fört någon moms inom perioden till fältet. Ändringen har inget test, fast regel 33 säger att en buggfix bör ha ett, eftersom fönstren inte har något testprojekt.
+- Den första rättelsen lade i stället till en mening i varje fält med ett belopp. Granskningen av den med `/simplify` visade att meningen upprepade det som redan står överst, och att den nya formuleringen också täcker moms utan momskod. `/code-review` av den första rättelsen hittade inget, och den som blev kvar ändrar bara meningen.
