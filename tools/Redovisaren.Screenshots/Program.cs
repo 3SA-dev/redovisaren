@@ -104,7 +104,7 @@ internal static class Program
         var voucher = Expect<VoucherForm>(vouchers.Panel);
         voucher.Header.Date = "15.3.2026";
         voucher.Header.Description = "Kontorsmaterial";
-        TypeReceipt(voucher.Receipt, "12,40", voucher.Receipt.VatChoices.Single(choice => choice.Code == VatCode.DomesticPurchase && choice.Kind == VatRateKind.General), OfficeSupplies);
+        TypeReceipt(voucher.Receipt, "12,40", GeneralRate(voucher.Receipt, VatCode.DomesticPurchase), OfficeSupplies);
         voucher.Documents.AttachCommand.Execute(null);
         Save(main, output, "08-receipt.png", wholePage: true);
 
@@ -139,10 +139,7 @@ internal static class Program
         vouchers.NewCommand.Execute(null);
         voucher.Header.Date = "2.3.2026";
         voucher.Header.Description = "Försäljning av IT-tjänster";
-        voucher.Receipt.Amount = "251,00";
-        voucher.Receipt.Vat = voucher.Receipt.VatChoices.Single(choice => choice.Code == VatCode.DomesticSale && choice.Kind == VatRateKind.General);
-        voucher.Receipt.AccountNumber = Sales;
-        voucher.Receipt.PaymentMethod = voucher.Receipt.PaymentMethods.Single(method => method.AccountNumber == Bank);
+        TypeReceipt(voucher.Receipt, "251,00", GeneralRate(voucher.Receipt, VatCode.DomesticSale), Sales, paymentAccount: Bank);
         voucher.Documents.AttachCommand.Execute(null);
         voucher.SaveCommand.Execute(null);
 
@@ -224,14 +221,22 @@ internal static class Program
         chart.AddCommand.Execute(null);
     }
 
-    /// <summary>Fills in the Kvitto tab the way the owner would, paid with the owner's own money.</summary>
-    private static void TypeReceipt(ReceiptFields receipt, string amount, VatChoice? vat, string? account)
+    /// <summary>
+    /// Fills in the Kvitto tab the way the owner would: paid with the owner's own money, unless the account of another
+    /// payment method is given.
+    /// </summary>
+    private static void TypeReceipt(
+        ReceiptFields receipt, string amount, VatChoice? vat, string? account, string paymentAccount = OwnerLoan)
     {
         receipt.Amount = amount;
         receipt.Vat = vat;
         receipt.AccountNumber = account;
-        receipt.PaymentMethod = receipt.PaymentMethods.Single(method => method.AccountNumber == OwnerLoan);
+        receipt.PaymentMethod = receipt.PaymentMethods.Single(method => method.AccountNumber == paymentAccount);
     }
+
+    /// <summary>A VAT code at the general rate, as the owner would choose it in the list.</summary>
+    private static VatChoice GeneralRate(ReceiptFields receipt, VatCode code) =>
+        receipt.VatChoices.Single(choice => choice.Code == code && choice.Kind == VatRateKind.General);
 
     /// <summary>Fills in a row on the Fri tab the way the owner would.</summary>
     private static void TypeLine(FreeLineRow row, string account, string debit, string credit)
