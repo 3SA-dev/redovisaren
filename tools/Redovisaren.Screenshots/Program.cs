@@ -71,8 +71,13 @@ internal static class Program
         form.SaveCommand.Execute(null);
         var books = PageOf<BooksViewModel>(main);
         var chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
-        Add(chart, Accounts().Single(account => account.Number == ItServices));
-        Add(chart, Accounts().Single(account => account.Number == OfficeSupplies));
+
+        // The accounts that the vouchers below use, besides the four that every new file starts with.
+        foreach (var number in new[] { Sales, ItServices, OfficeSupplies })
+        {
+            Add(chart, Accounts().Single(account => account.Number == number));
+        }
+
         // Made-up long names. The first fits on its row. The second has to wrap, both in the list and in the
         // form for the chosen account, since the account added last is the chosen one.
         Add(chart, new(RetainedEarnings, "Vinst/förlust från tidigare perioder", AccountType.Equity));
