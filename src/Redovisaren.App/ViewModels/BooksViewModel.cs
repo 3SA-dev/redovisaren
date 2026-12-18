@@ -6,7 +6,7 @@ namespace Redovisaren.App.ViewModels;
 
 /// <summary>A part of the books that the user chooses on the left, such as the chart of accounts.</summary>
 /// <param name="Name">The part's name in the list.</param>
-/// <param name="Open">Makes the part's page, read from the file as it is now.</param>
+/// <param name="Open">Makes the part's page, or brings it up to date, from the file as it is now.</param>
 public sealed record BooksSection(string Name, Func<ObservableObject> Open);
 
 /// <summary>The books in the open file: the parts to choose from on the left, and the chosen part.</summary>
@@ -16,15 +16,22 @@ public sealed class BooksViewModel : ObservableObject
     private BooksSection _selectedSection;
     private ObservableObject _section;
 
-    public BooksViewModel(MainViewModel main, BookkeepingFile file, IFileDialogs dialogs)
+    /// <param name="backup">The backups of the file, which the Backup page and the notice at the top share.</param>
+    public BooksViewModel(MainViewModel main, BookkeepingFile file, IFileDialogs dialogs, BackupViewModel backup)
     {
         _file = file;
+        Backup = backup;
         Sections =
         [
             new BooksSection(Strings.Vouchers, () => new VouchersViewModel(file, dialogs)),
             new BooksSection(Strings.OpeningBalances, () => new OpeningBalancesViewModel(file)),
             new BooksSection(Strings.ChartOfAccounts, () => new ChartViewModel(file)),
             new BooksSection(Strings.Settings, () => new SettingsViewModel(file, saved: () => OnPropertyChanged(nameof(CompanyName)))),
+            new BooksSection(Strings.Backup, () =>
+            {
+                backup.Refresh();
+                return backup;
+            }),
         ];
         _selectedSection = Sections[0];
         _section = _selectedSection.Open();
@@ -36,9 +43,12 @@ public sealed class BooksViewModel : ObservableObject
     /// <summary>The fiscal year and where the file is.</summary>
     public string Details => Texts.Format(Strings.FileDetails, Texts.Periods(_file.FiscalYears()), _file.Path);
 
+    /// <summary>The backups, for the notice at the top of the window.</summary>
+    public BackupViewModel Backup { get; }
+
     public IReadOnlyList<BooksSection> Sections { get; }
 
-    /// <summary>The chosen part. Its page is read from the file again each time it is chosen.</summary>
+    /// <summary>The chosen part. Its page is read again each time it is chosen.</summary>
     public BooksSection SelectedSection
     {
         get => _selectedSection;
@@ -54,7 +64,7 @@ public sealed class BooksViewModel : ObservableObject
 
     /// <summary>
     /// The page of the chosen part: a <see cref="VouchersViewModel"/>, an <see cref="OpeningBalancesViewModel"/>,
-    /// a <see cref="ChartViewModel"/> or a <see cref="SettingsViewModel"/>.
+    /// a <see cref="ChartViewModel"/>, a <see cref="SettingsViewModel"/> or the <see cref="BackupViewModel"/>.
     /// </summary>
     public ObservableObject Section
     {

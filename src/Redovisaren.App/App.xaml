@@ -11,6 +11,8 @@
         <SolidColorBrush x:Key="StatusBrush" Color="#0B6A2B" />
         <SolidColorBrush x:Key="PanelBrush" Color="#F3F3F3" />
         <SolidColorBrush x:Key="DividerBrush" Color="#D4D4D4" />
+        <!-- The background of a notice that asks for something to be done, such as a backup. -->
+        <SolidColorBrush x:Key="NoticeBrush" Color="#FFF4CE" />
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
 
         <Style x:Key="PageHeading" TargetType="TextBlock">
@@ -159,6 +161,12 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
             <views:SettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:BackupViewModel}">
+            <views:BackupView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RestoreViewModel}">
+            <views:RestoreView />
         </DataTemplate>
 
         <!-- The company's name and FO-nummer, in a new file and in the settings. -->

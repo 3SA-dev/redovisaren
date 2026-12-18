@@ -14,6 +14,24 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+        <!-- The notice about the backups, such as that the books are in no copy. It takes no room when there is none. -->
+        <Border Padding="24,10" DockPanel.Dock="Top" Background="{StaticResource NoticeBrush}"
+                BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Backup.Notice}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel>
+                <Button VerticalAlignment="Center" DockPanel.Dock="Right"
+                        Content="{x:Static res:Strings.NoticeBackUpButton}" Command="{Binding Backup.SaveCommand}" />
+                <TextBlock Margin="0,0,16,0" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Backup.Notice}" />
+            </DockPanel>
+        </Border>
         <Border Width="220" DockPanel.Dock="Left" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <TextBlock Style="{StaticResource Hint}" Margin="16" DockPanel.Dock="Bottom" Text="{x:Static res:Strings.ComingLater}" />

@@ -8,6 +8,19 @@
         MinWidth="900"
         MinHeight="600"
         WindowStartupLocation="CenterScreen">
-    <!-- The page that the view model shows. The templates in App.xaml say how each page looks. -->
-    <ContentControl Content="{Binding Page}" Focusable="False" TextElement.FontSize="14" />
+    <Grid TextElement.FontSize="14">
+        <!-- The page that the view model shows. The templates in App.xaml say how each page looks. -->
+        <ContentControl Content="{Binding Page}" Focusable="False" IsEnabled="{Binding Busy.IsIdle}" />
+
+        <!--
+            What the program is doing while it is busy, such as a backup. The page under it takes no input meanwhile,
+            and shows faintly through the white, which is 70 % opaque.
+        -->
+        <Border Background="#B3FFFFFF" Visibility="{Binding Busy.IsBusy, Converter={StaticResource VisibleWhenTrue}}">
+            <Border Padding="32,20" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1">
+                <TextBlock FontSize="16" Text="{Binding Busy.Text}" />
+            </Border>
+        </Border>
+    </Grid>
 </Window>

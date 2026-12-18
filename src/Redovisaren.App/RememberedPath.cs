@@ -40,12 +40,18 @@ public sealed class RememberedPath(string storePath)
 
 /// <summary>What the program remembers between starts.</summary>
 /// <param name="RecentFile">The bookkeeping file that was open last, which the program opens again at the next start.</param>
-public sealed record RememberedPaths(RememberedPath RecentFile)
+/// <param name="BackupFolder">
+/// The folder for the copies of the bookkeeping files. It belongs to the computer rather than to a file, since a USB
+/// stick can get another drive letter on another computer.
+/// </param>
+public sealed record RememberedPaths(RememberedPath RecentFile, RememberedPath BackupFolder)
 {
     /// <summary>What the program remembers for the Windows user who runs it.</summary>
     public static RememberedPaths ForCurrentUser() =>
         In(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Redovisaren"));
 
     /// <summary>What the program remembers in a folder of its own.</summary>
-    public static RememberedPaths In(string folder) => new(new RememberedPath(Path.Combine(folder, "senaste-fil.txt")));
+    public static RememberedPaths In(string folder) => new(
+        new RememberedPath(Path.Combine(folder, "senaste-fil.txt")),
+        new RememberedPath(Path.Combine(folder, "backupmapp.txt")));
 }

@@ -274,18 +274,29 @@ internal static class Program
     }
 }
 
-/// <summary>File windows that are never shown: they always choose the same file.</summary>
+/// <summary>File windows that are never shown: they always choose the same files, in the folder of the bookkeeping file.</summary>
 internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
 {
-    public string? ChooseNewFile(string companyName) => filePath;
+    private string Folder => Path.GetDirectoryName(filePath)!;
+
+    /// <summary>The bookkeeping file, or once it is made, a file next to it for a restored copy.</summary>
+    public string? ChooseNewFile(string companyName) =>
+        File.Exists(filePath) ? Path.Combine(Folder, companyName + " återställd" + BookkeepingFile.Extension) : filePath;
 
     public string? ChooseFileToOpen() => filePath;
 
     /// <summary>A made-up receipt next to the bookkeeping file. Only its type and size are checked, so a few bytes do.</summary>
     public string? ChooseDocument()
     {
-        var path = Path.Combine(Path.GetDirectoryName(filePath)!, "kvitto-kontorsmaterial.pdf");
+        var path = Path.Combine(Folder, "kvitto-kontorsmaterial.pdf");
         File.WriteAllText(path, "%PDF-1.4\n% Ett påhittat kvitto för skärmbilderna.\n%%EOF\n");
         return path;
     }
+
+    /// <summary>A folder next to the bookkeeping file, which stands for a USB stick.</summary>
+    public string? ChooseBackupFolder(string? current) => Directory.CreateDirectory(Path.Combine(Folder, "kopior")).FullName;
+
+    /// <summary>The newest copy of the bookkeeping file in the backup folder.</summary>
+    public string? ChooseBackupCopy(string? folder) =>
+        new BackupFolder(folder ?? throw new InvalidOperationException("No backup folder is chosen.")).CopiesOf(filePath)[0].Path;
 }

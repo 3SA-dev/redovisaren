@@ -5,13 +5,14 @@ namespace Redovisaren.App.ViewModels;
 
 /// <summary>
 /// What the program's window shows: the start page while no bookkeeping file is open, the form for
-/// a new file, or the books in the open file. One file is open at a time.
+/// a new file, a copy to restore, or the books in the open file. One file is open at a time.
 /// </summary>
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IFileDialogs _dialogs;
     private readonly RememberedPaths _remembered;
     private BookkeepingFile? _file;
+    private BackupViewModel? _backup;
     private ObservableObject _page;
 
     public MainViewModel(IFileDialogs dialogs, RememberedPaths remembered)
@@ -22,14 +23,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// The page in the window: a <see cref="StartViewModel"/>, a <see cref="NewFileViewModel"/> or a
-    /// <see cref="BooksViewModel"/>. App.xaml says how each one looks.
+    /// The page in the window: a <see cref="StartViewModel"/>, a <see cref="NewFileViewModel"/>, a
+    /// <see cref="RestoreViewModel"/> or a <see cref="BooksViewModel"/>. App.xaml says how each one looks.
     /// </summary>
     public ObservableObject Page
     {
         get => _page;
         private set => SetProperty(ref _page, value);
     }
+
+    /// <summary>Slow work, such as a backup, during which the window says what the program does and takes no input.</summary>
+    public BusyWork Busy { get; } = new();
 
     /// <summary>Opens the file that was open when the program was used last, if there is one.</summary>
     public void OpenRecentFile()
@@ -49,6 +53,25 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (_dialogs.ChooseFileToOpen() is { } path)
         {
             Open(path);
+        }
+    }
+
+    /// <summary>Asks which backup copy to restore, and shows what the copy holds, or on the start page why it cannot be read.</summary>
+    public void ChooseCopyToRestore()
+    {
+        if (_dialogs.ChooseBackupCopy(_remembered.BackupFolder.Load()) is not { } path)
+        {
+            return;
+        }
+
+        try
+        {
+            var summary = Busy.Run(Strings.ReadingCopy, () => BookkeepingFile.ReadCopy(path));
+            Page = new RestoreViewModel(this, path, summary);
+        }
+        catch (BookkeepingFileException e)
+        {
+            Page = new StartViewModel(this, Texts.Format(Strings.CannotReadCopy, path, Texts.FileError(e)));
         }
     }
 
@@ -97,22 +120,40 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Shows the books in a file that was just opened or created, and remembers the file for the next start.</summary>
-    public void Show(BookkeepingFile file)
+    private void Show(BookkeepingFile file)
     {
-        ArgumentNullException.ThrowIfNull(file);
-        _file?.Dispose();
+        CloseWithoutBackup();
         _file = file;
         _remembered.RecentFile.Save(file.Path);
-        Page = new BooksViewModel(this, file, _dialogs);
+        _backup = new BackupViewModel(file, _remembered.BackupFolder, _dialogs, Busy);
+        Page = new BooksViewModel(this, file, _dialogs, _backup);
     }
 
-    /// <summary>Closes the open file and goes back to the start page.</summary>
+    /// <summary>
+    /// Copies the open file to the backup folder, closes it and goes back to the start page, which says if no copy
+    /// could be made.
+    /// </summary>
     public void CloseFile()
+    {
+        var problem = BackUpBeforeClosing();
+        CloseWithoutBackup();
+        Page = new StartViewModel(this, problem);
+    }
+
+    /// <summary>
+    /// Copies the open file to the backup folder before the file or the program is closed, if a folder is chosen and
+    /// the books changed since the newest copy.
+    /// </summary>
+    /// <returns>Why no copy could be made, or null.</returns>
+    public string? BackUpBeforeClosing() => _backup?.BackUpBeforeClosing();
+
+    public void Dispose() => CloseWithoutBackup();
+
+    /// <summary>Closes the open file without copying it, so that nothing uses the file any more.</summary>
+    private void CloseWithoutBackup()
     {
         _file?.Dispose();
         _file = null;
-        ShowStart();
+        _backup = null;
     }
-
-    public void Dispose() => _file?.Dispose();
 }

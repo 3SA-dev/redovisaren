@@ -13,6 +13,7 @@
         <StackPanel Margin="0,24,0,0" Orientation="Horizontal">
             <Button Content="{x:Static res:Strings.NewFileButton}" Command="{Binding NewFileCommand}" />
             <Button Margin="12,0,0,0" Content="{x:Static res:Strings.OpenFileButton}" Command="{Binding OpenFileCommand}" />
+            <Button Margin="12,0,0,0" Content="{x:Static res:Strings.RestoreButton}" Command="{Binding RestoreCommand}" />
         </StackPanel>
     </StackPanel>
 </UserControl>
