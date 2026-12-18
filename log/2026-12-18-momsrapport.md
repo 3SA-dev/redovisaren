@@ -16,7 +16,7 @@ Steg 6 i planen "Plan: resten av fas 1 i Redovisaren": momsrapporten för räken
 
 Det som inte stöds ännu:
 
-- Rapporten visar den nyaste räkenskapsperioden, som är den enda tills programmet kan lägga till en ny. Momsens skatteperiod är kalenderåret. Om räkenskapsperioden inte är ett kalenderår går kalenderåret att välja med datumen bara inom räkenskapsperioden.
+- Rapporten visar den nyaste räkenskapsperioden, som är den enda tills programmet kan lägga till en ny. Momsens skatteperiod är kalenderåret. Om räkenskapsperioden inte är ett kalenderår går kalenderåret att välja med datumen bara inom räkenskapsperioden, och sidan säger till när datumen inte är ett helt kalenderår.
 - Fönstren har inget testprojekt. Skärmbilderna visar hur sidan ser ut, men inte att Enter och dubbelklick öppnar verifikatet. Det provas för hand.
 
 Efter granskningen med `/simplify` (fyra granskare: återanvändning, förenkling, effektivitet och om problemen löses på rätt nivå):
@@ -25,7 +25,7 @@ Efter granskningen med `/simplify` (fyra granskare: återanvändning, förenklin
 - Vilket momskonto en momsrad bokförs på bestämdes i koden som gör ett verifikat av ett kvitto, och momsrapporten hade en egen kopia av regeln när den jämför kontona med momskoderna. Nu säger momskontona i inställningarna det, och båda använder samma regel.
 - Skatten att betala räknas ihop direkt från momsraderna som har ett fält, utan en extra tabell, och koden behöver inte längre försäkra kompilatorn om att värden som kan saknas finns.
 - När ett momskonto stämmer med momskoderna har nu ett namn i bokföringskärnan, och raden för kontot och meningen överst på sidan använder samma regel. Ett nytt test visar att moms utan momskod och rättelsen av den båda syns, fast de tar ut varandra.
-- Ett nytt test bokför en momsrad för varje momskod, båda sorternas moms, och en procentsats som tabellen känner till och en som den aldrig har haft. Det kontrollerar att momsen antingen finns i ett fält eller syns med sitt verifikat. Lägger någon till en momskod som rapporten inte kan ta, misslyckas testet i stället för att momsen försvinner tyst. Momsrapporten har nu 17 tester med 38 fall.
+- Ett nytt test bokför en momsrad för varje momskod, båda sorternas moms, och en procentsats som tabellen känner till och en som den aldrig har haft. Det kontrollerar att momsen antingen finns i ett fält eller syns med sitt verifikat. Lägger någon till en momskod som rapporten inte kan ta, misslyckas testet i stället för att momsen försvinner tyst.
 - Om en momssats gäller under en period är nu en metod hos satsen, med samma regel för en sats utan slutdatum som när satsen för ett datum letas upp.
 - Enter och dubbelklick på en rad ger nu raden till kommandot som öppnar den, och en rapport öppnar verifikatet för raden den får. Verifikaten i panelen bredvid fälten är rapportrader som öppnar sitt verifikat, så momssidan behöver inte längre ett eget val i panelen eller tala om för den gemensamma rapportsidan vilket verifikat Enter gäller.
 - En rad i momsrapporten känns igen efter en omläsning på sitt fält eller sitt konto, inte på allt den visar. Fältet förblir därför valt när ägaren rättar ett verifikat bakom det eller väljer andra datum, och den handskrivna jämförelsen av två rader och deras verifikat är borta. Dagboken och huvudboken känner som förut igen en rad på det den visar. Skärmbilderna väljer raderna på fält och konto i stället för på deras svenska namn.
@@ -39,3 +39,9 @@ Efter granskningen med `/simplify` (fyra granskare: återanvändning, förenklin
 - Inte ändrat: regeln för vilket fält en momskod hamnar i står i momsrapporten och inte bredvid listan över fälten, som granskaren föreslog. Testet för varje momskod ovan fångar en momskod som hamnar i ett fält som programmet inte fyller i.
 - Inte ändrat: rapporten går igenom periodens rader en gång för varje momskonto, och letar upp sorten för procentsatsen på varje rad med utgående moms. Granskaren mätte 0,2 millisekunder för ett år med 300 verifikat, medan det tar ungefär 2 millisekunder att läsa filen, så det är inte värt mer kod.
 - Inte ändrat: den gemensamma rapportsidan säger fortfarande till när en annan rad väljs, eftersom tipset i momssidans panel bara ska synas när ingen rad är vald.
+
+Efter buggranskningen med `/code-review` (nivå high):
+
+- En tjänst som köpts från utlandet har två momsrader: skatten och samma belopp som moms att dra av. Om skatten hade en procentsats som tabellen inte kan säga sorten för, lämnades bara skatten utanför fälten. Avdraget räknades ändå, så skatten att betala visade en återbäring som inte finns, medan meningen överst sade att verifikatets moms inte ingår i rapporten. Nu förs ett verifikats moms till fälten helt eller inte alls. Ett nytt test misslyckades före rättelsen.
+- Momsens skatteperiod är kalenderåret, och momsrapporten börjar med hela räkenskapsperioden. Om räkenskapsperioden inte är ett kalenderår, till exempel en första räkenskapsperiod på upp till 18 månader, eller om ägaren väljer andra datum, är beloppen inte de som deklareras för ett år. Nu säger sidan det under påminnelsen, i stället för att visa beloppen som om de vore det. Ett nytt test prövar när datumen är ett helt kalenderår.
+- Momsrapporten har nu 19 tester med sammanlagt 40 fall.
