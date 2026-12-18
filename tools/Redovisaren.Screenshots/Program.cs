@@ -170,8 +170,8 @@ internal static class Program
         ledger.OpenCommand.Execute(ledger.Selected);
         Save(main, output, "17-opened-voucher.png");
 
-        // A made-up service bought from abroad, whose VAT the company declares and deducts itself, and a made-up payment
-        // of last year's VAT on the Fri tab, which has no VAT code.
+        // A made-up service bought from abroad, whose VAT the company declares and deducts itself. It comes back every
+        // month for the same amount, so it is saved as a template with its amount before it is booked.
         vouchers = Expect<VouchersViewModel>(books.Section);
         dialogs.DocumentName = "faktura-molntjanst.pdf";
         vouchers.NewCommand.Execute(null);
@@ -180,8 +180,17 @@ internal static class Program
         voucher.Header.Description = "Molntjänst";
         TypeReceipt(voucher.Receipt, "20,00", GeneralRate(voucher.Receipt, VatCode.ForeignServicePurchase), ItServices);
         voucher.Documents.AttachCommand.Execute(null);
-        Book(voucher);
+        voucher.Templates.SaveAmount = true;
+        SaveTemplate(voucher.Templates);
+        Save(main, output, "18-template-saved.png", wholePage: true);
 
+        // The next month's invoice, filled in from the template and given its date. Its document is still to be attached.
+        Book(voucher);
+        voucher.Templates.Chosen = voucher.Templates.Templates.Single();
+        voucher.Header.Date = "10.4.2026";
+        Save(main, output, "19-from-template.png", wholePage: true);
+
+        // A made-up payment of last year's VAT on the Fri tab, which has no VAT code.
         dialogs.DocumentName = "kontoutdrag-februari.pdf";
         voucher.IsFreeTab = true;
         voucher.Header.Date = "27.2.2026";
@@ -195,39 +204,39 @@ internal static class Program
         var vatReport = Choose<VatReportViewModel>(books, Strings.VatReport);
         var vatRows = vatReport.Rows.OfType<VatReportRow>().ToList();
         vatReport.Selected = vatRows.Single(row => row.Field == VatReturnField.GeneralRateTax);
-        Save(main, output, "18-vat-report.png", wholePage: true);
+        Save(main, output, "20-vat-report.png", wholePage: true);
 
         // A field that a company on Åland leaves empty, and why.
         vatReport.Selected = vatRows.Single(row => row.Field == VatReturnField.EuServicePurchaseTax);
-        Save(main, output, "19-vat-report-aland.png", wholePage: true);
+        Save(main, output, "21-vat-report-aland.png", wholePage: true);
 
         // The account of the VAT owed got the payment of last year's VAT, which has no VAT code.
         vatReport.Selected = vatRows.Single(row => row.AccountNumber == OutputVat);
-        Save(main, output, "20-vat-report-difference.png", wholePage: true);
+        Save(main, output, "22-vat-report-difference.png", wholePage: true);
 
         chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
         chart.Selected = chart.Accounts.Single(row => row.Number == OfficeSupplies);
-        Save(main, output, "21-used-account.png");
+        Save(main, output, "23-used-account.png");
 
         Choose<SettingsViewModel>(books, Strings.Settings);
-        Save(main, output, "22-settings.png", wholePage: true);
+        Save(main, output, "24-settings.png", wholePage: true);
 
         // The backups: first without a folder, as in every new file, and then after a backup to a folder next to the file.
         var backup = Choose<BackupViewModel>(books, Strings.Backup);
-        Save(main, output, "23-backup-no-folder.png");
+        Save(main, output, "25-backup-no-folder.png");
 
         backup.SaveCommand.Execute(null);
-        Save(main, output, "24-backup.png");
+        Save(main, output, "26-backup.png");
 
         // The copy, chosen on the start page, and the new file that it is restored as.
         books.CloseCommand.Execute(null);
         PageOf<StartViewModel>(main).RestoreCommand.Execute(null);
         var restore = PageOf<RestoreViewModel>(main);
-        Save(main, output, "25-restore.png");
+        Save(main, output, "27-restore.png");
 
         restore.SaveCommand.Execute(null);
         PageOf<BooksViewModel>(main);
-        Save(main, output, "26-restored.png");
+        Save(main, output, "28-restored.png");
     }
 
     /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>
@@ -329,6 +338,19 @@ internal static class Program
         if (voucher.Problem is { } problem)
         {
             throw new InvalidOperationException($"The voucher was not booked: {problem} {voucher.Receipt.LinesError}");
+        }
+    }
+
+    /// <summary>
+    /// Saves what the Kvitto tab holds as a template, the way the owner would. A template that is not saved stops the tool
+    /// here, with the sentence under the button.
+    /// </summary>
+    private static void SaveTemplate(ReceiptTemplates templates)
+    {
+        templates.SaveCommand.Execute(null);
+        if (templates.Problem is { } problem)
+        {
+            throw new InvalidOperationException($"The template was not saved: {problem}");
         }
     }
 
