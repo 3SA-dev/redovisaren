@@ -324,8 +324,7 @@
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                     ElementStyle="{StaticResource WrappingCell}" />
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                <views:AmountColumn Width="Auto" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}" />
             </DataGrid.Columns>
         </DataGrid>
 

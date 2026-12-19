@@ -228,18 +228,6 @@
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <!--
-            The width of a column of amounts in a report, which has room for 9 999 999,99 and does not change while
-            the rows scroll.
-        -->
-        <DataGridLength x:Key="AmountColumnWidth">110</DataGridLength>
-        <!-- The heading and the cells of a column of amounts in a list. Both end at the right, so that the digits line up. -->
-        <Style x:Key="AmountHeading" TargetType="DataGridColumnHeader">
-            <Setter Property="HorizontalContentAlignment" Value="Right" />
-        </Style>
-        <Style x:Key="AmountCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
-            <Setter Property="HorizontalAlignment" Value="Right" />
-        </Style>
-        <!--
             A row of a report, such as the dagbok. A row with sums or a balance at the end is in bold, and so is a
             heading of the income statement or the balance sheet, as in a bokslut.
         -->

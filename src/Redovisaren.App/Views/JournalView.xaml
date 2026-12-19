@@ -42,10 +42,8 @@
                                     ElementStyle="{StaticResource WrappingCell}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.AccountColumn}" Binding="{Binding Line.Account}"
                                     ElementStyle="{StaticResource WrappingCell}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.DebitColumn}" Binding="{Binding Line.Debit}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.CreditColumn}" Binding="{Binding Line.Credit}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                <views:AmountColumn Header="{x:Static res:Strings.DebitColumn}" Binding="{Binding Line.Debit}" />
+                <views:AmountColumn Header="{x:Static res:Strings.CreditColumn}" Binding="{Binding Line.Credit}" />
             </DataGrid.Columns>
         </DataGrid>
 

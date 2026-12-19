@@ -44,12 +44,9 @@
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.VoucherNumberColumn}" Binding="{Binding VoucherNumber}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                     ElementStyle="{StaticResource WrappingCell}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.DebitColumn}" Binding="{Binding Debit}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.CreditColumn}" Binding="{Binding Credit}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.BalanceColumn}" Binding="{Binding Balance}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                <views:AmountColumn Header="{x:Static res:Strings.DebitColumn}" Binding="{Binding Debit}" />
+                <views:AmountColumn Header="{x:Static res:Strings.CreditColumn}" Binding="{Binding Credit}" />
+                <views:AmountColumn Header="{x:Static res:Strings.BalanceColumn}" Binding="{Binding Balance}" />
             </DataGrid.Columns>
         </DataGrid>
 

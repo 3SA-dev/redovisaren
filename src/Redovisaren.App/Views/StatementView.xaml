@@ -30,8 +30,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Width="*" Header="{x:Static res:Strings.AccountColumn}" Binding="{Binding Account}"
                                             ElementStyle="{StaticResource WrappingCell}" />
-                        <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}"
-                                            HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                        <views:AmountColumn Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}" />
                     </DataGrid.Columns>
                 </DataGrid>
             </HeaderedContentControl>
@@ -74,8 +73,7 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.StatementItemColumn}" Binding="{Binding Name}"
                                     ElementStyle="{StaticResource StatementName}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                <views:AmountColumn Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}" />
             </DataGrid.Columns>
         </DataGrid>
 
