@@ -320,8 +320,8 @@
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.Vouchers}">
             <DataGrid.Columns>
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.VoucherNumberColumn}" Binding="{Binding Number}" />
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />
+                <views:VoucherNumberColumn Binding="{Binding Number}" />
+                <views:DateColumn Binding="{Binding Date}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                     ElementStyle="{StaticResource WrappingCell}" />
                 <views:AmountColumn Width="Auto" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}" />
