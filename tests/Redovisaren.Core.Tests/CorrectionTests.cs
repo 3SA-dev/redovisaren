@@ -78,17 +78,17 @@ public class CorrectionTests
     public void TheTotalOfAVoucherAndOfItsCorrectionIsTheSumOfTheDebits()
     {
         var ledger = NewLedger();
-        var receipt = BookOrFail(ledger, new VoucherDraft(new(2026, 3, 15), "Kontorsmaterial",
+        var receipt = BookOrFail(ledger, new VoucherDraft(EventDay, "Kontorsmaterial",
         [
             Line(OfficeSupplies, 10m),
             Line(InputVat, 2.55m),
             Line(OwnerLoan, -12.55m),
         ]));
 
-        var correction = ledger.BookCorrection(receipt.Number, new(2026, 3, 20), "Rättelse").Voucher;
+        var correction = CorrectOrFail(ledger, receipt.Number, new(2026, 3, 20));
 
         Assert.Equal(Euros(12.55m), receipt.Total);
-        Assert.Equal(Euros(12.55m), correction!.Total);
+        Assert.Equal(Euros(12.55m), correction.Total);
     }
 
     [Fact]

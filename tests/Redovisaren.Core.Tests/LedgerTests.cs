@@ -20,7 +20,7 @@ public class LedgerTests
     {
         var ledger = NewLedger();
         BookOrFail(ledger, Purchase(1m));
-        Assert.False(ledger.Book(new VoucherDraft(new(2026, 3, 1), "Obalans", [Line(OfficeSupplies, 1m), Line(OwnerLoan, -2m)])).Succeeded);
+        Assert.False(ledger.Book(Unbalanced()).Succeeded);
         var next = BookOrFail(ledger, Purchase(2m));
 
         Assert.Equal(2, next.Number);

@@ -53,7 +53,7 @@ public sealed class BackupTests : IDisposable
         Assert.Equal(Settings().CompanyName, summary.CompanyName);
         Assert.Equal([Year2026()], summary.FiscalYears);
         Assert.Equal(1, summary.VoucherCount);
-        Assert.Equal(new DateOnly(2026, 3, 15), summary.LatestVoucherDate);
+        Assert.Equal(EventDay, summary.LatestVoucherDate);
         Assert.Equal(1, summary.DocumentCount);
         Assert.Equal(file.Revision(), summary.Revision);
         Assert.Equal(file.Revision(), BookkeepingFile.RevisionOf(copy));

@@ -41,9 +41,6 @@ internal static class TestFiles
     /// <summary>The kind of file error that <paramref name="action"/> throws.</summary>
     public static BookkeepingFileErrorKind ErrorKindOf(Action action) => Assert.Throws<BookkeepingFileException>(action).Kind;
 
-    /// <summary>A voucher that does not balance: 1,00 € in debit and 0,99 € in credit.</summary>
-    public static VoucherDraft Unbalanced() => new(new(2026, 3, 1), "Obalans", [Line(OfficeSupplies, 1.00m), Line(OwnerLoan, -0.99m)]);
-
     /// <summary>12,55 € of office supplies with VAT, paid privately.</summary>
     public static VoucherDraft PurchaseWithVat() => Build(PurchaseEntry(12.55m));
 

@@ -57,7 +57,7 @@ public class VatReportTests
     public void TheVatOnAServiceBoughtFromAbroadIsBothTaxAtItsRateAndDeductibleTax()
     {
         var books = NewLedger();
-        Book(books, PurchaseEntry(20.00m, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices });
+        Book(books, ServiceEntry(20.00m));
 
         var report = Report(books);
 
@@ -158,7 +158,7 @@ public class VatReportTests
         var books = NewLedger();
         Book(books, SaleEntry(125.50m));
         Book(books, PurchaseEntry(12.40m));
-        Book(books, PurchaseEntry(20.00m, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices });
+        Book(books, ServiceEntry(20.00m));
 
         var checks = Report(books).AccountChecks;
 

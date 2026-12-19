@@ -8,8 +8,6 @@ namespace Redovisaren.Core.Tests;
 
 public class SimpleEntryBuilderTests
 {
-    private static readonly DateOnly March2026 = new(2026, 3, 15);
-
     private static EntryErrorKind? ErrorOf(SimpleEntry entry) =>
         SimpleEntryBuilder.Build(entry, Chart(), VatBooking, VatRateTable.Finland).Error;
 
@@ -32,7 +30,7 @@ public class SimpleEntryBuilderTests
     [InlineData(VatRateKind.Lowest)]
     public void CostPlusVatIsAlwaysExactlyThePaidAmount(VatRateKind kind)
     {
-        Assert.True(VatRateTable.Finland.TryGetPercent(kind, March2026, out var percent));
+        Assert.True(VatRateTable.Finland.TryGetPercent(kind, EventDay, out var percent));
         for (var cents = 1L; cents <= 20_000L; cents += 7)
         {
             var draft = Build(PurchaseEntry(cents / 100m, kind: kind));
@@ -61,7 +59,7 @@ public class SimpleEntryBuilderTests
     [Fact]
     public void ForeignServiceIsTaxedByTheBuyerAndTheVatCancelsOut()
     {
-        var draft = Build(PurchaseEntry(20.00m, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices });
+        var draft = Build(ServiceEntry(20.00m));
 
         Assert.Equal(Euros(20.00m), AmountOn(draft, ItServices));
         Assert.Equal(Euros(-20.00m), AmountOn(draft, OwnerLoan));
@@ -87,7 +85,7 @@ public class SimpleEntryBuilderTests
     [MemberData(nameof(ServicesWithHalfACentOfVat))]
     public void HalfACentOfVatIsRoundedAwayFromZero(decimal paid, decimal vat)
     {
-        var draft = Build(PurchaseEntry(paid, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices });
+        var draft = Build(ServiceEntry(paid));
 
         Assert.Equal(Euros(vat), AmountOn(draft, InputVat));
         Assert.Equal(Euros(-vat), AmountOn(draft, OutputVat));
@@ -143,7 +141,7 @@ public class SimpleEntryBuilderTests
     [InlineData(VatCode.ForeignServicePurchase, Sales)]
     public void RefusesAVatCodeThatDoesNotFitTheAccount(VatCode code, string account)
     {
-        var entry = new SimpleEntry(March2026, "Fel", Euros(10m), account, OwnerLoan, code);
+        var entry = new SimpleEntry(EventDay, "Fel", Euros(10m), account, OwnerLoan, code);
         Assert.Equal(EntryErrorKind.VatCodeDoesNotFitAccount, ErrorOf(entry));
     }
 
