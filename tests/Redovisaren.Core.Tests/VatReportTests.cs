@@ -11,33 +11,45 @@ public class VatReportTests
 {
     private static readonly VatReturnField[] SalesTaxFields = [VatReturnField.GeneralRateTax, VatReturnField.ReducedRateTax, VatReturnField.LowestRateTax];
 
+    /// <summary>The VAT in a sale of 125,50 € at each rate of 2026, and the field of the tax at that rate.</summary>
+    public static TheoryData<VatRateKind, VatReturnField, decimal> VatInASaleAtEachRate() => new()
+    {
+        { VatRateKind.General, VatReturnField.GeneralRateTax, 25.50m },
+        { VatRateKind.Reduced, VatReturnField.ReducedRateTax, 14.93m },
+        { VatRateKind.Lowest, VatReturnField.LowestRateTax, 11.41m },
+    };
+
     [Theory]
-    [InlineData(VatRateKind.General, VatReturnField.GeneralRateTax, 25.50)]
-    [InlineData(VatRateKind.Reduced, VatReturnField.ReducedRateTax, 14.93)]
-    [InlineData(VatRateKind.Lowest, VatReturnField.LowestRateTax, 11.41)]
-    public void TheVatOnADomesticSaleIsTaxInTheFieldOfItsRate(VatRateKind kind, VatReturnField expected, double vat)
+    [MemberData(nameof(VatInASaleAtEachRate))]
+    public void TheVatOnADomesticSaleIsTaxInTheFieldOfItsRate(VatRateKind kind, VatReturnField expected, decimal vat)
     {
         var books = NewLedger();
         Book(books, SaleEntry(125.50m, kind));
 
         var report = Report(books);
 
-        Assert.All(SalesTaxFields, field => Assert.Equal(field == expected ? Euros((decimal)vat) : Money.Zero, AmountOf(report, field)));
+        Assert.All(SalesTaxFields, field => Assert.Equal(field == expected ? Euros(vat) : Money.Zero, AmountOf(report, field)));
         Assert.Equal(Money.Zero, AmountOf(report, VatReturnField.DeductibleTax));
     }
 
+    /// <summary>The VAT in a purchase of 12,40 € at each rate of 2026.</summary>
+    public static TheoryData<VatRateKind, decimal> VatInAPurchaseAtEachRate() => new()
+    {
+        { VatRateKind.General, 2.52m },
+        { VatRateKind.Reduced, 1.47m },
+        { VatRateKind.Lowest, 1.13m },
+    };
+
     [Theory]
-    [InlineData(VatRateKind.General, 2.52)]
-    [InlineData(VatRateKind.Reduced, 1.47)]
-    [InlineData(VatRateKind.Lowest, 1.13)]
-    public void TheVatOnADomesticPurchaseIsDeductibleWhateverItsRate(VatRateKind kind, double vat)
+    [MemberData(nameof(VatInAPurchaseAtEachRate))]
+    public void TheVatOnADomesticPurchaseIsDeductibleWhateverItsRate(VatRateKind kind, decimal vat)
     {
         var books = NewLedger();
         Book(books, PurchaseEntry(12.40m, VatCode.DomesticPurchase, kind));
 
         var report = Report(books);
 
-        Assert.Equal(Euros((decimal)vat), AmountOf(report, VatReturnField.DeductibleTax));
+        Assert.Equal(Euros(vat), AmountOf(report, VatReturnField.DeductibleTax));
         Assert.All(SalesTaxFields, field => Assert.Equal(Money.Zero, AmountOf(report, field)));
     }
 
@@ -282,13 +294,19 @@ public class VatReportTests
         Assert.Empty(check.Differences);
     }
 
-    [Theory]
-    [InlineData(VatCode.DomesticSale, 12, VatLineRole.OutputVat)]
-    [InlineData(VatCode.DomesticPurchase, 25.5, VatLineRole.OutputVat)]
-    [InlineData(VatCode.None, 25.5, VatLineRole.InputVat)]
-    public void VatThatTheReportCannotPutInAFieldIsShownWithItsVoucherInsteadOfBeingLeftOut(VatCode code, double percent, VatLineRole role)
+    /// <summary>VAT that no field takes: a percentage that no rate has had, output VAT on a purchase, and VAT with no VAT code.</summary>
+    public static TheoryData<VatCode, decimal, VatLineRole> VatThatNoFieldTakes() => new()
     {
-        var vat = new VatTag(code, (decimal)percent, role);
+        { VatCode.DomesticSale, 12m, VatLineRole.OutputVat },
+        { VatCode.DomesticPurchase, 25.5m, VatLineRole.OutputVat },
+        { VatCode.None, 25.5m, VatLineRole.InputVat },
+    };
+
+    [Theory]
+    [MemberData(nameof(VatThatNoFieldTakes))]
+    public void VatThatTheReportCannotPutInAFieldIsShownWithItsVoucherInsteadOfBeingLeftOut(VatCode code, decimal percent, VatLineRole role)
+    {
+        var vat = new VatTag(code, percent, role);
 
         var report = Report(BooksWith([new(Sales, Euros(-100m)), new(OutputVat, Euros(-12m), vat), Line(Bank, 112m)]));
 
