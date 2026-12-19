@@ -145,11 +145,7 @@ public static class Texts
     };
 
     /// <summary>Which accounts have no line of the bokslut, by their numbers, or null when every account has one.</summary>
-    public static string? StatementUnassigned(IEnumerable<string> numbers)
-    {
-        var list = numbers.ToList();
-        return list.Count > 0 ? Format(Strings.StatementUnassignedNote, string.Join(", ", list)) : null;
-    }
+    public static string? StatementUnassigned(IEnumerable<string> numbers) => NumberSentence(Strings.StatementUnassignedNote, numbers);
 
     /// <param name="kind">What is wrong.</param>
     /// <param name="number">The account number as typed.</param>
@@ -316,8 +312,8 @@ public static class Texts
             check.Difference.IsZero
                 ? Format(Strings.VatAccountChangedAsVatCodes, Euros(check.OnAccount))
                 : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes), Euros(check.Difference)),
-            VoucherSentence(Strings.VatAccountCorrectedVouchers, check.PairedInThePeriod.Select(entry => entry.Voucher.Number)),
-            VoucherSentence(Strings.VatAccountPairedOutsideThePeriod, check.PairedOutsideThePeriod.Select(entry => entry.Voucher.Number)),
+            NumberSentence(Strings.VatAccountCorrectedVouchers, check.PairedInThePeriod.Select(entry => entry.Voucher.Number)),
+            NumberSentence(Strings.VatAccountPairedOutsideThePeriod, check.PairedOutsideThePeriod.Select(entry => entry.Voucher.Number)),
             check.LeftToCheck.Count > 0 ? Strings.VatAccountDifferenceAdvice : null,
         ];
         return string.Join(' ', sentences.OfType<string>());
@@ -325,7 +321,7 @@ public static class Texts
 
     /// <summary>Which vouchers have VAT that the VAT report cannot put in any field, or null when there are none.</summary>
     public static string? VatUnplaced(IReadOnlyList<Voucher> vouchers) =>
-        VoucherSentence(Strings.VatUnplacedNote, vouchers.Select(voucher => voucher.Number));
+        NumberSentence(Strings.VatUnplacedNote, vouchers.Select(voucher => voucher.Number));
 
     /// <summary>A VAT rate: "25,5 %".</summary>
     private static string Percent(decimal percent) => Format(Strings.Percent, NumberText.Format(percent, "0.##"));
@@ -402,7 +398,7 @@ public static class Texts
     /// <param name="year">The fiscal year on the page.</param>
     /// <param name="except">The voucher on the page, which is not mentioned.</param>
     public static string? AlsoBelongsTo(IEnumerable<VoucherReference> vouchers, FiscalYear year, int? except = null) =>
-        VoucherSentence(Strings.DocumentAlsoBelongsTo, NumbersIn(vouchers, year).Where(number => number != except));
+        NumberSentence(Strings.DocumentAlsoBelongsTo, NumbersIn(vouchers, year).Where(number => number != except));
 
     /// <summary>
     /// Why a file was not added to the inbox although the bookkeeping file has exactly the same document: it waits in the
@@ -413,7 +409,7 @@ public static class Texts
     public static string AlreadyStored(AttachmentInfo document, FiscalYear year) =>
         document.IsInInbox
             ? Strings.InboxAlreadyThere
-            : VoucherSentence(Strings.InboxAlreadyBooked, NumbersIn(document.Vouchers, year)) ?? Strings.InboxBookedInAnotherYear;
+            : NumberSentence(Strings.InboxAlreadyBooked, NumbersIn(document.Vouchers, year)) ?? Strings.InboxBookedInAnotherYear;
 
     /// <summary>A sentence about a file with the file's name in front, as in "kvitto.pdf: Filen är tom.".</summary>
     public static string WithFileName(string path, string sentence) => Format(Strings.WithFileName, Path.GetFileName(path), sentence);
@@ -421,10 +417,10 @@ public static class Texts
     /// <summary>Sentences on lines of their own, such as why each of several files was not taken, or null when there are none.</summary>
     public static string? Lines(IReadOnlyCollection<string> sentences) => sentences.Count == 0 ? null : string.Join(Environment.NewLine, sentences);
 
-    /// <summary>A sentence that names vouchers by their numbers, as in "3, 7", or null when there are none.</summary>
+    /// <summary>A sentence that names vouchers or accounts by their numbers, as in "3, 7", or null when there are none.</summary>
     /// <param name="format">The sentence, with {0} where the numbers go.</param>
-    /// <param name="numbers">The numbers of the vouchers.</param>
-    private static string? VoucherSentence(string format, IEnumerable<int> numbers)
+    /// <param name="numbers">The numbers.</param>
+    private static string? NumberSentence<T>(string format, IEnumerable<T> numbers)
     {
         var list = numbers.ToList();
         return list.Count > 0 ? Format(format, string.Join(", ", list)) : null;
