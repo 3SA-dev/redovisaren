@@ -1,5 +1,6 @@
 using Redovisaren.Core.Accounting;
 using static Redovisaren.Storage.Tests.TestFiles;
+using static Redovisaren.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Storage.Tests;
@@ -17,8 +18,8 @@ public sealed class BookkeepingFileTests : IDisposable
         var path = CreateAndClose(_folder, file =>
         {
             Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 500m), (OwnerLoan, -500m))));
-            Assert.True(file.BookWithReceipt(PurchaseWithVat()).Succeeded);
-            Assert.True(file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 16), "Rättelse av ver. 1").Succeeded);
+            Booked(file.BookWithReceipt(PurchaseWithVat()));
+            Booked(file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 16), "Rättelse av ver. 1"));
             written = file.Ledger(Year2026()).Vouchers;
         });
 
@@ -40,7 +41,7 @@ public sealed class BookkeepingFileTests : IDisposable
 
         using var reopened = BookkeepingFile.Open(path);
 
-        Assert.Equal(2, reopened.BookWithReceipt(PurchaseWithVat()).Voucher!.Number);
+        Assert.Equal(2, Booked(reopened.BookWithReceipt(PurchaseWithVat())).Number);
     }
 
     [Fact]
@@ -82,7 +83,7 @@ public sealed class BookkeepingFileTests : IDisposable
         {
             Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 100m), (OwnerLoan, -100m))));
             var receipt = file.AddDocument("kvitto.jpg", [1, 2, 3]);
-            Assert.True(file.Book(Year2026(), PurchaseWithVat(), [receipt.Document.Id]).Succeeded);
+            Booked(file.Book(Year2026(), PurchaseWithVat(), [receipt.Document.Id]));
         });
 
         using var raw = RawConnection(path);

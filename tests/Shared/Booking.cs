@@ -24,7 +24,8 @@ internal static class Booking
     public static Voucher CorrectOrFail(Ledger ledger, int number, DateOnly date) =>
         Booked(ledger.BookCorrection(number, date, $"Rättelse av verifikat {number}"));
 
-    private static Voucher Booked(BookingResult result)
+    /// <summary>The voucher of a booking, from the books or from the file.</summary>
+    public static Voucher Booked(BookingResult result)
     {
         Assert.True(result.Succeeded, $"Booking was refused: {string.Join(", ", result.Errors.Select(e => e.Kind))}.");
         return result.Voucher!;

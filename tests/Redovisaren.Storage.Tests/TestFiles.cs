@@ -1,7 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Redovisaren.Core.Accounting;
-using Redovisaren.Core.Entries;
-using Redovisaren.Core.Vat;
+using static Redovisaren.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Storage.Tests;
@@ -43,8 +42,7 @@ internal static class TestFiles
     public static VoucherDraft Unbalanced() => new(new(2026, 3, 1), "Obalans", [Line(OfficeSupplies, 1.00m), Line(OwnerLoan, -0.99m)]);
 
     /// <summary>12,55 € of office supplies with VAT, paid privately.</summary>
-    public static VoucherDraft PurchaseWithVat() =>
-        SimpleEntryBuilder.Build(PurchaseEntry(12.55m), Chart(), VatBooking, VatRateTable.Finland).Draft!;
+    public static VoucherDraft PurchaseWithVat() => Build(PurchaseEntry(12.55m));
 
     /// <summary>
     /// Books a voucher in 2026 with a made-up receipt, for a test about something else than the documents. Every call

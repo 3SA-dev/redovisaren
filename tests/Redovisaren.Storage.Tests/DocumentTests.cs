@@ -1,4 +1,5 @@
 using static Redovisaren.Storage.Tests.TestFiles;
+using static Redovisaren.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Storage.Tests;
@@ -71,7 +72,7 @@ public sealed class DocumentTests : IDisposable
         file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]);
         file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 20), "Rättelse av ver. 1: fel belopp");
 
-        Assert.True(file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]).Succeeded);
+        Booked(file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]));
 
         Assert.Equal(receipt.Id, Assert.Single(file.DocumentsOf(Year2026(), 3)).Id);
         Assert.Equal([1, 3], file.FindDocument(receipt.Id)!.Vouchers.Select(v => v.Number));
