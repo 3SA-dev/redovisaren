@@ -73,15 +73,10 @@ public sealed partial class BookkeepingFile
         return WriteIfSettingsHold(Settings(), chartAfterChange, transaction => Execute(
             transaction,
             """
-            UPDATE account SET number = $new_number, name = $name, type = $type, is_active = $active, statement_line = $line
-            WHERE number = $number
+            UPDATE account SET number = $number, name = $name, type = $type, is_active = $active, statement_line = $line
+            WHERE number = $old_number
             """,
-            ("$new_number", changed.Number),
-            ("$name", changed.Name),
-            ("$type", changed.Type.ToString()),
-            ("$active", changed.IsActive),
-            ("$line", changed.Line?.ToString()),
-            ("$number", number)));
+            [.. AccountParameters(changed), ("$old_number", number)]));
     }
 
     /// <summary>Removes an unused account, for example one added by mistake. On errors nothing is written.</summary>
@@ -106,18 +101,24 @@ public sealed partial class BookkeepingFile
     private void InsertAccount(SqliteTransaction transaction, Account account) => Execute(
         transaction,
         "INSERT INTO account (number, name, type, is_active, statement_line) VALUES ($number, $name, $type, $active, $line)",
+        AccountParameters(account));
+
+    /// <summary>The values of an account's row, as the statements that write the row name them.</summary>
+    private static (string Name, object? Value)[] AccountParameters(Account account) =>
+    [
         ("$number", account.Number),
         ("$name", account.Name),
         ("$type", account.Type.ToString()),
         ("$active", account.IsActive),
-        ("$line", account.Line?.ToString()));
+        ("$line", account.Line?.ToString()),
+    ];
 
     /// <summary>Makes sure that no other account in the chart has the number of <paramref name="account"/>.</summary>
     /// <param name="replacing">The account that is being changed, which may keep its number.</param>
     /// <exception cref="ArgumentException">Another account has the number.</exception>
     private static void RequireFreeNumber(ChartOfAccounts chart, Account account, string? replacing = null)
     {
-        if (chart.CheckAccount(account.Number, account.Name, replacing).Contains(AccountErrorKind.NumberInUse))
+        if (account.Number != replacing && chart.TryGet(account.Number, out _))
         {
             throw new ArgumentException($"Account {account.Number} already exists.", nameof(account));
         }
