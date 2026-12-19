@@ -118,6 +118,33 @@ internal static partial class Program
     }
 
     /// <summary>
+    /// Saves the opening balances, the way the owner would. Balances that are not saved stop the tool here, with the
+    /// sentence under the button, rather than at the balance sheet, which would show other amounts.
+    /// </summary>
+    private static void SaveBalances(OpeningBalancesViewModel balances)
+    {
+        balances.SaveCommand.Execute(null);
+        if (balances.Problem is { } problem)
+        {
+            throw new InvalidOperationException($"The opening balances were not saved: {problem}");
+        }
+    }
+
+    /// <summary>
+    /// Stops the tool unless what the step just did was refused with a sentence that says so, so that a screenshot of
+    /// the errors never shows a form that the program took instead.
+    /// </summary>
+    /// <param name="problem">The sentence that the page shows when it refuses, or null.</param>
+    /// <param name="what">What the step tried, for the message.</param>
+    private static void ExpectRefused(string? problem, string what)
+    {
+        if (problem is null)
+        {
+            throw new InvalidOperationException($"{what} was not refused, but the step expects it to be.");
+        }
+    }
+
+    /// <summary>
     /// Saves what the Kvitto tab holds as a template, the way the owner would. A template that is not saved stops the tool
     /// here, with the sentence under the button.
     /// </summary>

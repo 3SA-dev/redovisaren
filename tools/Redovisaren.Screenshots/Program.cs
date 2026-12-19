@@ -51,6 +51,7 @@ internal static partial class Program
         var mistakes = PageOf<NewFileViewModel>(main);
         TypeMistakes(mistakes);
         mistakes.SaveCommand.Execute(null);
+        ExpectRefused(mistakes.Problem, "A new file with a mistake of each kind");
         Save(main, output, "02-new-file-errors.png", wholePage: true);
 
         mistakes.CancelCommand.Execute(null);
@@ -88,16 +89,18 @@ internal static partial class Program
         Type(balances, OwnerLoan, "", "3.000,00");
         Type(balances, OutputVat, "", "215,20");
         balances.SaveCommand.Execute(null);
+        ExpectRefused(balances.Problem, "Opening balances with a mistake of each kind");
         Save(main, output, "05-opening-balances-errors.png", wholePage: true);
 
         Type(balances, Bank, "2 400,00", "");
         Type(balances, RetainedEarnings, "851,20", "");
         Type(balances, OwnerLoan, "", "3000");
         balances.SaveCommand.Execute(null);
+        ExpectRefused(balances.Problem, "Opening balances that do not balance");
         Save(main, output, "06-opening-balances-unbalanced.png", wholePage: true);
 
         Type(balances, RetainedEarnings, "815,20", "");
-        balances.SaveCommand.Execute(null);
+        SaveBalances(balances);
         Save(main, output, "07-opening-balances.png", wholePage: true);
 
         // A made-up receipt with the receipt attached as a PDF. The date is typed, since the form starts with today's
@@ -124,6 +127,7 @@ internal static partial class Program
         voucher.Header.Description = "Kontorsmaterial";
         TypeReceipt(voucher.Receipt, "12,4o", vat: null, account: null);
         voucher.SaveCommand.Execute(null);
+        ExpectRefused(voucher.Problem, "A receipt with a date that does not exist");
         Save(main, output, "10-voucher-errors.png", wholePage: true);
 
         // The booked receipt, chosen in the list, and its correction.
@@ -155,6 +159,7 @@ internal static partial class Program
         ledger.Period.From = "1.3.2026";
         ledger.Period.To = "31.3.2027";
         ledger.Period.ShowCommand.Execute(null);
+        ExpectRefused(ledger.Period.Error, "A period that ends after the fiscal year");
         Save(main, output, "15-period-error.png");
 
         ledger.Period.To = "31.3.2026";
