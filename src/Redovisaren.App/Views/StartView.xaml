@@ -2,7 +2,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:Redovisaren.App.Resources">
-    <StackPanel Margin="48,40" MaxWidth="640" HorizontalAlignment="Left">
+    <!--
+        The page starts where the form for a new file and the restore page start. It is only text and buttons, so its
+        lines end sooner than theirs, where they are easier to read.
+    -->
+    <StackPanel Margin="{StaticResource WelcomeMargin}" MaxWidth="640" HorizontalAlignment="Left">
         <TextBlock Style="{StaticResource PageHeading}" FontSize="28" Text="{x:Static res:Strings.AppTitle}" />
         <TextBlock Style="{StaticResource Paragraph}" Text="{x:Static res:Strings.StartIntro}" />
         <TextBlock Style="{StaticResource Hint}">
