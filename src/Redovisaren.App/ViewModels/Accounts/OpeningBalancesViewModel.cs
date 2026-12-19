@@ -49,14 +49,11 @@ public sealed class OpeningBalancesViewModel : ObservableObject
         // Only the first year is typed by hand. A later year will start from the bokslut of the year before it.
         _year = file.FiscalYears()[0];
         Hint = Texts.Format(Strings.OpeningBalancesHint, DateText.Format(_year.Start));
-        var balances = file.Ledger(_year).OpeningBalances;
-
-        // An inactive account keeps its row while it has a balance, so that a save never drops a balance that is not shown.
+        var ledger = file.Ledger(_year);
         Rows =
         [
-            .. file.Chart().Accounts
-                .Where(account => account.IsBalanceSheetAccount && (account.IsActive || balances.ContainsKey(account.Number)))
-                .Select(account => new OpeningBalanceRow(account, balances.GetValueOrDefault(account.Number))),
+            .. ledger.OpeningBalanceAccounts()
+                .Select(account => new OpeningBalanceRow(account, ledger.OpeningBalances.GetValueOrDefault(account.Number))),
         ];
         foreach (var row in Rows)
         {

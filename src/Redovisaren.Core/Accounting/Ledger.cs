@@ -34,6 +34,13 @@ public interface IReadOnlyLedger
     /// <summary>Ingående balanser, ordered by account number. Accounts without a balance are left out.</summary>
     IReadOnlyDictionary<string, Money> OpeningBalances { get; }
 
+    /// <summary>
+    /// The accounts that the opening balances are typed for: every active balance sheet account, and an inactive one
+    /// while it keeps a balance. Saving opening balances replaces them all, so a form that leaves out an account with a
+    /// balance would drop the balance without showing it.
+    /// </summary>
+    IReadOnlyList<Account> OpeningBalanceAccounts();
+
     /// <summary>The voucher with a number, or null if there is none.</summary>
     Voucher? FindVoucher(int number);
 
@@ -106,6 +113,11 @@ public sealed class Ledger : IReadOnlyLedger
     public IReadOnlyList<Voucher> Vouchers => _vouchers;
 
     public IReadOnlyDictionary<string, Money> OpeningBalances => _openingBalances;
+
+    public IReadOnlyList<Account> OpeningBalanceAccounts() =>
+    [
+        .. Chart.Accounts.Where(account => account.IsBalanceSheetAccount && (account.IsActive || _openingBalances.ContainsKey(account.Number))),
+    ];
 
     private int NextNumber => _vouchers.Count + 1;
 

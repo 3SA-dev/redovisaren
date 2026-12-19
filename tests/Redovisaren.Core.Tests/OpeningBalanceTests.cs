@@ -57,6 +57,16 @@ public class OpeningBalanceTests
     }
 
     [Fact]
+    public void BalancesAreTypedForTheActiveBalanceSheetAccountsAndForAnInactiveOneThatHasABalance()
+    {
+        var withBalance = LedgerWithInactiveBank();
+        var withoutBalance = new Ledger(Year2026(), withBalance.Chart);
+
+        Assert.Equal([InputVat, Bank, OwnerLoan, OutputVat], withBalance.OpeningBalanceAccounts().Select(account => account.Number));
+        Assert.Equal([InputVat, OwnerLoan, OutputVat], withoutBalance.OpeningBalanceAccounts().Select(account => account.Number));
+    }
+
+    [Fact]
     public void OpeningBalancesCannotChangeInALockedYear()
     {
         var ledger = new Ledger(Year2026(locked: true), Chart());
