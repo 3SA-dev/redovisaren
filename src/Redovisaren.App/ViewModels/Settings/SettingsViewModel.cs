@@ -178,14 +178,19 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Saves the settings in the file, or shows next to each field what is wrong. Returns whether they were saved.</summary>
     private bool TryUpdateSettings()
     {
-        var settings = Company.Settings(
-            new VatAccounts(InputVatAccount!, OutputVatAccount!),
-            [.. PaymentMethods.Select(row => new PaymentMethod(row.Name.Trim(), row.AccountNumber!))],
-            [.. Templates.Select(row => row.Template)]);
-        var errors = _file.UpdateSettings(settings);
+        var errors = _file.UpdateSettings(ShownSettings());
         ShowErrors(errors);
         return errors.Count == 0;
     }
+
+    /// <summary>
+    /// The settings as the page shows them, the way they are saved: without the spaces around what is typed. Every account
+    /// must be chosen (see <see cref="AllAccountsChosen"/>).
+    /// </summary>
+    private CompanySettings ShownSettings() => Company.Settings(
+        new VatAccounts(InputVatAccount!, OutputVatAccount!),
+        [.. PaymentMethods.Select(row => new PaymentMethod(row.Name.Trim(), row.AccountNumber!))],
+        [.. Templates.Select(row => row.Template)]);
 
     /// <summary>Asks for an account wherever none is chosen yet. Returns whether every account is chosen.</summary>
     private bool AllAccountsChosen()
