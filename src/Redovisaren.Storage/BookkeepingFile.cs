@@ -52,7 +52,7 @@ public sealed partial class BookkeepingFile : IDisposable
             throw new ArgumentException($"The settings cannot be used: {errors[0].Kind}.", nameof(settings));
         }
 
-        return WriteNewFile(path, () => OpenWith(path, file =>
+        return WriteNewFile(path, () => ConnectAndPrepare(path, file =>
         {
             file.Lock();
             file.WriteNewBooks(settings, chart, firstYear);
@@ -69,14 +69,14 @@ public sealed partial class BookkeepingFile : IDisposable
     /// The file is missing, in use, write-protected, not a bookkeeping file, damaged, too new, breaks a rule or is a
     /// backup copy.
     /// </exception>
-    public static BookkeepingFile Open(string path) => Opening(path, () =>
+    public static BookkeepingFile Open(string path) => OpenExisting(path, () =>
     {
         if (System.IO.Path.GetExtension(path).Equals(BackupFolder.Extension, StringComparison.OrdinalIgnoreCase))
         {
             throw new BookkeepingFileException(BookkeepingFileErrorKind.BackupCopy, $"{path} is a backup copy, which is restored instead of opened.");
         }
 
-        return OpenWith(path, file =>
+        return ConnectAndPrepare(path, file =>
         {
             // Checked first and with reads only, so that a SQLite file from another program keeps its journal mode.
             // Only books that follow every rule are upgraded.
@@ -144,7 +144,6 @@ public sealed partial class BookkeepingFile : IDisposable
         {
             copy.CheckWhole();
             copy.CopyTo(destinationPath, restored => restored.Write(transaction => restored.SetId(transaction, NewId())));
-            return true;
         });
         return Open(destinationPath);
     }

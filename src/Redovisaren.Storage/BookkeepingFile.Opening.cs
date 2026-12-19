@@ -80,7 +80,7 @@ public sealed partial class BookkeepingFile
     }
 
     /// <summary>Opens the file at a path and prepares it; if preparing fails, the file is closed again.</summary>
-    private static BookkeepingFile OpenWith(string path, Action<BookkeepingFile> prepare)
+    private static BookkeepingFile ConnectAndPrepare(string path, Action<BookkeepingFile> prepare)
     {
         var file = new BookkeepingFile(path, Connect(path, SqliteOpenMode.ReadWrite));
         try
@@ -96,17 +96,24 @@ public sealed partial class BookkeepingFile
     }
 
     /// <summary>Opens a file for reading only, so that nothing can change it, lets <paramref name="read"/> read it and closes it.</summary>
-    private static T ReadWithoutChanging<T>(string path, Func<BookkeepingFile, T> read) => Opening(path, () =>
+    private static T ReadWithoutChanging<T>(string path, Func<BookkeepingFile, T> read) => OpenExisting(path, () =>
     {
         using var file = new BookkeepingFile(path, Connect(path, SqliteOpenMode.ReadOnly));
         return read(file);
+    });
+
+    /// <inheritdoc cref="ReadWithoutChanging{T}"/>
+    private static void ReadWithoutChanging(string path, Action<BookkeepingFile> read) => ReadWithoutChanging<object?>(path, file =>
+    {
+        read(file);
+        return null;
     });
 
     /// <summary>
     /// Opens a file that exists with <paramref name="open"/>, and turns what SQLite or the core library says about
     /// the file into a <see cref="BookkeepingFileException"/>.
     /// </summary>
-    private static T Opening<T>(string path, Func<T> open)
+    private static T OpenExisting<T>(string path, Func<T> open)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (!File.Exists(path))
