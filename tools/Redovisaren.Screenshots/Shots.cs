@@ -29,6 +29,19 @@ internal sealed class Shots(MainViewModel main, string output)
     /// </summary>
     public void Take(string name, bool wholePage = false) => Save(name, Draw(wholePage));
 
+    /// <summary>
+    /// Draws a window that the program shows over its own, such as a question, to a file with the next number and the
+    /// name. The window is as large as its content, as it is when it shows.
+    /// </summary>
+    public void Take(string name, Window dialog)
+    {
+        var page = ContentOf(dialog);
+        page.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var size = page.DesiredSize;
+        LayOut(page, size.Width, size.Height);
+        Save(name, Render(page, size.Width, size.Height));
+    }
+
     private void Save(string name, RenderTargetBitmap bitmap)
     {
         var path = Path.Combine(output, string.Create(CultureInfo.InvariantCulture, $"{++_taken:00}-{name}.png"));

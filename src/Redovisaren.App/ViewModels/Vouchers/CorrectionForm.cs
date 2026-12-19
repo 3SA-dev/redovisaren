@@ -15,6 +15,9 @@ public sealed class CorrectionForm : ObservableObject
     private readonly Voucher _original;
     private readonly Action<Voucher> _booked;
 
+    /// <summary>The date and the description that the form filled in, to tell whether the owner has changed them.</summary>
+    private readonly (DateOnly? Date, string Description) _filledIn;
+
     /// <param name="books">Where the correction is booked.</param>
     /// <param name="original">The voucher to correct.</param>
     /// <param name="booked">Called with the correction after it is booked.</param>
@@ -30,6 +33,7 @@ public sealed class CorrectionForm : ObservableObject
         Header = new DateAndDescription(
             DateText.Format(original.CorrectionDate),
             Texts.Format(Strings.CorrectionDescription, original.Number, original.Description));
+        _filledIn = (Header.TypedDate, Header.TrimmedDescription);
         Lines = LineRow.For(original.ReversedLines(), books.Chart);
         SaveCommand = new RelayCommand(Book);
         CancelCommand = new RelayCommand(cancel);
@@ -55,6 +59,12 @@ public sealed class CorrectionForm : ObservableObject
     public ICommand SaveCommand { get; }
 
     public ICommand CancelCommand { get; }
+
+    /// <summary>
+    /// Whether the date or the description is changed from what the form filled in, as they would be booked: another way
+    /// to write the same date and spaces around the description do not count.
+    /// </summary>
+    public bool HasUnsavedChanges => (Header.TypedDate, Header.TrimmedDescription) != _filledIn;
 
     private void Book()
     {

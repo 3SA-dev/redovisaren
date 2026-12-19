@@ -32,8 +32,9 @@ internal static partial class Program
         try
         {
             var dialogs = new FixedFileDialogs(Path.Combine(folder.FullName, Settings().CompanyName + BookkeepingFile.Extension));
-            using var main = new MainViewModel(dialogs, RememberedPaths.In(folder.FullName));
-            TakeScreenshots(main, dialogs, new Shots(main, output));
+            var question = new ScriptedQuestion();
+            using var main = new MainViewModel(dialogs, question, RememberedPaths.In(folder.FullName));
+            TakeScreenshots(main, dialogs, question, new Shots(main, output));
         }
         finally
         {
@@ -44,18 +45,22 @@ internal static partial class Program
     }
 
     /// <summary>Goes through the program part by part, in the order that the owner would.</summary>
-    private static void TakeScreenshots(MainViewModel main, FixedFileDialogs dialogs, Shots shots)
+    /// <remarks>
+    /// A question about changes that are not saved stops the tool unless a step expects it (see
+    /// <see cref="ScriptedQuestion"/>), so each page that is left here without one is also checked to have nothing unsaved.
+    /// </remarks>
+    private static void TakeScreenshots(MainViewModel main, FixedFileDialogs dialogs, ScriptedQuestion question, Shots shots)
     {
         var books = CreateFile(main, shots);
         AddAccounts(books, shots);
-        TypeOpeningBalances(books, shots);
+        TypeOpeningBalances(books, question, shots);
         BookVouchers(books, dialogs, shots);
         ShowJournalAndGeneralLedger(books, shots);
         BookWithATemplate(books, dialogs, shots);
         ShowVatReport(books, shots);
-        ShowStatements(books, shots);
-        AddDocumentsToTheInbox(books, dialogs, shots);
-        BackUpAndRestore(main, books, shots);
+        ShowStatements(books, question, shots);
+        AddDocumentsToTheInbox(books, dialogs, question, shots);
+        BackUpAndRestore(main, books, question, shots);
     }
 
     /// <summary>The start page, and the form for a new file: first with a mistake of each kind, and then filled in.</summary>
@@ -106,7 +111,7 @@ internal static partial class Program
     }
 
     /// <summary>The opening balances of the made-up company.</summary>
-    private static void TypeOpeningBalances(BooksViewModel books, Shots shots)
+    private static void TypeOpeningBalances(BooksViewModel books, ScriptedQuestion question, Shots shots)
     {
         // Made-up opening balances: first with a mistake of each kind, then with two digits swapped, and then right.
         var balances = Choose<OpeningBalancesViewModel>(books, Strings.OpeningBalances);
@@ -124,6 +129,9 @@ internal static partial class Program
         balances.SaveCommand.Execute(null);
         ExpectRefused(balances.Problem, "Opening balances that do not balance");
         shots.Take("opening-balances-unbalanced", wholePage: true);
+
+        // The balances are not saved, so choosing another part asks first.
+        ChooseAnotherPartButStay(books, question);
 
         Type(balances, RetainedEarnings, "815,20", "");
         balances.SaveCommand.Execute(null);
@@ -263,7 +271,7 @@ internal static partial class Program
     }
 
     /// <summary>The income statement and the balance sheet, before and after the debt to the owner gets its line.</summary>
-    private static void ShowStatements(BooksViewModel books, Shots shots)
+    private static void ShowStatements(BooksViewModel books, ScriptedQuestion question, Shots shots)
     {
         // The income statement of the whole fiscal year, with the turnover chosen. The days are those of the huvudbok,
         // March, until Hela räkenskapsperioden is chosen.
@@ -289,10 +297,11 @@ internal static partial class Program
         shots.Take("account-in-general-ledger", wholePage: true);
 
         // The debt to the owner gets its line in the chart of accounts. Something is booked on it, so its number and type
-        // stay as they are, but its line can be changed.
+        // stay as they are, but its line can be changed. Choosing another part before the change is saved asks first.
         var chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
         chart.Selected = chart.Accounts.Single(row => row.Number == OwnerLoan);
         chart.ChosenAccount!.Line = StatementLine.ShortTermLiabilities;
+        ChooseAnotherPartButStay(books, question);
         chart.SaveCommand.Execute(null);
         ExpectSaved(chart.EditProblem, "The line of the debt to the owner");
         shots.Take("used-account");
@@ -304,9 +313,9 @@ internal static partial class Program
     }
 
     /// <summary>The settings, files dropped on them, the inbox and a voucher booked from it.</summary>
-    private static void AddDocumentsToTheInbox(BooksViewModel books, FixedFileDialogs dialogs, Shots shots)
+    private static void AddDocumentsToTheInbox(BooksViewModel books, FixedFileDialogs dialogs, ScriptedQuestion question, Shots shots)
     {
-        Choose<SettingsViewModel>(books, Strings.Settings);
+        var settings = Choose<SettingsViewModel>(books, Strings.Settings);
         shots.Take("settings", wholePage: true);
 
         // Files dropped on another page than the inbox, here on the settings, go to the inbox while the page stays: two
@@ -322,8 +331,11 @@ internal static partial class Program
         Expect<SettingsViewModel>(books.Section);
         shots.Take("dropped");
 
+        // A name that is typed but not saved: choosing the inbox asks first, and the owner goes on without saving.
+        settings.Company.Name = "Nytt namn Ab";
+        var inbox = question.Answer(goOn: true, Strings.Settings, Leaving.OtherPart, () => Choose<InboxViewModel>(books, Strings.Inbox));
+
         // The inbox, after one more made-up receipt was added with Lägg till filer….
-        var inbox = Choose<InboxViewModel>(books, Strings.Inbox);
         dialogs.DocumentName = "kvitto-taxi.pdf";
         inbox.AddCommand.Execute(null);
         ExpectSaved(inbox.Error, "The receipt added to the inbox");
@@ -334,13 +346,18 @@ internal static partial class Program
         var voucher = Expect<VoucherForm>(Expect<VouchersViewModel>(books.Section).Panel);
         voucher.Header.Date = "20.4.2026";
         shots.Take("from-inbox", wholePage: true);
+
+        // The voucher is not booked, so choosing another part asks first, and the owner stays.
+        ChooseAnotherPartButStay(books, question);
+        shots.Take("unsaved-changes", question.Window!);
     }
 
     /// <summary>A backup, and the copy restored as a new file.</summary>
-    private static void BackUpAndRestore(MainViewModel main, BooksViewModel books, Shots shots)
+    private static void BackUpAndRestore(MainViewModel main, BooksViewModel books, ScriptedQuestion question, Shots shots)
     {
         // The backups: first without a folder, as in every new file, and then after a backup to a folder next to the file.
-        var backup = Choose<BackupViewModel>(books, Strings.Backup);
+        // The voucher from the inbox is left unbooked, and the receipt stays in the inbox.
+        var backup = question.Answer(goOn: true, Strings.Vouchers, Leaving.OtherPart, () => Choose<BackupViewModel>(books, Strings.Backup));
         shots.Take("backup-no-folder");
 
         backup.SaveCommand.Execute(null);
@@ -355,7 +372,17 @@ internal static partial class Program
 
         restore.SaveCommand.Execute(null);
         ExpectSaved(restore.Problem, "The restored copy");
-        PageOf<BooksViewModel>(main);
+        var restored = PageOf<BooksViewModel>(main);
         shots.Take("restored");
+
+        // A description typed in the restored books and not booked: Stäng filen and closing the window ask first, and
+        // the owner stays.
+        Expect<VoucherForm>(Expect<VouchersViewModel>(restored.Section).Panel).Header.Description = "Kontorsmaterial";
+        question.Answer(goOn: false, Strings.Vouchers, Leaving.File, () => restored.CloseCommand.Execute(null));
+        PageOf<BooksViewModel>(main);
+        if (question.Answer(goOn: false, Strings.Vouchers, Leaving.Program, () => main.MayClose(Leaving.Program)))
+        {
+            throw new InvalidOperationException("The window would close although the owner chose to stay.");
+        }
     }
 }

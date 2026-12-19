@@ -25,7 +25,7 @@ public sealed class VoucherRow(Voucher voucher)
 /// The vouchers (verifikat) of the fiscal year: the list in number order, and next to it a panel with the form for
 /// a new voucher, the voucher chosen in the list, or the form that corrects it.
 /// </summary>
-public sealed class VouchersViewModel : ObservableObject, IListWithPanel
+public sealed class VouchersViewModel : ObservableObject, IListWithPanel, IFormPage
 {
     private readonly VoucherBooks _books;
     private readonly VoucherForm _form;
@@ -80,6 +80,14 @@ public sealed class VouchersViewModel : ObservableObject, IListWithPanel
     }
 
     public ICommand NewCommand { get; }
+
+    /// <summary>
+    /// Whether the form for a new voucher has something in it, also while the panel shows a booked voucher, or a
+    /// correction in the panel is changed.
+    /// </summary>
+    public bool HasUnsavedChanges => _form.HasUnsavedChanges || Panel is CorrectionForm { HasUnsavedChanges: true };
+
+    public string? WhatStays => _form.WhatStays;
 
     /// <summary>Chooses a voucher in the list, which shows it in the panel, as when a report opens it.</summary>
     public void Show(int number) => Selected = Rows.FirstOrDefault(row => row.Number == number);
