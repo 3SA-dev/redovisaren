@@ -50,7 +50,7 @@ public sealed class PaymentMethodRow : NamedRow
         set => SetProperty(ref field, value);
     }
 
-    public IReadOnlyList<AccountChoice> Accounts { get; }
+    public IReadOnlyList<Choice<string>> Accounts { get; }
 
     public ICommand RemoveCommand { get; }
 }
@@ -110,7 +110,7 @@ public sealed class SettingsViewModel : ObservableObject
     public string FiscalYears { get; }
 
     /// <summary>The accounts that the VAT accounts and the payment methods can be: the active ones.</summary>
-    public IReadOnlyList<AccountChoice> AccountChoices { get; }
+    public IReadOnlyList<Choice<string>> AccountChoices { get; }
 
     public string? InputVatAccount
     {

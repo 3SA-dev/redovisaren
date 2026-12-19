@@ -14,7 +14,7 @@ public sealed class FreeLineRow : DebitCreditRow
         RemoveCommand = new RelayCommand(() => lines.Rows.Remove(this));
     }
 
-    public IReadOnlyList<AccountChoice> Accounts { get; }
+    public IReadOnlyList<Choice<string>> Accounts { get; }
 
     /// <summary>The account, or null until the owner chooses one.</summary>
     public string? AccountNumber
@@ -36,7 +36,7 @@ public sealed class FreeLineRow : DebitCreditRow
 public sealed class FreeLines : ObservableObject
 {
     /// <param name="accounts">The accounts that the rows can use.</param>
-    public FreeLines(IReadOnlyList<AccountChoice> accounts)
+    public FreeLines(IReadOnlyList<Choice<string>> accounts)
     {
         Accounts = accounts;
 
@@ -46,7 +46,7 @@ public sealed class FreeLines : ObservableObject
         AddEmptyRows();
     }
 
-    public IReadOnlyList<AccountChoice> Accounts { get; }
+    public IReadOnlyList<Choice<string>> Accounts { get; }
 
     public ObservableCollection<FreeLineRow> Rows { get; } = [];
 

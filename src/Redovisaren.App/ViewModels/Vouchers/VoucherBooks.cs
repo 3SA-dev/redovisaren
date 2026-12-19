@@ -35,7 +35,7 @@ public sealed class VoucherBooks
     public CompanySettings Settings { get; }
 
     /// <summary>The accounts that new vouchers can use: the active ones.</summary>
-    public IReadOnlyList<AccountChoice> AccountChoices { get; }
+    public IReadOnlyList<Choice<string>> AccountChoices { get; }
 
     /// <summary>The year's vouchers, as they are in the file now.</summary>
     public IReadOnlyLedger Ledger() => File.Ledger(Year);

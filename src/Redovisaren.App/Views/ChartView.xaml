@@ -30,11 +30,11 @@
                 <ComboBox x:Name="Type" Width="200" HorizontalAlignment="Left"
                           IsEnabled="{Binding CanChangeNumberAndType}"
                           ItemsSource="{x:Static vm:AccountForm.TypeChoices}" DisplayMemberPath="Name"
-                          SelectedValuePath="Type" SelectedValue="{Binding Type}" />
+                          SelectedValuePath="Value" SelectedValue="{Binding Type}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding TypeError}" />
                 <Label Margin="0,10,0,0" Content="{x:Static res:Strings.StatementLineLabel}" Target="{Binding ElementName=Line}" />
                 <ComboBox x:Name="Line" IsEnabled="{Binding CanChooseLine}" TextSearch.TextPath="Name"
-                          ItemsSource="{Binding LineChoices}" SelectedValuePath="Line" SelectedValue="{Binding Line}">
+                          ItemsSource="{Binding LineChoices}" SelectedValuePath="Value" SelectedValue="{Binding Line}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock TextWrapping="Wrap" Text="{Binding Name}" />

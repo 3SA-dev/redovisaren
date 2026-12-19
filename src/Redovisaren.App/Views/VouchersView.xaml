@@ -72,8 +72,8 @@
                 <ComboBox x:Name="Vat" ItemsSource="{Binding VatChoices}" DisplayMemberPath="Text" SelectedItem="{Binding Vat}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding VatError}" />
                 <Label Margin="0,12,0,0" Content="{x:Static res:Strings.VoucherAccountLabel}" Target="{Binding ElementName=Account}" />
-                <ComboBox x:Name="Account" ItemsSource="{Binding Accounts}" DisplayMemberPath="Text"
-                          SelectedValuePath="Number" SelectedValue="{Binding AccountNumber}" />
+                <ComboBox x:Name="Account" ItemsSource="{Binding Accounts}" DisplayMemberPath="Name"
+                          SelectedValuePath="Value" SelectedValue="{Binding AccountNumber}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding AccountError}" />
                 <Label Margin="0,12,0,0" Content="{x:Static res:Strings.PaymentMethodLabel}" Target="{Binding ElementName=PaymentMethod}" />
                 <ComboBox x:Name="PaymentMethod" ItemsSource="{Binding PaymentMethods}" DisplayMemberPath="Name" SelectedItem="{Binding PaymentMethod}" />
@@ -147,8 +147,8 @@
                                         <ColumnDefinition Width="{StaticResource AmountWidth}" />
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="Remove" />
                                     </Grid.ColumnDefinitions>
-                                    <ComboBox ItemsSource="{Binding Accounts}" DisplayMemberPath="Text"
-                                              SelectedValuePath="Number" SelectedValue="{Binding AccountNumber}"
+                                    <ComboBox ItemsSource="{Binding Accounts}" DisplayMemberPath="Name"
+                                              SelectedValuePath="Value" SelectedValue="{Binding AccountNumber}"
                                               AutomationProperties.Name="{x:Static res:Strings.AccountColumn}" />
                                     <TextBox Grid.Column="1" Style="{StaticResource AmountField}"
                                              Text="{Binding Debit, UpdateSourceTrigger=PropertyChanged}"

@@ -31,12 +31,12 @@
                 <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.VatHint}" />
                 <Label Content="{x:Static res:Strings.InputVatAccountLabel}" Target="{Binding ElementName=InputVat}" />
                 <ComboBox x:Name="InputVat" Width="340" HorizontalAlignment="Left"
-                          ItemsSource="{Binding AccountChoices}" DisplayMemberPath="Text"
-                          SelectedValuePath="Number" SelectedValue="{Binding InputVatAccount}" />
+                          ItemsSource="{Binding AccountChoices}" DisplayMemberPath="Name"
+                          SelectedValuePath="Value" SelectedValue="{Binding InputVatAccount}" />
                 <Label Margin="0,12,0,0" Content="{x:Static res:Strings.OutputVatAccountLabel}" Target="{Binding ElementName=OutputVat}" />
                 <ComboBox x:Name="OutputVat" Width="340" HorizontalAlignment="Left"
-                          ItemsSource="{Binding AccountChoices}" DisplayMemberPath="Text"
-                          SelectedValuePath="Number" SelectedValue="{Binding OutputVatAccount}" />
+                          ItemsSource="{Binding AccountChoices}" DisplayMemberPath="Name"
+                          SelectedValuePath="Value" SelectedValue="{Binding OutputVatAccount}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding VatError}" />
 
                 <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.PaymentMethodsSection}" />
@@ -53,8 +53,8 @@
                                     <TextBox Width="{StaticResource PaymentMethodNameWidth}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="{x:Static res:Strings.PaymentMethodNameField}" />
                                     <ComboBox Width="320" Margin="10,0,0,0"
-                                              ItemsSource="{Binding Accounts}" DisplayMemberPath="Text"
-                                              SelectedValuePath="Number" SelectedValue="{Binding AccountNumber}"
+                                              ItemsSource="{Binding Accounts}" DisplayMemberPath="Name"
+                                              SelectedValuePath="Value" SelectedValue="{Binding AccountNumber}"
                                               AutomationProperties.Name="{x:Static res:Strings.PaymentMethodAccountField}" />
                                     <Button Margin="10,0,0,0" Content="{x:Static res:Strings.RemovePaymentMethodButton}" Command="{Binding RemoveCommand}" />
                                 </StackPanel>

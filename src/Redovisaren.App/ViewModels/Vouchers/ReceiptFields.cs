@@ -51,7 +51,7 @@ public sealed class ReceiptFields : ObservableObject
         private set => SetProperty(ref field, value);
     }
 
-    public IReadOnlyList<AccountChoice> Accounts => _books.AccountChoices;
+    public IReadOnlyList<Choice<string>> Accounts => _books.AccountChoices;
 
     /// <summary>The cost or income account, or null until the owner chooses one.</summary>
     public string? AccountNumber

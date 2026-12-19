@@ -3,26 +3,16 @@ using Redovisaren.Core.Accounting;
 
 namespace Redovisaren.App.ViewModels;
 
-/// <summary>An account type and its Swedish name, for a list to choose from.</summary>
-public sealed record AccountTypeChoice(AccountType Type, string Name);
-
-/// <summary>A line of the bokslut and its Swedish name, for a list to choose from.</summary>
-public sealed record StatementLineChoice(StatementLine Line, string Name)
-{
-    /// <summary>The name, which a screen reader says for the choice, since the list shows it with a template of its own.</summary>
-    public override string ToString() => Name;
-}
-
 /// <summary>The fields of one account as the user types them, with the errors shown next to them.</summary>
 public sealed class AccountForm : ObservableObject
 {
-    public static IReadOnlyList<AccountTypeChoice> TypeChoices { get; } =
-        [.. Enum.GetValues<AccountType>().Select(type => new AccountTypeChoice(type, Texts.TypeName(type)))];
+    public static IReadOnlyList<Choice<AccountType>> TypeChoices { get; } =
+        [.. Enum.GetValues<AccountType>().Select(type => new Choice<AccountType>(type, Texts.TypeName(type)))];
 
-    private static readonly Dictionary<AccountType, IReadOnlyList<StatementLineChoice>> LineChoicesByType =
+    private static readonly Dictionary<AccountType, IReadOnlyList<Choice<StatementLine>>> LineChoicesByType =
         Enum.GetValues<AccountType>().ToDictionary(
             type => type,
-            type => (IReadOnlyList<StatementLineChoice>)[.. StatementLayout.LinesFor(type).Select(line => new StatementLineChoice(line, Texts.LineName(line)))]);
+            type => (IReadOnlyList<Choice<StatementLine>>)[.. StatementLayout.LinesFor(type).Select(line => new Choice<StatementLine>(line, Texts.LineName(line)))]);
 
     public string Number
     {
@@ -47,7 +37,7 @@ public sealed class AccountForm : ObservableObject
                 return;
             }
 
-            if (!LineChoices.Any(choice => choice.Line == Line))
+            if (!LineChoices.Any(choice => choice.Value == Line))
             {
                 Line = null;
             }
@@ -65,7 +55,7 @@ public sealed class AccountForm : ObservableObject
     }
 
     /// <summary>The lines that an account of the chosen type can be put on, in the order of the bokslut.</summary>
-    public IReadOnlyList<StatementLineChoice> LineChoices => Type is { } type ? LineChoicesByType[type] : [];
+    public IReadOnlyList<Choice<StatementLine>> LineChoices => Type is { } type ? LineChoicesByType[type] : [];
 
     /// <summary>Whether a line can be chosen, which needs a type first.</summary>
     public bool CanChooseLine => Type is not null;
