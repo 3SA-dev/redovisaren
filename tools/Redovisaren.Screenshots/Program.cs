@@ -77,6 +77,7 @@ internal static partial class Program
         shots.Take("new-file", wholePage: true);
 
         form.SaveCommand.Execute(null);
+        ExpectSaved(form.Problem, "The new file");
         return PageOf<BooksViewModel>(main);
     }
 
@@ -125,7 +126,8 @@ internal static partial class Program
         shots.Take("opening-balances-unbalanced", wholePage: true);
 
         Type(balances, RetainedEarnings, "815,20", "");
-        SaveBalances(balances);
+        balances.SaveCommand.Execute(null);
+        ExpectSaved(balances.Problem, "The opening balances");
         shots.Take("opening-balances", wholePage: true);
     }
 
@@ -220,7 +222,8 @@ internal static partial class Program
         TypeReceipt(voucher.Receipt, "20,00", GeneralRate(voucher.Receipt, VatCode.ForeignServicePurchase), ItServices);
         voucher.Documents.AttachCommand.Execute(null);
         voucher.Templates.SaveAmount = true;
-        SaveTemplate(voucher.Templates);
+        voucher.Templates.SaveCommand.Execute(null);
+        ExpectSaved(voucher.Templates.Problem, "The template");
         shots.Take("template-saved", wholePage: true);
 
         // The next month's invoice, filled in from the template and given its date. Its document is still to be attached.
@@ -291,6 +294,7 @@ internal static partial class Program
         chart.Selected = chart.Accounts.Single(row => row.Number == OwnerLoan);
         chart.ChosenAccount!.Line = StatementLine.ShortTermLiabilities;
         chart.SaveCommand.Execute(null);
+        ExpectSaved(chart.EditProblem, "The line of the debt to the owner");
         shots.Take("used-account");
 
         // The balance sheet with every account on its line, and the period's profit in the equity chosen.
@@ -322,6 +326,7 @@ internal static partial class Program
         var inbox = Choose<InboxViewModel>(books, Strings.Inbox);
         dialogs.DocumentName = "kvitto-taxi.pdf";
         inbox.AddCommand.Execute(null);
+        ExpectSaved(inbox.Error, "The receipt added to the inbox");
         shots.Take("inbox");
 
         // Bokför… on the first receipt opens the form for a new voucher with the receipt attached.
@@ -339,6 +344,7 @@ internal static partial class Program
         shots.Take("backup-no-folder");
 
         backup.SaveCommand.Execute(null);
+        ExpectSaved(backup.Problem, "The backup");
         shots.Take("backup");
 
         // The copy, chosen on the start page, and the new file that it is restored as.
@@ -348,6 +354,7 @@ internal static partial class Program
         shots.Take("restore");
 
         restore.SaveCommand.Execute(null);
+        ExpectSaved(restore.Problem, "The restored copy");
         PageOf<BooksViewModel>(main);
         shots.Take("restored");
     }

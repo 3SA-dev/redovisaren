@@ -103,30 +103,27 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// Books what the form holds, the way the owner would. A voucher that the later steps need and that is not booked
-    /// stops the tool here, rather than at a later step that cannot find it. The message has the sentence under the
-    /// button, and the error under the receipt's lines if there is one, such as a VAT code that does not fit the
-    /// account.
+    /// Books what the form holds, the way the owner would, and stops the tool if it is refused (see
+    /// <see cref="ExpectSaved"/>). The message also has the error under the receipt's lines if there is one, such as a
+    /// VAT code that does not fit the account.
     /// </summary>
     private static void Book(VoucherForm voucher)
     {
         voucher.SaveCommand.Execute(null);
-        if (voucher.Problem is { } problem)
-        {
-            throw new InvalidOperationException($"The voucher was not booked: {problem} {voucher.Receipt.LinesError}");
-        }
+        ExpectSaved(voucher.Problem is { } problem ? $"{problem} {voucher.Receipt.LinesError}" : null, "The voucher");
     }
 
     /// <summary>
-    /// Saves the opening balances, the way the owner would. Balances that are not saved stop the tool here, with the
-    /// sentence under the button, rather than at the balance sheet, which would show other amounts.
+    /// Stops the tool if what the step just did was refused, with the sentence that the page shows, rather than at a
+    /// later step that cannot find what it needs, or after screenshots that show other amounts.
     /// </summary>
-    private static void SaveBalances(OpeningBalancesViewModel balances)
+    /// <param name="problem">The sentence that the page shows when it refuses, or null.</param>
+    /// <param name="what">What the step did, for the message.</param>
+    private static void ExpectSaved(string? problem, string what)
     {
-        balances.SaveCommand.Execute(null);
-        if (balances.Problem is { } problem)
+        if (problem is not null)
         {
-            throw new InvalidOperationException($"The opening balances were not saved: {problem}");
+            throw new InvalidOperationException($"{what} was refused: {problem}");
         }
     }
 
@@ -141,19 +138,6 @@ internal static partial class Program
         if (problem is null)
         {
             throw new InvalidOperationException($"{what} was not refused, but the step expects it to be.");
-        }
-    }
-
-    /// <summary>
-    /// Saves what the Kvitto tab holds as a template, the way the owner would. A template that is not saved stops the tool
-    /// here, with the sentence under the button.
-    /// </summary>
-    private static void SaveTemplate(ReceiptTemplates templates)
-    {
-        templates.SaveCommand.Execute(null);
-        if (templates.Problem is { } problem)
-        {
-            throw new InvalidOperationException($"The template was not saved: {problem}");
         }
     }
 
