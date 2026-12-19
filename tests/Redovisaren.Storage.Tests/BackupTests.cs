@@ -121,7 +121,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void ABackupIsACheckedCopyNamedAfterTheFileTheTimeAndTheFileId()
     {
-        var backups = new BackupFolder(Directory.CreateDirectory(_folder.File("backup")).FullName);
+        var backups = new BackupFolder(_folder.Folder("backup"));
         using var file = CreateFile(_folder);
         file.BookWithReceipt(PurchaseWithVat());
 
@@ -143,7 +143,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void MakesACopyOnlyWhenTheBooksChangedSinceTheNewestCopy()
     {
-        var backups = new BackupFolder(Directory.CreateDirectory(_folder.File("backup")).FullName);
+        var backups = new BackupFolder(_folder.Folder("backup"));
         using var file = CreateFile(_folder);
         Assert.False(backups.HasCopyOf(file));
 
@@ -163,7 +163,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void KeepsTheCopiesOfARestoredFileApartFromThoseOfTheFileItWasCopiedFrom()
     {
-        var backups = new BackupFolder(Directory.CreateDirectory(_folder.File("backup")).FullName);
+        var backups = new BackupFolder(_folder.Folder("backup"));
         using var file = CreateFile(_folder);
         Assert.True(backups.Add(file, new DateTime(2026, 12, 18, 16, 0, 0)));
         var copy = Assert.Single(backups.CopiesOf(file));
@@ -182,7 +182,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void KeepsTheNewestCopiesOfTheFileAndRemovesNothingElse()
     {
-        var folder = Directory.CreateDirectory(_folder.File("backup")).FullName;
+        var folder = _folder.Folder("backup");
         var backups = new BackupFolder(folder);
         using var file = CreateFile(_folder);
         using var otherFolder = new TempFolder();
@@ -193,7 +193,7 @@ public sealed class BackupTests : IDisposable
             Path.Combine(folder, "anteckningar.txt"),
             Path.Combine(folder, "annat 2026-01-01 00.00.00" + BackupFolder.Extension),
             Path.Combine(folder, "bolaget kopia" + BackupFolder.Extension),
-            Path.Combine(folder, $"bolaget 2025-12-31 00.00.00 {otherFileWithTheSameName.Id()}{BackupFolder.Extension}"),
+            CopyPath(folder, otherFileWithTheSameName, "2025-12-31 00.00.00"),
         ];
         foreach (var other in others)
         {
@@ -218,14 +218,14 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void ACopyThatCannotBeMadeLeavesTheOldCopies()
     {
-        var folder = Directory.CreateDirectory(_folder.File("backup")).FullName;
+        var folder = _folder.Folder("backup");
         var backups = new BackupFolder(folder);
         using var file = CreateFile(_folder);
         var oldCopies = MakeOldCopies(file, folder, BackupFolder.CopiesKept);
         file.BookWithReceipt(PurchaseWithVat());
 
         // A folder with the new copy's name stands where the copy would be written.
-        Directory.CreateDirectory(Path.Combine(folder, $"bolaget 2026-12-18 16.45.00 {file.Id()}{BackupFolder.Extension}"));
+        Directory.CreateDirectory(CopyPath(folder, file, "2026-12-18 16.45.00"));
 
         var error = Assert.Throws<BackupException>(() => backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 0)));
 
@@ -263,16 +263,23 @@ public sealed class BackupTests : IDisposable
     /// </summary>
     private static List<string> MakeOldCopies(BookkeepingFile file, string folder, int count)
     {
-        var first = Path.Combine(folder, $"bolaget 2026-01-01 00.00.00 {file.Id()}{BackupFolder.Extension}");
+        var first = CopyPath(folder, file, "2026-01-01 00.00.00");
         file.BackupTo(first);
         List<string> copies = [first];
         for (var minute = 1; minute < count; minute++)
         {
-            var copy = Path.Combine(folder, $"bolaget 2026-01-01 00.{minute:00}.00 {file.Id()}{BackupFolder.Extension}");
+            var copy = CopyPath(folder, file, $"2026-01-01 00.{minute:00}.00");
             File.Copy(first, copy);
             copies.Add(copy);
         }
 
         return copies;
     }
+
+    /// <summary>
+    /// The path that a backup of the file taken at the time gets in the folder. The time is written as in the name, such as
+    /// "2026-12-18 16.45.00". The test of the name spells the whole name out instead.
+    /// </summary>
+    private static string CopyPath(string folder, BookkeepingFile file, string time) =>
+        Path.Combine(folder, $"bolaget {time} {file.Id()}{BackupFolder.Extension}");
 }

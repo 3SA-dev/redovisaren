@@ -18,6 +18,9 @@ internal sealed class TempFolder : IDisposable
 
     public string File(string name) => System.IO.Path.Combine(Path, name);
 
+    /// <summary>Makes a folder in this one and returns its path.</summary>
+    public string Folder(string name) => Directory.CreateDirectory(File(name)).FullName;
+
     public void Dispose() => Directory.Delete(Path, recursive: true);
 }
 
