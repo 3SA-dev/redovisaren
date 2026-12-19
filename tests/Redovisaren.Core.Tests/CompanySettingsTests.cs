@@ -1,9 +1,58 @@
+using Redovisaren.Core.Vat;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
 
 public class CompanySettingsTests
 {
+    [Fact]
+    public void RefusesSettingsWithoutACompanyNameOrAnyPaymentMethod()
+    {
+        var settings = Settings() with { CompanyName = " ", PaymentMethods = [] };
+
+        Assert.Equal(
+            [
+                new SettingsError(SettingsErrorKind.MissingName, SettingsPart.Company),
+                new SettingsError(SettingsErrorKind.NoPaymentMethods, SettingsPart.PaymentMethods),
+            ],
+            CompanySettingsValidator.Validate(settings, Chart()));
+    }
+
+    [Fact]
+    public void RefusesAPaymentMethodWithoutANameOrWithTheNameOfAnother()
+    {
+        var settings = Settings() with
+        {
+            PaymentMethods = [new PaymentMethod("Bank", Bank), new PaymentMethod(" ", OwnerLoan), new PaymentMethod(" BANK ", OwnerLoan)],
+        };
+
+        Assert.Equal(
+            [
+                new SettingsError(SettingsErrorKind.MissingName, SettingsPart.PaymentMethods, 1),
+                new SettingsError(SettingsErrorKind.DuplicateName, SettingsPart.PaymentMethods, 2),
+            ],
+            CompanySettingsValidator.Validate(settings, Chart()));
+    }
+
+    [Fact]
+    public void RefusesVatAccountsAndPaymentMethodsThatNewVouchersCannotUse()
+    {
+        var settings = Settings() with
+        {
+            Vat = new VatAccounts("1999", RetiredAccount),
+            PaymentMethods = [new PaymentMethod("Bank", "1999"), new PaymentMethod("Privat", RetiredAccount)],
+        };
+
+        Assert.Equal(
+            [
+                new SettingsError(SettingsErrorKind.UnknownAccount, SettingsPart.VatAccounts, AccountNumber: "1999"),
+                new SettingsError(SettingsErrorKind.InactiveAccount, SettingsPart.VatAccounts, AccountNumber: RetiredAccount),
+                new SettingsError(SettingsErrorKind.UnknownAccount, SettingsPart.PaymentMethods, 0, "1999"),
+                new SettingsError(SettingsErrorKind.InactiveAccount, SettingsPart.PaymentMethods, 1, RetiredAccount),
+            ],
+            CompanySettingsValidator.Validate(settings, Chart()));
+    }
+
     [Fact]
     public void RefusesATemplateWithoutANameOrWithTheNameOfAnother()
     {
