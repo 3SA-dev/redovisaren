@@ -186,7 +186,7 @@ public sealed class Ledger : IReadOnlyLedger
     /// <summary>The opening balance of each account plus the lines of some vouchers, ordered by account number.</summary>
     private SortedDictionary<string, Money> AddUp(IEnumerable<Voucher> vouchers)
     {
-        var balances = new SortedDictionary<string, Money>(_openingBalances, StringComparer.Ordinal);
+        var balances = new SortedDictionary<string, Money>(_openingBalances, ChartOfAccounts.NumberOrder);
         foreach (var line in vouchers.SelectMany(v => v.Lines))
         {
             balances[line.AccountNumber] = balances.GetValueOrDefault(line.AccountNumber) + line.Amount;
@@ -196,7 +196,7 @@ public sealed class Ledger : IReadOnlyLedger
     }
 
     private static SortedDictionary<string, Money> WithoutZeros(IReadOnlyDictionary<string, Money> balances) =>
-        new(balances.Where(b => !b.Value.IsZero).ToDictionary(), StringComparer.Ordinal);
+        new(balances.Where(b => !b.Value.IsZero).ToDictionary(), ChartOfAccounts.NumberOrder);
 
     /// <summary>How many corrections lead to a voucher from the first voucher of its chain: 0 for one that corrects nothing.</summary>
     private int PositionInChain(Voucher voucher)

@@ -6,7 +6,7 @@ namespace Redovisaren.Core.Accounting;
 /// </summary>
 public sealed class ChartOfAccounts
 {
-    private readonly SortedDictionary<string, Account> _accounts = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, Account> _accounts = new(NumberOrder);
 
     /// <exception cref="ArgumentException">Two accounts have the same number.</exception>
     public ChartOfAccounts(IEnumerable<Account> accounts)
@@ -20,6 +20,12 @@ public sealed class ChartOfAccounts
             }
         }
     }
+
+    /// <summary>
+    /// The order of account numbers in the whole program: character by character, so that it never depends on the
+    /// computer's language settings.
+    /// </summary>
+    public static StringComparer NumberOrder { get; } = StringComparer.Ordinal;
 
     /// <summary>All accounts, ordered by account number.</summary>
     public IEnumerable<Account> Accounts => _accounts.Values;

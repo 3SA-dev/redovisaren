@@ -88,7 +88,7 @@ public abstract class StatementViewModel(BookkeepingFile file, ReportPeriodForm 
             .Where(entry => entry.Kind == StatementEntryKind.Unassigned)
             .SelectMany(entry => entry.Accounts)
             .Select(account => account.Number)
-            .Order(StringComparer.Ordinal));
+            .Order(ChartOfAccounts.NumberOrder));
         return [.. entries.Select(entry => StatementRow.For(entry, chart, explain(entry)))];
     }
 
