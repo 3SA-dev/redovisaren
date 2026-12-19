@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Threading;
 using Redovisaren.App.ViewModels;
 
 namespace Redovisaren.App.Views;
@@ -40,12 +39,8 @@ public partial class VouchersView : UserControl
 
     private void FocusPanel(object? sender, EventArgs e) => FocusPanel();
 
-    /// <summary>
-    /// Puts the cursor on the first control in the panel that takes it. A panel that was just chosen gets its controls
-    /// when WPF lays out the page, so the cursor is moved after that.
-    /// </summary>
-    private void FocusPanel() =>
-        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => KeyboardFocus.MoveToFirst(PanelHost));
+    /// <summary>Puts the cursor on the first control in the panel that takes it.</summary>
+    private void FocusPanel() => KeyboardFocus.MoveToFirstAfterLayout(PanelHost);
 
     private void ScrollToRow(object? sender, VoucherRow row) => List.ScrollIntoView(row);
 }

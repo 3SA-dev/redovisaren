@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace Redovisaren.App.Views;
 
@@ -36,6 +37,13 @@ public static class KeyboardFocus
 
     /// <summary>Puts the cursor on the first control inside an element that takes it, such as a field, a button or a scrolling area.</summary>
     public static void MoveToFirst(UIElement element) => element.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+
+    /// <summary>
+    /// Does <see cref="MoveToFirst"/> once WPF has laid out the page, for an element whose controls are about to be
+    /// shown, such as a panel that was just chosen: a control that is not shown yet cannot take the cursor.
+    /// </summary>
+    public static void MoveToFirstAfterLayout(UIElement element) =>
+        element.Dispatcher.BeginInvoke(DispatcherPriority.Input, () => MoveToFirst(element));
 
     /// <summary>Does <see cref="MoveToFirst"/> on a page as soon as it is shown.</summary>
     public static void MoveToFirstWhenShown(FrameworkElement page) => page.Loaded += (_, _) => MoveToFirst(page);
