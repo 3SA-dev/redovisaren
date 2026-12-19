@@ -9,6 +9,9 @@ namespace Redovisaren.App.ViewModels;
 /// <param name="Open">Makes the part's page, or brings it up to date, from the file as it is now.</param>
 public sealed record BooksSection(string Name, Func<ObservableObject> Open)
 {
+    /// <summary>The name, which a screen reader says for the part, since it says what an item's text is.</summary>
+    public override string ToString() => Name;
+
     /// <summary>A part whose page keeps what the user chose on it, and is brought up to date each time it is chosen.</summary>
     /// <param name="name">The part's name in the list.</param>
     /// <param name="page">The page.</param>

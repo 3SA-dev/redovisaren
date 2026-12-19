@@ -76,7 +76,8 @@
                           SelectedValuePath="Value" SelectedValue="{Binding AccountNumber}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding AccountError}" />
                 <Label Margin="0,12,0,0" Content="{x:Static res:Strings.PaymentMethodLabel}" Target="{Binding ElementName=PaymentMethod}" />
-                <ComboBox x:Name="PaymentMethod" ItemsSource="{Binding PaymentMethods}" DisplayMemberPath="Name" SelectedItem="{Binding PaymentMethod}" />
+                <ComboBox x:Name="PaymentMethod" ItemsSource="{Binding PaymentMethods}" DisplayMemberPath="Name" SelectedItem="{Binding PaymentMethod}"
+                          ItemContainerStyle="{StaticResource NamedItem}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding PaymentMethodError}" />
 
                 <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.LinesHeading}" />
@@ -97,7 +98,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <ComboBox x:Name="Template" ItemsSource="{Binding Templates}" DisplayMemberPath="Name" SelectedItem="{Binding Chosen}"
-                              IsEnabled="{Binding HasTemplates}" />
+                              IsEnabled="{Binding HasTemplates}" ItemContainerStyle="{StaticResource NamedItem}" />
                     <Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static res:Strings.FillFromTemplateButton}" Command="{Binding FillCommand}" />
                 </Grid>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding ChoiceHint}" />

@@ -61,6 +61,13 @@
         <Style x:Key="Status" TargetType="TextBlock" BasedOn="{StaticResource Error}">
             <Setter Property="Foreground" Value="{StaticResource StatusBrush}" />
         </Style>
+        <!--
+            An item of a list of payment methods or templates, which are the core library's records and show their name.
+            A screen reader says what the item's text is, which for a record lists all its values, so it is given the name.
+        -->
+        <Style x:Key="NamedItem" TargetType="ComboBoxItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+        </Style>
         <Style TargetType="Button">
             <Setter Property="Padding" Value="14,5" />
             <Setter Property="MinWidth" Value="90" />
