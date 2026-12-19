@@ -35,6 +35,9 @@ internal static class TestFiles
         return file.Path;
     }
 
+    /// <summary>Creates a file with only what a new file has, closes it and returns its path.</summary>
+    public static string CreateAndClose(TempFolder folder) => CreateAndClose(folder, _ => { });
+
     /// <summary>The kind of file error that <paramref name="action"/> throws.</summary>
     public static BookkeepingFileErrorKind ErrorKindOf(Action action) => Assert.Throws<BookkeepingFileException>(action).Kind;
 
@@ -66,12 +69,15 @@ internal static class TestFiles
     }
 
     /// <summary>The version of a closed file's tables, read directly with SQLite.</summary>
-    public static long VersionOf(string path)
+    public static long VersionOf(string path) => (long)RawScalar(path, "PRAGMA user_version")!;
+
+    /// <summary>The first value that a query gives, read directly with SQLite from a closed file.</summary>
+    public static object? RawScalar(string path, string sql)
     {
         using var connection = RawConnection(path);
         using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA user_version";
-        return (long)command.ExecuteScalar()!;
+        command.CommandText = sql;
+        return command.ExecuteScalar();
     }
 
     /// <summary>Runs every statement and reports the first error, also one after a statement that returns rows.</summary>
@@ -80,6 +86,13 @@ internal static class TestFiles
         using var command = connection.CreateCommand();
         command.CommandText = sql;
         command.RunAll();
+    }
+
+    /// <summary>Runs every statement directly with SQLite on a closed file, as <see cref="RawExecute(SqliteConnection, string)"/> does.</summary>
+    public static void RawExecute(string path, string sql)
+    {
+        using var connection = RawConnection(path);
+        RawExecute(connection, sql);
     }
 
     /// <summary>

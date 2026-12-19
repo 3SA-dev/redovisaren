@@ -17,7 +17,7 @@ public sealed class FileFormatTests : IDisposable
     [Fact]
     public void AFileFromBeforeTemplatesIsUpgradedWhenItIsOpened()
     {
-        var path = CreateAndClose(_folder, _ => { });
+        var path = CreateAndClose(_folder);
         MakeFileOfVersion(path, VersionBeforeTemplates);
 
         using (var file = BookkeepingFile.Open(path))
@@ -35,7 +35,7 @@ public sealed class FileFormatTests : IDisposable
     public void ACopyFromBeforeTemplatesIsReadWithoutChangingItAndRestoredAsAFileOfThisVersion()
     {
         var copy = _folder.File("kopia" + BackupFolder.Extension);
-        File.Copy(CreateAndClose(_folder, _ => { }), copy);
+        File.Copy(CreateAndClose(_folder), copy);
         MakeFileOfVersion(copy, VersionBeforeTemplates);
 
         Assert.Equal(Settings().CompanyName, BookkeepingFile.ReadCopy(copy).CompanyName);
@@ -50,7 +50,7 @@ public sealed class FileFormatTests : IDisposable
     [Fact]
     public void AFileFromBeforeTheLinesOfTheBokslutIsUpgradedWithoutLinesWhenItIsOpened()
     {
-        var path = CreateAndClose(_folder, _ => { });
+        var path = CreateAndClose(_folder);
         MakeFileOfVersion(path, VersionBeforeStatementLines);
 
         using (var file = BookkeepingFile.Open(path))
@@ -86,11 +86,8 @@ public sealed class FileFormatTests : IDisposable
     [Fact]
     public void AFileFromBeforeRevisionsGetsOneWhenItIsOpened()
     {
-        var path = CreateAndClose(_folder, _ => { });
-        using (var raw = RawConnection(path))
-        {
-            RawExecute(raw, "DELETE FROM file_info WHERE key = 'revision'");
-        }
+        var path = CreateAndClose(_folder);
+        RawExecute(path, "DELETE FROM file_info WHERE key = 'revision'");
 
         string first;
         using (var opened = BookkeepingFile.Open(path))
@@ -106,11 +103,8 @@ public sealed class FileFormatTests : IDisposable
     [Fact]
     public void AFileFromBeforeIdsAndRevisionsGetsThemWhenItIsOpened()
     {
-        var path = CreateAndClose(_folder, _ => { });
-        using (var raw = RawConnection(path))
-        {
-            RawExecute(raw, "DELETE FROM file_info WHERE key IN ('id', 'revision')");
-        }
+        var path = CreateAndClose(_folder);
+        RawExecute(path, "DELETE FROM file_info WHERE key IN ('id', 'revision')");
 
         string id;
         string revision;

@@ -16,19 +16,13 @@ public sealed class FileErrorTests : IDisposable
         var text = _folder.File("anteckningar" + BookkeepingFile.Extension);
         File.WriteAllText(text, "Det här är ingen bokföring.");
         var otherDatabase = _folder.File("annan.db");
-        using (var raw = RawConnection(otherDatabase))
-        {
-            RawExecute(raw, "PRAGMA journal_mode = WAL; CREATE TABLE t (x INTEGER);");
-        }
+        RawExecute(otherDatabase, "PRAGMA journal_mode = WAL; CREATE TABLE t (x INTEGER);");
 
         Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Open(text)));
         Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Open(otherDatabase)));
 
         Assert.Equal("Det här är ingen bokföring.", File.ReadAllText(text));
-        using var check = RawConnection(otherDatabase);
-        using var journalMode = check.CreateCommand();
-        journalMode.CommandText = "PRAGMA journal_mode";
-        Assert.Equal("wal", journalMode.ExecuteScalar());
+        Assert.Equal("wal", RawScalar(otherDatabase, "PRAGMA journal_mode"));
     }
 
     [Theory]
@@ -39,11 +33,8 @@ public sealed class FileErrorTests : IDisposable
     [InlineData("INSERT INTO opening_balance VALUES (1, '1910', 9223372036854775807), (1, '2330', 1)")]
     public void RefusesADamagedFile(string damage)
     {
-        var path = CreateAndClose(_folder, _ => { });
-        using (var raw = RawConnection(path))
-        {
-            RawExecute(raw, damage);
-        }
+        var path = CreateAndClose(_folder);
+        RawExecute(path, damage);
 
         Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Open(path)));
     }
@@ -51,11 +42,8 @@ public sealed class FileErrorTests : IDisposable
     [Fact]
     public void RefusesAFileFromANewerVersionOfTheProgramAndLeavesItAsItWas()
     {
-        var path = CreateAndClose(_folder, _ => { });
-        using (var raw = RawConnection(path))
-        {
-            RawExecute(raw, $"PRAGMA user_version = {Schema.Version + 1}");
-        }
+        var path = CreateAndClose(_folder);
+        RawExecute(path, $"PRAGMA user_version = {Schema.Version + 1}");
 
         Assert.Equal(BookkeepingFileErrorKind.NewerVersion, ErrorKindOf(() => BookkeepingFile.Open(path)));
         Assert.Equal(BookkeepingFileErrorKind.NewerVersion, ErrorKindOf(() => BookkeepingFile.ReadCopy(path)));
@@ -65,7 +53,7 @@ public sealed class FileErrorTests : IDisposable
     [Fact]
     public void RefusesAWriteProtectedFileBeforeAnythingIsBooked()
     {
-        var path = CreateAndClose(_folder, _ => { });
+        var path = CreateAndClose(_folder);
         File.SetAttributes(path, FileAttributes.ReadOnly);
         try
         {
@@ -85,17 +73,14 @@ public sealed class FileErrorTests : IDisposable
         var path = CreateAndClose(_folder, file => file.BookWithReceipt(PurchaseWithVat()));
 
         // Another tool removes the file's own protection and adds a voucher that does not balance.
-        using (var raw = RawConnection(path))
-        {
-            RawExecute(raw, """
-                BEGIN;
-                DROP TRIGGER voucher_lines_balance;
-                INSERT INTO voucher_line VALUES (1, 2, 1, '7600', 100, NULL, NULL, NULL);
-                INSERT INTO voucher_line VALUES (1, 2, 2, '2330', -90, NULL, NULL, NULL);
-                INSERT INTO voucher VALUES (1, 2, '2026-04-01', 'Obalans', NULL, '2026-04-01');
-                COMMIT;
-                """);
-        }
+        RawExecute(path, """
+            BEGIN;
+            DROP TRIGGER voucher_lines_balance;
+            INSERT INTO voucher_line VALUES (1, 2, 1, '7600', 100, NULL, NULL, NULL);
+            INSERT INTO voucher_line VALUES (1, 2, 2, '2330', -90, NULL, NULL, NULL);
+            INSERT INTO voucher VALUES (1, 2, '2026-04-01', 'Obalans', NULL, '2026-04-01');
+            COMMIT;
+            """);
 
         var error = Assert.Throws<BookkeepingFileException>(() => BookkeepingFile.Open(path));
 

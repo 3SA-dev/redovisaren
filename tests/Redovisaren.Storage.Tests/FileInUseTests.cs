@@ -25,7 +25,7 @@ public sealed class FileInUseTests : IDisposable
     [Fact]
     public void AFileThatAnotherProgramIsReadingCannotBeOpened()
     {
-        var path = CreateAndClose(_folder, _ => { });
+        var path = CreateAndClose(_folder);
         using var otherProgram = RawConnection(path);
         RawExecute(otherProgram, "BEGIN; SELECT count(*) FROM account;");
 
