@@ -69,9 +69,12 @@
         <!--
             The other columns are as wide as their text, so the name and the line of the bokslut share the rest of
             the width. A name or a line that still does not fit wraps onto another line, and the row grows, instead
-            of being cut off.
+            of being cut off. Unlike the longer lists, this one makes all its rows at once, so that a column gets the
+            width of its longest text, such as "Eget kapital" or "Inaktivt", at once and does not grow while the rows
+            scroll (see DateColumn). The chart of one company is short enough for that.
         -->
-        <DataGrid x:Name="List" Grid.Row="2" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}"
+        <DataGrid x:Name="List" Grid.Row="2" EnableRowVirtualization="False"
+                  ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.ChartOfAccounts}">
             <DataGrid.Columns>
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.NumberColumn}" Binding="{Binding Number}" />
