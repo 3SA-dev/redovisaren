@@ -20,7 +20,7 @@
                 </StackPanel.InputBindings>
                 <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.Settings}" />
 
-                <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{x:Static res:Strings.CompanySection}" />
+                <TextBlock Style="{StaticResource PanelHeading}" Text="{x:Static res:Strings.CompanySection}" />
                 <ContentControl Content="{Binding Company}" Focusable="False" />
 
                 <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.FiscalYearSection}" />

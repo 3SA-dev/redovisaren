@@ -210,7 +210,7 @@
                     </Grid.RowDefinitions>
                     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="16">
-                            <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{x:Static res:Strings.NewVoucherHeading}" />
+                            <TextBlock Style="{StaticResource PanelHeading}" Text="{x:Static res:Strings.NewVoucherHeading}" />
                             <ContentControl Focusable="False" Content="{Binding Header}" />
                             <TabControl Margin="0,16,0,0">
                                 <TabItem Header="{x:Static res:Strings.ReceiptTab}">
@@ -240,7 +240,7 @@
             <Border Style="{StaticResource PanelFrame}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{Binding Heading}">
                     <StackPanel Margin="16">
-                        <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{Binding Heading}" />
+                        <TextBlock Style="{StaticResource PanelHeading}" Text="{Binding Heading}" />
                         <TextBlock Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
                         <Grid Margin="0,0,0,2">
                             <Grid.ColumnDefinitions>
@@ -277,7 +277,7 @@
                     </Grid.RowDefinitions>
                     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="16">
-                            <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{Binding Heading}" />
+                            <TextBlock Style="{StaticResource PanelHeading}" Text="{Binding Heading}" />
                             <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12" Text="{Binding Hint}" />
                             <ContentControl Focusable="False" Content="{Binding Header}" />
                             <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.LinesHeading}" />
