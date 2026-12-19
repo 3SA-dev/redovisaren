@@ -9,6 +9,10 @@
              xmlns:views="clr-namespace:Redovisaren.App.Views"
              AllowDrop="True" Background="Transparent"
              PreviewDragEnter="ShowWhetherFilesCanBeDropped" PreviewDragOver="ShowWhetherFilesCanBeDropped" PreviewDrop="DropFiles">
+    <!-- Ctrl+N shows the form for a new voucher or account on those pages, also while the list of parts has the cursor. -->
+    <UserControl.InputBindings>
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
+    </UserControl.InputBindings>
     <UserControl.Resources>
         <!-- A notice across the window under the heading. -->
         <Style x:Key="NoticeBand" TargetType="Border">

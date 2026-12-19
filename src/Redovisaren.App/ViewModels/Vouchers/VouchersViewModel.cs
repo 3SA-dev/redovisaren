@@ -25,7 +25,7 @@ public sealed class VoucherRow(Voucher voucher)
 /// The vouchers (verifikat) of the fiscal year: the list in number order, and next to it a panel with the form for
 /// a new voucher, the voucher chosen in the list, or the form that corrects it.
 /// </summary>
-public sealed class VouchersViewModel : ObservableObject
+public sealed class VouchersViewModel : ObservableObject, IListWithPanel
 {
     private readonly VoucherBooks _books;
     private readonly VoucherForm _form;

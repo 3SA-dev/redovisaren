@@ -26,7 +26,7 @@ public sealed class AccountRow(Account account)
 /// The chart of accounts: the list of accounts, and next to it a panel with the form for a new account or, when an
 /// account is chosen in the list, the form that changes it.
 /// </summary>
-public sealed class ChartViewModel : ObservableObject
+public sealed class ChartViewModel : ObservableObject, IListWithPanel
 {
     private readonly BookkeepingFile _file;
 

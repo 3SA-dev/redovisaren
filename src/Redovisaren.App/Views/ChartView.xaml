@@ -3,9 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:Redovisaren.App.Resources"
              xmlns:vm="clr-namespace:Redovisaren.App.ViewModels">
-    <UserControl.InputBindings>
-        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
-    </UserControl.InputBindings>
     <UserControl.Resources>
         <!--
             The fields of one account, for a new account and for the chosen one. The number and the name

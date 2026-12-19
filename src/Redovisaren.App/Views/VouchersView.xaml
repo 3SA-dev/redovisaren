@@ -4,9 +4,6 @@
              xmlns:res="clr-namespace:Redovisaren.App.Resources"
              xmlns:vm="clr-namespace:Redovisaren.App.ViewModels"
              xmlns:views="clr-namespace:Redovisaren.App.Views">
-    <UserControl.InputBindings>
-        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
-    </UserControl.InputBindings>
     <UserControl.Resources>
         <!-- The width of the debit and the credit column in the panel. -->
         <GridLength x:Key="AmountWidth">96</GridLength>

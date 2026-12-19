@@ -73,6 +73,7 @@ public sealed class BooksViewModel : ObservableObject
         ];
         _selectedSection = Sections[0];
         _section = _selectedSection.Open();
+        NewCommand = new RelayCommand(() => (Section as IListWithPanel)?.NewCommand.Execute(null), () => Section is IListWithPanel);
         CloseCommand = new RelayCommand(main.CloseFile);
     }
 
@@ -107,6 +108,12 @@ public sealed class BooksViewModel : ObservableObject
         get => _section;
         private set => SetProperty(ref _section, value);
     }
+
+    /// <summary>
+    /// Shows the form for a new item on the page that shows, such as a voucher, if the page has one. It is a key of the
+    /// books and not of the page, so that it works also while the list of parts has the cursor.
+    /// </summary>
+    public ICommand NewCommand { get; }
 
     public ICommand CloseCommand { get; }
 
