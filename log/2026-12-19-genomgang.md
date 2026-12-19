@@ -57,7 +57,7 @@ Efter steg 9 i planen "Plan: resten av fas 1 i Redovisaren" gick jag igenom all 
 
 ## Kvar att avgöra eller göra
 
-- Om programmet ska varna innan text som inte sparats försvinner när en annan del väljs till vänster. Ägaren har fått frågan, och rekommendationen är att göra det som ett eget steg efteråt.
+- Att programmet frågar innan text som inte sparats försvinner när en annan del väljs till vänster. Ägaren valde 19.12 att det görs som ett eget steg efter genomgången.
 - När Windows loggar ut eller stängs av bryr sig WPF inte om att stängningen avbryts, så backupen vid stängningen hinner inte göras. Bokföringen är ändå säker, eftersom varje ändring skrivs i filen i en transaktion, och nästa gång filen öppnas säger meddelandet överst att det som senast ändrades inte finns i någon kopia.
 - När en rapport visar ett konto i huvudboken flyttas markören inte till huvudbokens valda rad, så Tab behövs. Det kräver att listans aktuella cell sätts och behöver provas på Windows.
 - Om en mall från före mallregeln ska stoppa sparandet under Inställningar tills den rättas. En andra buggranskning hittade två hål i rättelsen ovan: en sådan rad som byter namn räknas som ett nytt fel, och en exakt kopia av en rad som redan var fel släpps igenom. Två försök att rätta samma sak har inte räckt, så ägaren har fått frågan (CLAUDE.md regel 37).
