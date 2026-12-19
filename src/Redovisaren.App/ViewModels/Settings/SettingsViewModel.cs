@@ -199,19 +199,19 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Shows each error next to what it is about.</summary>
     private void ShowErrors(IReadOnlyList<SettingsError> errors)
     {
-        var otherErrors = Company.ShowErrors(errors);
-        VatError = MessageAbout(e => e is { PaymentMethodIndex: null, TemplateIndex: null, Kind: SettingsErrorKind.UnknownAccount or SettingsErrorKind.InactiveAccount });
-        PaymentMethodsError = MessageAbout(e => e.Kind == SettingsErrorKind.NoPaymentMethods);
-        ShowRowErrors(PaymentMethods, e => e.PaymentMethodIndex);
-        ShowRowErrors(Templates, e => e.TemplateIndex);
+        Company.ShowErrors(errors);
+        VatError = MessageAbout(e => e.Part == SettingsPart.VatAccounts);
+        PaymentMethodsError = MessageAbout(e => e is { Part: SettingsPart.PaymentMethods, Index: null });
+        ShowRowErrors(PaymentMethods, SettingsPart.PaymentMethods);
+        ShowRowErrors(Templates, SettingsPart.Templates);
 
-        string? MessageAbout(Func<SettingsError, bool> isAbout) => otherErrors.Where(isAbout).Select(Texts.SettingsError).FirstOrDefault();
+        string? MessageAbout(Func<SettingsError, bool> isAbout) => errors.Where(isAbout).Select(Texts.SettingsError).FirstOrDefault();
 
-        void ShowRowErrors(IReadOnlyList<NamedRow> rows, Func<SettingsError, int?> rowOf)
+        void ShowRowErrors(IReadOnlyList<NamedRow> rows, SettingsPart part)
         {
             for (var i = 0; i < rows.Count; i++)
             {
-                rows[i].Error = MessageAbout(e => rowOf(e) == i);
+                rows[i].Error = MessageAbout(e => e.Part == part && e.Index == i);
             }
         }
     }

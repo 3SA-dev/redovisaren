@@ -38,10 +38,10 @@ public sealed class AccountsAndSettingsTests : IDisposable
         {
             Assert.Contains(
                 file.UpdateAccount(InputVat, new Account(InputVat, "Ingående moms", AccountType.Asset, isActive: false)),
-                e => e is { Kind: SettingsErrorKind.InactiveAccount, AccountNumber: InputVat });
+                e => e is { Kind: SettingsErrorKind.InactiveAccount, Part: SettingsPart.VatAccounts, AccountNumber: InputVat });
             Assert.Contains(
                 file.UpdateSettings(Settings() with { PaymentMethods = [new PaymentMethod("Gammal kassa", RetiredAccount)] }),
-                e => e is { Kind: SettingsErrorKind.InactiveAccount, PaymentMethodIndex: 0 });
+                e => e is { Kind: SettingsErrorKind.InactiveAccount, Part: SettingsPart.PaymentMethods, Index: 0 });
         });
 
         using var reopened = BookkeepingFile.Open(path);
@@ -121,7 +121,7 @@ public sealed class AccountsAndSettingsTests : IDisposable
 
             Assert.Contains(
                 file.RemoveAccount(OwnerLoan),
-                e => e is { Kind: SettingsErrorKind.UnknownAccount, AccountNumber: OwnerLoan, PaymentMethodIndex: 1 });
+                e => e is { Kind: SettingsErrorKind.UnknownAccount, Part: SettingsPart.PaymentMethods, Index: 1, AccountNumber: OwnerLoan });
         });
 
         using var reopened = BookkeepingFile.Open(path);
@@ -146,10 +146,10 @@ public sealed class AccountsAndSettingsTests : IDisposable
             Assert.Empty(file.UpdateAccount("2340", new Account("2350", "Kreditkort", AccountType.Liability)));
             Assert.Contains(
                 file.UpdateAccount("6820", new Account("6820", "Molntjänster", AccountType.Expense, isActive: false)),
-                e => e is { Kind: SettingsErrorKind.InactiveAccount, AccountNumber: "6820", TemplateIndex: 0 });
+                e => e is { Kind: SettingsErrorKind.InactiveAccount, Part: SettingsPart.Templates, Index: 0, AccountNumber: "6820" });
             Assert.Contains(
                 file.RemoveAccount("6820"),
-                e => e is { Kind: SettingsErrorKind.UnknownAccount, AccountNumber: "6820", TemplateIndex: 0 });
+                e => e is { Kind: SettingsErrorKind.UnknownAccount, Part: SettingsPart.Templates, Index: 0, AccountNumber: "6820" });
         });
 
         using var reopened = BookkeepingFile.Open(path);
@@ -171,7 +171,7 @@ public sealed class AccountsAndSettingsTests : IDisposable
         {
             Assert.Empty(file.UpdateSettings(Settings() with { Templates = [ServiceTemplate("Gammal mall")] }));
             Assert.Empty(file.UpdateSettings(changed));
-            Assert.Contains(file.UpdateSettings(changed with { CompanyName = " " }), e => e.Kind == SettingsErrorKind.MissingCompanyName);
+            Assert.Contains(file.UpdateSettings(changed with { CompanyName = " " }), e => e is { Kind: SettingsErrorKind.MissingName, Part: SettingsPart.Company });
         });
 
         using var reopened = BookkeepingFile.Open(path);

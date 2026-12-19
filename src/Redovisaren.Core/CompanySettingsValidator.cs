@@ -1,10 +1,14 @@
-using Redovisaren.Core.Entries;
+using Redovisaren.Core.Accounting;
 
 namespace Redovisaren.Core;
 
 public static class CompanySettingsValidator
 {
-    public static IReadOnlyList<SettingsError> Validate(CompanySettings settings, Accounting.ChartOfAccounts chart)
+    /// <summary>
+    /// Everything that stops the settings from being used with a chart, in the order of the settings: the company, the
+    /// VAT accounts, the payment methods and the templates.
+    /// </summary>
+    public static IReadOnlyList<SettingsError> Validate(CompanySettings settings, ChartOfAccounts chart)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(chart);
@@ -12,96 +16,77 @@ public static class CompanySettingsValidator
 
         if (string.IsNullOrWhiteSpace(settings.CompanyName))
         {
-            errors.Add(new SettingsError(SettingsErrorKind.MissingCompanyName));
+            errors.Add(new SettingsError(SettingsErrorKind.MissingName, SettingsPart.Company));
         }
 
-        foreach (var account in new[] { settings.Vat.InputVatAccount, settings.Vat.OutputVatAccount })
+        errors.AddRange(AccountErrors(
+            chart, SettingsPart.VatAccounts, index: null, [settings.Vat.InputVatAccount, settings.Vat.OutputVatAccount]));
+
+        // At least one payment method is needed to book anything.
+        if (settings.PaymentMethods.Count == 0)
         {
-            if (AccountError(chart, account) is { } error)
-            {
-                errors.Add(error);
-            }
+            errors.Add(new SettingsError(SettingsErrorKind.NoPaymentMethods, SettingsPart.PaymentMethods));
         }
 
-        errors.AddRange(PaymentMethodErrors(settings.PaymentMethods, chart));
-        errors.AddRange(TemplateErrors(settings.Templates, chart));
+        errors.AddRange(RowErrors(
+            chart,
+            SettingsPart.PaymentMethods,
+            [.. settings.PaymentMethods.Select(method => (method.Name, new[] { method.AccountNumber }))]));
+        errors.AddRange(RowErrors(
+            chart,
+            SettingsPart.Templates,
+            [.. settings.Templates.Select(template => (template.Name, new[] { template.AccountNumber, template.CounterAccountNumber }))]));
         return errors;
     }
 
     /// <summary>
-    /// At least one payment method is needed to book anything. Each needs a name of its own, and an account that can
-    /// be used, since vouchers are booked on it.
+    /// Each row of a list, such as a payment method, needs a name of its own, and accounts that can be used, since
+    /// vouchers are booked on them.
     /// </summary>
-    private static IEnumerable<SettingsError> PaymentMethodErrors(IReadOnlyList<PaymentMethod> methods, Accounting.ChartOfAccounts chart)
+    private static IEnumerable<SettingsError> RowErrors(ChartOfAccounts chart, SettingsPart part, IReadOnlyList<(string Name, string[] Accounts)> rows)
     {
-        if (methods.Count == 0)
+        for (var i = 0; i < rows.Count; i++)
         {
-            yield return new SettingsError(SettingsErrorKind.NoPaymentMethods);
-        }
-
-        for (var i = 0; i < methods.Count; i++)
-        {
-            var method = methods[i];
-            var earlierNames = methods.Take(i).Select(earlier => earlier.Name);
-            if (NameError(method.Name, earlierNames, SettingsErrorKind.MissingPaymentMethodName, SettingsErrorKind.DuplicatePaymentMethodName) is { } kind)
+            var (name, accounts) = rows[i];
+            if (NameError(name, rows.Take(i).Select(earlier => earlier.Name)) is { } kind)
             {
-                yield return new SettingsError(kind, PaymentMethodIndex: i);
+                yield return new SettingsError(kind, part, i);
             }
 
-            if (AccountError(chart, method.AccountNumber) is { } error)
+            foreach (var error in AccountErrors(chart, part, i, accounts))
             {
-                yield return error with { PaymentMethodIndex = i };
+                yield return error;
             }
         }
     }
 
     /// <summary>
-    /// A template needs a name of its own, and accounts that can be used like the other accounts in the settings,
-    /// since vouchers are booked on them.
+    /// Why a name in a list cannot be used: it is missing, or an earlier name in the list is the same (see
+    /// <see cref="CompanySettings.SameName"/>). Null for a name that can be used.
     /// </summary>
-    private static IEnumerable<SettingsError> TemplateErrors(IReadOnlyList<EntryTemplate> templates, Accounting.ChartOfAccounts chart)
-    {
-        for (var i = 0; i < templates.Count; i++)
-        {
-            var template = templates[i];
-            var earlierNames = templates.Take(i).Select(earlier => earlier.Name);
-            if (NameError(template.Name, earlierNames, SettingsErrorKind.MissingTemplateName, SettingsErrorKind.DuplicateTemplateName) is { } kind)
-            {
-                yield return new SettingsError(kind, TemplateIndex: i);
-            }
-
-            foreach (var account in new[] { template.AccountNumber, template.CounterAccountNumber })
-            {
-                if (AccountError(chart, account) is { } error)
-                {
-                    yield return error with { TemplateIndex = i };
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Why a name in a list, such as the name of a payment method, cannot be used: it is missing, or an earlier name in
-    /// the list is the same (see <see cref="CompanySettings.SameName"/>). Null for a name that can be used.
-    /// </summary>
-    private static SettingsErrorKind? NameError(string name, IEnumerable<string> earlierNames, SettingsErrorKind missing, SettingsErrorKind duplicate)
+    private static SettingsErrorKind? NameError(string name, IEnumerable<string> earlierNames)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return missing;
+            return SettingsErrorKind.MissingName;
         }
 
-        return earlierNames.Any(earlier => CompanySettings.SameName(earlier, name)) ? duplicate : null;
+        return earlierNames.Any(earlier => CompanySettings.SameName(earlier, name)) ? SettingsErrorKind.DuplicateName : null;
     }
 
     /// <summary>An account in the settings must exist and be active, since new vouchers are booked on it.</summary>
-    private static SettingsError? AccountError(Accounting.ChartOfAccounts chart, string number)
+    private static IEnumerable<SettingsError> AccountErrors(ChartOfAccounts chart, SettingsPart part, int? index, IEnumerable<string> numbers)
     {
-        if (!chart.TryGet(number, out var account))
+        foreach (var number in numbers)
         {
-            return new SettingsError(SettingsErrorKind.UnknownAccount, number);
+            if (!chart.TryGet(number, out var account))
+            {
+                yield return new SettingsError(SettingsErrorKind.UnknownAccount, part, index, number);
+            }
+            else if (!account.IsActive)
+            {
+                yield return new SettingsError(SettingsErrorKind.InactiveAccount, part, index, number);
+            }
         }
-
-        return account.IsActive ? null : new SettingsError(SettingsErrorKind.InactiveAccount, number);
     }
 }

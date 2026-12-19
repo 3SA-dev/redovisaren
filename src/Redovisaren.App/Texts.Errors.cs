@@ -37,16 +37,17 @@ public static partial class Texts
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
-    public static string SettingsError(SettingsError error) => error.Kind switch
+    /// <summary>Why the company settings cannot be used, said next to the part of the form that the error is about.</summary>
+    public static string SettingsError(SettingsError error) => (error.Kind, error.Part) switch
     {
-        SettingsErrorKind.MissingCompanyName => Strings.SettingsMissingCompanyName,
-        SettingsErrorKind.UnknownAccount => Format(Strings.SettingsUnknownAccount, error.AccountNumber),
-        SettingsErrorKind.InactiveAccount => Format(Strings.SettingsInactiveAccount, error.AccountNumber),
-        SettingsErrorKind.NoPaymentMethods => Strings.SettingsNoPaymentMethods,
-        SettingsErrorKind.MissingPaymentMethodName => Strings.SettingsMissingPaymentMethodName,
-        SettingsErrorKind.DuplicatePaymentMethodName => Strings.SettingsDuplicatePaymentMethodName,
-        SettingsErrorKind.MissingTemplateName => Strings.SettingsMissingTemplateName,
-        SettingsErrorKind.DuplicateTemplateName => Strings.SettingsDuplicateTemplateName,
+        (SettingsErrorKind.MissingName, SettingsPart.Company) => Strings.SettingsMissingCompanyName,
+        (SettingsErrorKind.MissingName, SettingsPart.PaymentMethods) => Strings.SettingsMissingPaymentMethodName,
+        (SettingsErrorKind.MissingName, SettingsPart.Templates) => Strings.SettingsMissingTemplateName,
+        (SettingsErrorKind.DuplicateName, SettingsPart.PaymentMethods) => Strings.SettingsDuplicatePaymentMethodName,
+        (SettingsErrorKind.DuplicateName, SettingsPart.Templates) => Strings.SettingsDuplicateTemplateName,
+        (SettingsErrorKind.UnknownAccount, _) => Format(Strings.SettingsUnknownAccount, error.AccountNumber),
+        (SettingsErrorKind.InactiveAccount, _) => Format(Strings.SettingsInactiveAccount, error.AccountNumber),
+        (SettingsErrorKind.NoPaymentMethods, _) => Strings.SettingsNoPaymentMethods,
         _ => throw new ArgumentOutOfRangeException(nameof(error)),
     };
 

@@ -29,13 +29,7 @@ public sealed class CompanyForm : ObservableObject
     public CompanySettings Settings(VatAccounts vat, IReadOnlyList<PaymentMethod> paymentMethods, IReadOnlyList<EntryTemplate> templates) =>
         new(Name.Trim(), string.IsNullOrWhiteSpace(BusinessId) ? null : BusinessId.Trim(), vat, paymentMethods, templates);
 
-    /// <summary>Shows next to the fields the errors that are about them.</summary>
-    /// <returns>The other errors, which the page shows elsewhere.</returns>
-    public IReadOnlyList<SettingsError> ShowErrors(IReadOnlyList<SettingsError> errors)
-    {
-        NameError = errors.Where(IsAboutTheFields).Select(Texts.SettingsError).FirstOrDefault();
-        return [.. errors.Where(e => !IsAboutTheFields(e))];
-    }
-
-    private static bool IsAboutTheFields(SettingsError error) => error.Kind == SettingsErrorKind.MissingCompanyName;
+    /// <summary>Shows next to the fields the errors that are about them. The page shows the others elsewhere.</summary>
+    public void ShowErrors(IReadOnlyList<SettingsError> errors) =>
+        NameError = errors.Where(e => e.Part == SettingsPart.Company).Select(Texts.SettingsError).FirstOrDefault();
 }

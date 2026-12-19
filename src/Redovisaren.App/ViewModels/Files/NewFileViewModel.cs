@@ -158,14 +158,14 @@ public sealed class NewFileViewModel : ObservableObject
             ],
             templates: []);
         var errors = CompanySettingsValidator.Validate(settings, new ChartOfAccounts(accounts ?? []));
-        var otherErrors = Company.ShowErrors(errors);
+        Company.ShowErrors(errors);
         if (accounts is null)
         {
             // While an account is wrong the settings cannot find it either, which is shown next to the account already.
             return null;
         }
 
-        Problem = otherErrors.Select(Texts.SettingsError).FirstOrDefault();
+        Problem = errors.Where(e => e.Part != SettingsPart.Company).Select(Texts.SettingsError).FirstOrDefault();
         return errors.Count == 0 ? settings : null;
     }
 }

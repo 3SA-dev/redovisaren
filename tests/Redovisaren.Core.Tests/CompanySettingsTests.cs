@@ -11,8 +11,8 @@ public class CompanySettingsTests
 
         Assert.Equal(
             [
-                new SettingsError(SettingsErrorKind.MissingTemplateName, TemplateIndex: 1),
-                new SettingsError(SettingsErrorKind.DuplicateTemplateName, TemplateIndex: 2),
+                new SettingsError(SettingsErrorKind.MissingName, SettingsPart.Templates, 1),
+                new SettingsError(SettingsErrorKind.DuplicateName, SettingsPart.Templates, 2),
             ],
             CompanySettingsValidator.Validate(settings, Chart()));
     }
@@ -31,8 +31,8 @@ public class CompanySettingsTests
 
         Assert.Equal(
             [
-                new SettingsError(SettingsErrorKind.UnknownAccount, "6999", TemplateIndex: 0),
-                new SettingsError(SettingsErrorKind.InactiveAccount, RetiredAccount, TemplateIndex: 1),
+                new SettingsError(SettingsErrorKind.UnknownAccount, SettingsPart.Templates, 0, "6999"),
+                new SettingsError(SettingsErrorKind.InactiveAccount, SettingsPart.Templates, 1, RetiredAccount),
             ],
             CompanySettingsValidator.Validate(settings, Chart()));
     }
