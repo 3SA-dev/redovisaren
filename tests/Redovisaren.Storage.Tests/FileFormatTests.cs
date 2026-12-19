@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Vat;
 using static Redovisaren.Storage.Tests.TestFiles;
@@ -63,6 +65,24 @@ public sealed class FileFormatTests : IDisposable
         using var reopened = BookkeepingFile.Open(path);
         Assert.True(reopened.Chart().TryGet(Bank, out var bank));
         Assert.Equal(StatementLine.CashAndBank, bank.Line);
+    }
+
+    [Fact]
+    public void TheTablesOfEachVersionStayAsTheyWereReleased()
+    {
+        // Files made with each version exist, and their upgrade starts from the tables they have. Changing
+        // CreateTables or an earlier step would give new files other tables than upgraded files, so a change of
+        // the tables is always a new step last, whose fingerprint is added here.
+        string[] released =
+        [
+            "BD5A7DBF0E4F5C629BEF744D96DF261DFD4A1151AAB99537DD811AC4AE52587C", // 1: CreateTables
+            "3C9E4878828916EB6F814AA25B258022EA8513D28B36E7BAEDE84935FECECCCE", // 2: AddTemplates
+            "EB58BD8FAAD04CFCCDD940FEC1707B85841BB48A934992FCE35DCFA1B052C6E6", // 3: AddStatementLines
+        ];
+
+        string[] now = [Fingerprint(Schema.CreateTables), .. Schema.Upgrades.Select(Fingerprint)];
+
+        Assert.Equal(released, now);
     }
 
     [Fact]
@@ -139,6 +159,9 @@ public sealed class FileFormatTests : IDisposable
 
         RawExecute(raw, $"PRAGMA user_version = {version};");
     }
+
+    /// <summary>The SHA-256 of a version's SQL, the same whichever line endings the source was checked out with.</summary>
+    private static string Fingerprint(string sql) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql.ReplaceLineEndings("\n"))));
 
     /// <summary>Checks that the values of <typeparamref name="TEnum"/> have exactly these names, in any order.</summary>
     private static void AssertStoredNames<TEnum>(params string[] storedNames)
