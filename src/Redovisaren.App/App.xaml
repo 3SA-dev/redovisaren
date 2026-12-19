@@ -14,6 +14,8 @@
         <SolidColorBrush x:Key="DividerBrush" Color="#D4D4D4" />
         <!-- The background of a notice that asks for something to be done, such as a backup. -->
         <SolidColorBrush x:Key="NoticeBrush" Color="#FFF4CE" />
+        <!-- Lies over the page while the program is busy: white that is 70 % opaque, so that the page shows faintly through. -->
+        <SolidColorBrush x:Key="BusyOverlayBrush" Color="#B3FFFFFF" />
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
 
         <!--
@@ -47,7 +49,10 @@
         <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Paragraph}">
             <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
         </Style>
-        <!-- A sentence that is there only sometimes, such as that a voucher is corrected. It takes no room when there is none. -->
+        <!--
+            A sentence that is there only sometimes, such as that a voucher is corrected. It takes no room when there is
+            none. A TextBlock turns a missing text (null) into "", so one trigger covers both.
+        -->
         <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource Paragraph}">
             <Style.Triggers>
                 <Trigger Property="Text" Value="">
@@ -58,19 +63,10 @@
         <Style x:Key="SubtleNote" TargetType="TextBlock" BasedOn="{StaticResource Note}">
             <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
         </Style>
-        <!--
-            An error is always a sentence, never only a colour, and it takes no room when there is none.
-            A TextBlock turns a missing text (null) into "", so one trigger covers both.
-        -->
-        <Style x:Key="Error" TargetType="TextBlock">
+        <!-- An error is always a sentence, never only a colour. It sits close under what it is about. -->
+        <Style x:Key="Error" TargetType="TextBlock" BasedOn="{StaticResource Note}">
             <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,4,0,0" />
-            <Style.Triggers>
-                <Trigger Property="Text" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
-            </Style.Triggers>
         </Style>
         <!-- What the last change did, such as "Inställningarna är sparade." -->
         <Style x:Key="Status" TargetType="TextBlock" BasedOn="{StaticResource Error}">
