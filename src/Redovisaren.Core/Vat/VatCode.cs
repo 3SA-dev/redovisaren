@@ -23,7 +23,7 @@ public enum VatCode
 
     /// <summary>
     /// Service bought from a seller established outside Finland with no Finnish VAT on the invoice.
-    /// The company computes the VAT itself (omvänd skattskyldighet), pays it and deducts it in the
+    /// The company computes the VAT itself (omvänd momsskyldighet), pays it and deducts it in the
     /// same period.
     /// </summary>
     ForeignServicePurchase,

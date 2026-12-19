@@ -594,7 +594,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>_Fri</value>
   </data>
   <data name="ReceiptHint" xml:space="preserve">
-    <value>Skriv beloppet som det står på kvittot. Programmet räknar ut momsen och gör raderna. På en faktura från ett annat land utan finsk moms räknar programmet ut momsen ovanpå beloppet (omvänd moms).</value>
+    <value>Skriv beloppet som det står på kvittot. Programmet räknar ut momsen och gör raderna. På en faktura från ett annat land utan finsk moms räknar programmet ut momsen ovanpå beloppet (omvänd momsskyldighet).</value>
   </data>
   <data name="AmountLabel" xml:space="preserve">
     <value>Be_lopp med moms</value>
@@ -681,7 +681,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inhemskt köp, {0}</value>
   </data>
   <data name="VatForeignServicePurchase" xml:space="preserve">
-    <value>Utländsk tjänst, omvänd moms {0}</value>
+    <value>Utländsk tjänst, omvänd momsskyldighet, {0}</value>
   </data>
   <data name="VatNone" xml:space="preserve">
     <value>Ingen moms</value>

@@ -75,7 +75,7 @@ internal static partial class Program
         Add(chart, new(RetainedEarnings, "Vinst/förlust från tidigare perioder", AccountType.Equity, line: StatementLine.RetainedEarnings));
         Add(chart, new(
             "2620",
-            "Utgående moms på tjänster köpta från länder utanför EU (omvänd skatteskyldighet)",
+            "Utgående moms på tjänster köpta från länder utanför EU (omvänd momsskyldighet)",
             AccountType.Liability,
             line: StatementLine.ShortTermLiabilities));
         Save(main, output, "04-chart-of-accounts.png");
