@@ -41,7 +41,7 @@ public sealed partial class BookkeepingFile
     /// </summary>
     private List<EntryTemplate> ReadTemplates()
     {
-        if (FileVersion() < Schema.FirstVersionWithTemplates)
+        if (!FileHas(Schema.FirstVersionWithTemplates))
         {
             return [];
         }

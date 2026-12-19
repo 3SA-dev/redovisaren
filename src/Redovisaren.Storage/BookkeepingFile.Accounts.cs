@@ -13,7 +13,7 @@ public sealed partial class BookkeepingFile
     /// </summary>
     public ChartOfAccounts Chart()
     {
-        var line = FileVersion() < Schema.FirstVersionWithStatementLines ? "NULL" : "statement_line";
+        var line = FileHas(Schema.FirstVersionWithStatementLines) ? "statement_line" : "NULL";
         return new(Query(
             $"SELECT number, name, type, is_active, {line} FROM account",
             row => new Account(

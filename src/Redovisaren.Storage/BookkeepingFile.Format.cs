@@ -34,6 +34,13 @@ public sealed partial class BookkeepingFile
     private long FileVersion() => Query("PRAGMA user_version", row => row.GetInt64(0)).Single();
 
     /// <summary>
+    /// Whether the file's tables have what a version brought, such as templates. Only a copy that is read without being
+    /// upgraded can lack it.
+    /// </summary>
+    /// <param name="firstVersion">The first version with it, such as <see cref="Schema.FirstVersionWithTemplates"/>.</param>
+    private bool FileHas(int firstVersion) => FileVersion() >= firstVersion;
+
+    /// <summary>
     /// Brings the tables of a file from an older version of the program up to this version, in one change. That
     /// version can no longer open the file afterwards, since the file is newer than the version knows.
     /// </summary>
