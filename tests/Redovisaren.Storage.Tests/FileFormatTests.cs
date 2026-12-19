@@ -68,21 +68,19 @@ public sealed class FileFormatTests : IDisposable
     [Fact]
     public void TheNamesStoredInTheFileStayTheSame()
     {
-        // The file stores these values by name, and it must stay readable for many years. Renaming
-        // one in the code would make every existing file unreadable. Adding a new name is fine.
-        Assert.Equal(["Asset", "Liability", "Equity", "Revenue", "Expense"], Enum.GetNames<AccountType>());
-        Assert.Equal(["None", "DomesticPurchase", "DomesticSale", "ForeignServicePurchase"], Enum.GetNames<VatCode>());
-        Assert.Equal(["Base", "InputVat", "OutputVat"], Enum.GetNames<VatLineRole>());
-        Assert.Equal(["General", "Reduced", "Lowest"], Enum.GetNames<VatRateKind>());
-        Assert.Equal(
-            [
-                "NetTurnover", "ChangeInInventories", "WorkForOwnUse", "OtherOperatingIncome", "MaterialsAndServices", "PersonnelExpenses",
-                "DepreciationAndImpairment", "OtherOperatingExpenses", "FinancialIncomeAndExpenses", "Appropriations", "IncomeTax",
-                "OtherDirectTaxes", "IntangibleAssets", "TangibleAssets", "Investments", "Inventories", "Receivables", "Securities",
-                "CashAndBank", "ShareCapital", "SharePremiumFund", "RevaluationFund", "OtherFunds", "RetainedEarnings",
-                "AccumulatedAppropriations", "Provisions", "LongTermLiabilities", "ShortTermLiabilities",
-            ],
-            Enum.GetNames<StatementLine>());
+        // The file stores these values by name, and it must stay readable for many years. Renaming or
+        // removing one in the code would make every existing file that has it unreadable. A new value is
+        // fine, and is added here too, so that its name is kept from then on. The order does not matter.
+        AssertStoredNames<AccountType>("Asset", "Liability", "Equity", "Revenue", "Expense");
+        AssertStoredNames<VatCode>("None", "DomesticPurchase", "DomesticSale", "ForeignServicePurchase");
+        AssertStoredNames<VatLineRole>("Base", "InputVat", "OutputVat");
+        AssertStoredNames<VatRateKind>("General", "Reduced", "Lowest");
+        AssertStoredNames<StatementLine>(
+            "NetTurnover", "ChangeInInventories", "WorkForOwnUse", "OtherOperatingIncome", "MaterialsAndServices", "PersonnelExpenses",
+            "DepreciationAndImpairment", "OtherOperatingExpenses", "FinancialIncomeAndExpenses", "Appropriations", "IncomeTax",
+            "OtherDirectTaxes", "IntangibleAssets", "TangibleAssets", "Investments", "Inventories", "Receivables", "Securities",
+            "CashAndBank", "ShareCapital", "SharePremiumFund", "RevaluationFund", "OtherFunds", "RetainedEarnings",
+            "AccumulatedAppropriations", "Provisions", "LongTermLiabilities", "ShortTermLiabilities");
     }
 
     [Fact]
@@ -147,4 +145,9 @@ public sealed class FileFormatTests : IDisposable
 
         RawExecute(raw, $"PRAGMA user_version = {version};");
     }
+
+    /// <summary>Checks that the values of <typeparamref name="TEnum"/> have exactly these names, in any order.</summary>
+    private static void AssertStoredNames<TEnum>(params string[] storedNames)
+        where TEnum : struct, Enum =>
+        Assert.Equal(storedNames.Order(StringComparer.Ordinal), Enum.GetNames<TEnum>().Order(StringComparer.Ordinal));
 }
