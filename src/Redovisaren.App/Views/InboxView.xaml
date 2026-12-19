@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:Redovisaren.App.Resources">
     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24,20" MaxWidth="760" HorizontalAlignment="Left">
+        <StackPanel Margin="{StaticResource PageMargin}" MaxWidth="{StaticResource FormWidth}" HorizontalAlignment="Left">
             <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.Inbox}" />
             <TextBlock Style="{StaticResource Paragraph}" Text="{x:Static res:Strings.InboxIntro}" />
             <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.InboxDropHint}" />

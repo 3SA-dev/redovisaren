@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:Redovisaren.App.Resources"
              xmlns:vm="clr-namespace:Redovisaren.App.ViewModels"
-             xmlns:views="clr-namespace:Redovisaren.App.Views">
+             xmlns:views="clr-namespace:Redovisaren.App.Views"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <Application.Resources>
         <!-- Colours. Every text keeps a contrast of at least 4.5:1 against its background (CLAUDE.md rule 27). -->
         <SolidColorBrush x:Key="SubtleTextBrush" Color="#595959" />
@@ -14,6 +15,20 @@
         <!-- The background of a notice that asks for something to be done, such as a backup. -->
         <SolidColorBrush x:Key="NoticeBrush" Color="#FFF4CE" />
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+        <!--
+            The space around a page of the books, and the widest that a form or a page of text gets, so that its lines
+            stay easy to read in a wide window. The bar under a page lines up with the page's margin.
+        -->
+        <Thickness x:Key="PageMargin">24,20</Thickness>
+        <Thickness x:Key="PageBarPadding">24,12</Thickness>
+        <sys:Double x:Key="FormWidth">760</sys:Double>
+        <!-- The same for the pages before a file is open, such as the form for a new file. -->
+        <Thickness x:Key="WelcomeMargin">48,32</Thickness>
+        <Thickness x:Key="WelcomeBarPadding">48,12</Thickness>
+        <sys:Double x:Key="WelcomeWidth">820</sys:Double>
+        <!-- The space between a list and the panel next to it. -->
+        <GridLength x:Key="PanelGap">24</GridLength>
 
         <Style x:Key="PageHeading" TargetType="TextBlock">
             <Setter Property="FontSize" Value="24" />
@@ -117,11 +132,11 @@
         <!--
             The bar under a page or a panel that is saved with one button: what the last save did, why it was not
             saved, and the button, whose text is the bar's content. The view model has Status, Problem and SaveCommand.
-            A page's bar lines up with the page's margin of 24; a panel can give its own padding.
+            A page's bar lines up with the page's margin; a panel can give its own padding.
         -->
         <Style x:Key="SaveBar" TargetType="ContentControl">
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="Padding" Value="24,12" />
+            <Setter Property="Padding" Value="{StaticResource PageBarPadding}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
@@ -139,16 +154,16 @@
         <!--
             The bar under a page that saves a new bookkeeping file, such as the form for a new file: why it was not
             saved, the button that saves it, whose text is the bar's content, and Avbryt. The view model has Problem,
-            SaveCommand and CancelCommand. Enter saves and Esc cancels. The bar lines up with the page's margin of 48
-            and its width of 820.
+            SaveCommand and CancelCommand. Enter saves and Esc cancels. The bar lines up with the page's margin and
+            its width.
         -->
         <Style x:Key="NewFileBar" TargetType="ContentControl">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
-                        <Border Style="{StaticResource ButtonBar}" Padding="48,12">
-                            <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+                        <Border Style="{StaticResource ButtonBar}" Padding="{StaticResource WelcomeBarPadding}">
+                            <StackPanel MaxWidth="{StaticResource WelcomeWidth}" HorizontalAlignment="Left">
                                 <TextBlock Style="{StaticResource Error}" Margin="0,0,0,10" Text="{Binding Problem}" />
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="{TemplateBinding Content}" Command="{Binding SaveCommand}" IsDefault="True" />

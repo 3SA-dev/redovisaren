@@ -14,7 +14,7 @@
         </Grid.RowDefinitions>
         <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
             <!-- Enter in any of the fields saves the settings. -->
-            <StackPanel Margin="24,20" MaxWidth="760" HorizontalAlignment="Left">
+            <StackPanel Margin="{StaticResource PageMargin}" MaxWidth="{StaticResource FormWidth}" HorizontalAlignment="Left">
                 <StackPanel.InputBindings>
                     <KeyBinding Key="Return" Command="{Binding SaveCommand}" />
                 </StackPanel.InputBindings>

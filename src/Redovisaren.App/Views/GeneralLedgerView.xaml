@@ -12,7 +12,7 @@
         </CollectionViewSource>
     </UserControl.Resources>
 
-    <Grid Margin="24,20">
+    <Grid Margin="{StaticResource PageMargin}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />

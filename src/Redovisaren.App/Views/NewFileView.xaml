@@ -14,7 +14,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="48,32" MaxWidth="820" HorizontalAlignment="Left">
+            <StackPanel Margin="{StaticResource WelcomeMargin}" MaxWidth="{StaticResource WelcomeWidth}" HorizontalAlignment="Left">
                 <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.NewFileHeading}" />
                 <TextBlock Style="{StaticResource Paragraph}" Text="{x:Static res:Strings.NewFileIntro}" />
 
