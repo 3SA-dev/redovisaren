@@ -23,8 +23,8 @@ public sealed class AccountRow(Account account)
 }
 
 /// <summary>
-/// The chart of accounts: the list of accounts, a form for a new account, and a form that changes
-/// the account chosen in the list.
+/// The chart of accounts: the list of accounts, and next to it a panel with the form for a new account or, when an
+/// account is chosen in the list, the form that changes it.
 /// </summary>
 public sealed class ChartViewModel : ObservableObject
 {
@@ -33,14 +33,21 @@ public sealed class ChartViewModel : ObservableObject
     public ChartViewModel(BookkeepingFile file)
     {
         _file = file;
+        NewCommand = new RelayCommand(ShowNewAccount);
         AddCommand = new RelayCommand(Add);
         SaveCommand = new RelayCommand(Save, () => ChosenAccount is not null);
         RemoveCommand = new RelayCommand(Remove, () => ChosenAccount is { CanChangeNumberAndType: true });
         Reload(selectedNumber: null);
     }
 
-    /// <summary>Tells the page that an account was added, so that it can put the cursor back in the first field.</summary>
-    public event EventHandler? AccountAdded;
+    /// <summary>Tells the page that the panel shows the form for a new account, so that it can put the cursor there.</summary>
+    public event EventHandler? NewAccountShown;
+
+    /// <summary>
+    /// Tells the page the row of an account that was just added, so that it can scroll to it. The row is not chosen,
+    /// since the form stays for the next account, so the list does not scroll to it by itself.
+    /// </summary>
+    public event EventHandler<AccountRow>? RowAdded;
 
     public IReadOnlyList<AccountRow> Accounts
     {
@@ -48,7 +55,7 @@ public sealed class ChartViewModel : ObservableObject
         private set => SetProperty(ref field, value);
     } = [];
 
-    /// <summary>The account chosen in the list.</summary>
+    /// <summary>The account chosen in the list, or null while the panel shows the form for a new account.</summary>
     public AccountRow? Selected
     {
         get;
@@ -73,17 +80,22 @@ public sealed class ChartViewModel : ObservableObject
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(HasSelection));
+                OnPropertyChanged(nameof(ShowsNewAccount));
                 OnPropertyChanged(nameof(SelectionHint));
             }
         }
     }
 
+    /// <summary>Whether an account is chosen, so that the panel shows it.</summary>
     public bool HasSelection => ChosenAccount is not null;
 
-    /// <summary>What can be done with the chosen account, or how to choose one.</summary>
-    public string SelectionHint => ChosenAccount switch
+    /// <summary>Whether no account is chosen, so that the panel shows the form for a new account.</summary>
+    public bool ShowsNewAccount => ChosenAccount is null;
+
+    /// <summary>What can be changed in the chosen account, or null while none is chosen.</summary>
+    public string? SelectionHint => ChosenAccount switch
     {
-        null => Strings.SelectAccountHint,
+        null => null,
         { CanChangeNumberAndType: true } => Strings.UnusedAccountHint,
         _ => Strings.UsedAccountHint,
     };
@@ -102,6 +114,8 @@ public sealed class ChartViewModel : ObservableObject
         private set => SetProperty(ref field, value);
     }
 
+    public ICommand NewCommand { get; }
+
     public ICommand AddCommand { get; }
 
     public ICommand SaveCommand { get; }
@@ -118,9 +132,10 @@ public sealed class ChartViewModel : ObservableObject
 
         _file.AddAccount(account);
         NewAccount.Clear();
-        Reload(account.Number);
+        Reload(selectedNumber: null);
         Status = Texts.Format(Strings.AccountAdded, Texts.Account(account));
-        AccountAdded?.Invoke(this, EventArgs.Empty);
+        RowAdded?.Invoke(this, Accounts.Single(row => row.Number == account.Number));
+        ShowNewAccount();
     }
 
     private void Save()
@@ -152,6 +167,14 @@ public sealed class ChartViewModel : ObservableObject
 
         Reload(selectedNumber: null);
         Status = Texts.Format(Strings.AccountRemoved, Texts.Account(account));
+        ShowNewAccount();
+    }
+
+    /// <summary>Shows the form for a new account in the panel, and lets the page put the cursor in it.</summary>
+    private void ShowNewAccount()
+    {
+        Selected = null;
+        NewAccountShown?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Shows why the settings refused a change to an account, if they did.</summary>

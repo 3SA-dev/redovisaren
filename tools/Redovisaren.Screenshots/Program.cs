@@ -70,14 +70,15 @@ internal static partial class Program
         }
 
         // Made-up long names. The first fits on its row. The second has to wrap, both in the list and in the
-        // form for the chosen account, since the account added last is the chosen one. The line of the retained
-        // earnings has a long name too. The debt to the owner has no line yet, as in every new file.
+        // form for the chosen account, so it is chosen after it is added. The line of the retained earnings has a
+        // long name too. The debt to the owner has no line yet, as in every new file.
         Add(chart, new(RetainedEarnings, "Vinst/förlust från tidigare perioder", AccountType.Equity, line: StatementLine.RetainedEarnings));
         Add(chart, new(
             "2620",
             "Utgående moms på tjänster köpta från länder utanför EU (omvänd momsskyldighet)",
             AccountType.Liability,
             line: StatementLine.ShortTermLiabilities));
+        chart.Selected = chart.Accounts.Single(row => row.Number == "2620");
         Save(main, output, "04-chart-of-accounts.png");
 
         // Made-up opening balances: first with a mistake of each kind, then with two digits swapped, and then right.

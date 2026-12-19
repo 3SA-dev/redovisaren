@@ -326,6 +326,9 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="NewAccountHeading" xml:space="preserve">
     <value>Nytt konto</value>
   </data>
+  <data name="NewAccountButton" xml:space="preserve">
+    <value>_Nytt konto (Ctrl+N)</value>
+  </data>
   <data name="AccountNumberLabel" xml:space="preserve">
     <value>N_ummer</value>
   </data>

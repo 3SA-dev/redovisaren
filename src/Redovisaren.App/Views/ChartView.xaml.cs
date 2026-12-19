@@ -9,22 +9,26 @@ public partial class ChartView : UserControl
     public ChartView()
     {
         InitializeComponent();
-        DataContextChanged += ListenForNewAccounts;
+        DataContextChanged += ListenToChart;
     }
 
-    private void ListenForNewAccounts(object sender, DependencyPropertyChangedEventArgs e)
+    private void ListenToChart(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (e.OldValue is ChartViewModel oldChart)
         {
-            oldChart.AccountAdded -= FocusNewAccount;
+            oldChart.NewAccountShown -= FocusNewAccount;
+            oldChart.RowAdded -= ScrollToRow;
         }
 
         if (e.NewValue is ChartViewModel chart)
         {
-            chart.AccountAdded += FocusNewAccount;
+            chart.NewAccountShown += FocusNewAccount;
+            chart.RowAdded += ScrollToRow;
         }
     }
 
-    /// <summary>Puts the cursor in the first field again, so that the next account can be typed at once.</summary>
-    private void FocusNewAccount(object? sender, EventArgs e) => KeyboardFocus.MoveToFirst(NewAccountFields);
+    /// <summary>Puts the cursor in the first field of the form for a new account, so that an account can be typed at once.</summary>
+    private void FocusNewAccount(object? sender, EventArgs e) => KeyboardFocus.MoveToFirstAfterLayout(NewAccountFields);
+
+    private void ScrollToRow(object? sender, AccountRow row) => List.ScrollIntoView(row);
 }
