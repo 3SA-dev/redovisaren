@@ -36,7 +36,7 @@ public static class KeyboardFocus
         && InputManager.Current.MostRecentInputDevice is KeyboardDevice;
 
     /// <summary>Puts the cursor on the first control inside an element that takes it, such as a field, a button or a scrolling area.</summary>
-    public static void MoveToFirst(UIElement element) => element.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+    private static void MoveToFirst(UIElement element) => element.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
 
     /// <summary>
     /// Does <see cref="MoveToFirst"/> once WPF has laid out the page, for an element whose controls are about to be

@@ -40,14 +40,11 @@ public sealed class ChartViewModel : ObservableObject, IListWithPanel
         Reload(selectedNumber: null);
     }
 
-    /// <summary>Tells the page that the panel shows the form for a new account, so that it can put the cursor there.</summary>
-    public event EventHandler? NewAccountShown;
+    /// <inheritdoc/>
+    public event EventHandler? PanelShown;
 
-    /// <summary>
-    /// Tells the page the row of an account that was just added, so that it can scroll to it. The row is not chosen,
-    /// since the form stays for the next account, so the list does not scroll to it by itself.
-    /// </summary>
-    public event EventHandler<AccountRow>? RowAdded;
+    /// <inheritdoc/>
+    public event EventHandler<object>? RowAdded;
 
     public IReadOnlyList<AccountRow> Accounts
     {
@@ -174,7 +171,7 @@ public sealed class ChartViewModel : ObservableObject, IListWithPanel
     private void ShowNewAccount()
     {
         Selected = null;
-        NewAccountShown?.Invoke(this, EventArgs.Empty);
+        PanelShown?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Shows why the settings refused a change to an account, if they did.</summary>

@@ -43,14 +43,11 @@ public sealed class VouchersViewModel : ObservableObject, IListWithPanel
         NewCommand = new RelayCommand(ShowForm);
     }
 
-    /// <summary>Tells the page that the panel shows something that the owner did not choose in the list, so that it can put the cursor there.</summary>
+    /// <inheritdoc/>
     public event EventHandler? PanelShown;
 
-    /// <summary>
-    /// Tells the page the row of a voucher that the form just booked, so that it can scroll to it. The row is not
-    /// chosen, since the form stays for the next voucher, so the list does not scroll to it by itself.
-    /// </summary>
-    public event EventHandler<VoucherRow>? RowAdded;
+    /// <inheritdoc/>
+    public event EventHandler<object>? RowAdded;
 
     public IReadOnlyList<VoucherRow> Rows
     {
