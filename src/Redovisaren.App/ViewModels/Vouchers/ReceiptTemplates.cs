@@ -102,10 +102,7 @@ public sealed class ReceiptTemplates : ObservableObject
         _receipt.Fill(template);
     }
 
-    /// <summary>
-    /// Saves the receipt as a template, in place of a template with the same name. The rest of the settings are read
-    /// from the file again, so that they are saved as they are.
-    /// </summary>
+    /// <summary>Saves the receipt as a template, in place of a template with the same name.</summary>
     private void Save()
     {
         ClearStatus();
@@ -117,9 +114,8 @@ public sealed class ReceiptTemplates : ObservableObject
             return;
         }
 
-        var settings = _books.File.Settings();
-        var saved = settings.WithTemplate(template);
-        var errors = _books.File.UpdateSettings(saved);
+        var countBefore = _books.Templates().Count;
+        var errors = _books.File.SaveTemplate(template);
         if (errors.Count > 0)
         {
             Problem = Texts.SettingsError(errors[0]);
@@ -127,8 +123,8 @@ public sealed class ReceiptTemplates : ObservableObject
         }
 
         // A template with the name of another takes its place, so there are as many templates as before.
-        var changedOne = saved.Templates.Count == settings.Templates.Count;
         Templates = _books.Templates();
+        var changedOne = Templates.Count == countBefore;
         Status = Texts.SavedNow(changedOne ? Strings.TemplateChanged : Strings.TemplateSaved, template.Name);
     }
 }

@@ -73,7 +73,8 @@ public sealed partial class BookkeepingFile
         // break them. They are checked against the changed account under its present number.
         var asChanged = new Account(number, changed.Name, changed.Type, changed.IsActive, changed.Line);
         var chartAfterChange = new ChartOfAccounts(chart.Accounts.Select(a => a.Number == number ? asChanged : a));
-        return WriteIfSettingsHold(Settings(), chartAfterChange, transaction => Execute(
+        var errors = CompanySettingsValidator.ChartChangeErrors(Settings(), chart, chartAfterChange);
+        return WriteIfNoErrors(errors, transaction => Execute(
             transaction,
             """
             UPDATE account SET number = $number, name = $name, type = $type, is_active = $active, statement_line = $line
@@ -95,9 +96,9 @@ public sealed partial class BookkeepingFile
         }
 
         var chartAfterChange = new ChartOfAccounts(chart.Accounts.Where(a => a.Number != number));
-        return WriteIfSettingsHold(
-            Settings(),
-            chartAfterChange,
+        var errors = CompanySettingsValidator.ChartChangeErrors(Settings(), chart, chartAfterChange);
+        return WriteIfNoErrors(
+            errors,
             transaction => Execute(transaction, "DELETE FROM account WHERE number = $number", ("$number", number)));
     }
 

@@ -180,7 +180,7 @@ public sealed class AccountsAndSettingsTests : IDisposable
     }
 
     [Fact]
-    public void SettingsThatWereAlreadyWrongStopNoOtherChange()
+    public void AnOldWrongTemplateStopsOnlyTheSettingsUntilItIsPutRight()
     {
         // A template saved before its VAT code had to fit its account: VAT on sales on a cost account.
         var path = CreateAndClose(_folder, file =>
@@ -189,20 +189,26 @@ public sealed class AccountsAndSettingsTests : IDisposable
             Assert.Empty(file.UpdateSettings(Settings() with { Templates = [ServiceTemplate("Första mall"), ServiceTemplate("Gammal mall")] }));
         });
         RawExecute(path, "UPDATE entry_template SET vat_code = 'DomesticSale' WHERE name = 'Gammal mall'");
+        var oldError = new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 1, ItServices);
 
         using var file = BookkeepingFile.Open(path);
 
+        // The chart and the templates saved from receipts are refused only for what they break themselves.
         Assert.Empty(file.UpdateAccount("6810", new Account("6810", "Molntjänster och webbhotell", AccountType.Expense)));
         Assert.Empty(file.RemoveAccount("6810"));
-        Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(ServiceTemplate("Ny mall"))));
-        var wrongTemplate = ServiceTemplate("Fel mall") with { VatCode = VatCode.DomesticSale };
+        Assert.Empty(file.SaveTemplate(ServiceTemplate("Ny mall")));
         Assert.Equal(
-            new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 3, ItServices),
-            Assert.Single(file.UpdateSettings(file.Settings().WithTemplate(wrongTemplate))));
+            oldError with { Index = 3 },
+            Assert.Single(file.SaveTemplate(ServiceTemplate("Fel mall") with { VatCode = VatCode.DomesticSale })));
 
-        // The old template moves up when the one before it is removed, and is still the same old error.
-        Assert.Empty(file.UpdateSettings(file.Settings() with { Templates = [.. file.Settings().Templates.Skip(1)] }));
-        Assert.Equal(["Gammal mall", "Ny mall"], file.Settings().Templates.Select(t => t.Name));
+        // The settings are saved only once the old template is put right, and the error is about its row.
+        Assert.Equal(oldError, Assert.Single(file.UpdateSettings(file.Settings() with { CompanyName = "Nytt namn Ab" })));
+        Assert.Equal(
+            oldError with { Index = 0 },
+            Assert.Single(file.UpdateSettings(file.Settings() with { Templates = [.. file.Settings().Templates.Skip(1)] })));
+        Assert.Empty(file.SaveTemplate(ServiceTemplate("Gammal mall")));
+        Assert.Empty(file.UpdateSettings(file.Settings() with { CompanyName = "Nytt namn Ab" }));
+        Assert.Equal(["Första mall", "Gammal mall", "Ny mall"], file.Settings().Templates.Select(t => t.Name));
     }
 
     [Fact]

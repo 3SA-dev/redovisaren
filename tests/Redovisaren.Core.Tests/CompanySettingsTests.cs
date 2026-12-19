@@ -1,3 +1,4 @@
+using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Vat;
 using static Redovisaren.Tests.TestBooks;
 
@@ -109,24 +110,41 @@ public class CompanySettingsTests
     }
 
     [Fact]
-    public void AChangeBreaksOnlyWhatWasNotAlreadyWrong()
+    public void AChangeOfTheChartIsRefusedOnlyForWhatItBreaks()
     {
         // The second template has VAT on sales on a cost account, as a template saved before the rule could have.
-        var oldWrong = ServiceTemplate("Gammal mall") with { VatCode = VatCode.DomesticSale };
-        var settings = Settings() with { Templates = [ServiceTemplate("Molntjänst"), oldWrong] };
-        var newWrong = ServiceTemplate("Ny mall") with { VatCode = VatCode.DomesticSale };
+        var settings = Settings() with
+        {
+            Templates = [ServiceTemplate("Molntjänst"), ServiceTemplate("Gammal mall") with { VatCode = VatCode.DomesticSale }],
+        };
 
-        Assert.Empty(NewErrors(settings with { CompanyName = "Nytt namn Ab" }));
-        Assert.Empty(NewErrors(settings with { Templates = [oldWrong] }));
+        Assert.Empty(ErrorsWith(new Account(ItServices, "IT-tjänster och webbhotell", AccountType.Expense)));
+        Assert.Equal(
+            [
+                new SettingsError(SettingsErrorKind.InactiveAccount, SettingsPart.Templates, 0, ItServices),
+                new SettingsError(SettingsErrorKind.InactiveAccount, SettingsPart.Templates, 1, ItServices),
+            ],
+            ErrorsWith(new Account(ItServices, "IT-tjänster", AccountType.Expense, isActive: false)));
+
+        // As a revenue account it fits the old template, but no longer the first.
+        Assert.Equal(
+            [new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 0, ItServices)],
+            ErrorsWith(new Account(ItServices, "IT-tjänster", AccountType.Revenue)));
+
+        IReadOnlyList<SettingsError> ErrorsWith(Account changed) => CompanySettingsValidator.ChartChangeErrors(
+            settings, Chart(), new ChartOfAccounts(Accounts().Select(a => a.Number == changed.Number ? changed : a)));
+    }
+
+    [Fact]
+    public void ATemplateIsRefusedOnlyForWhatIsWrongWithItself()
+    {
+        var oldWrong = ServiceTemplate("Gammal mall") with { VatCode = VatCode.DomesticSale };
+        var settings = Settings() with { Templates = [oldWrong, ServiceTemplate("Ny mall")] };
+
+        Assert.Empty(CompanySettingsValidator.TemplateErrors(settings, Chart(), 1));
         Assert.Equal(
             [new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 1, ItServices)],
-            NewErrors(settings with { Templates = [ServiceTemplate("Molntjänst"), newWrong] }));
-        Assert.Equal(
-            [new SettingsError(SettingsErrorKind.MissingName, SettingsPart.Company)],
-            NewErrors(settings with { CompanyName = " " }));
-
-        IReadOnlyList<SettingsError> NewErrors(CompanySettings changed) =>
-            CompanySettingsValidator.NewErrors(settings, Chart(), changed, Chart());
+            CompanySettingsValidator.TemplateErrors(settings with { Templates = [oldWrong, oldWrong with { Name = "Ny mall" }] }, Chart(), 1));
     }
 
     [Fact]

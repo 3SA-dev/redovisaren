@@ -1,6 +1,5 @@
 using Microsoft.Data.Sqlite;
 using Redovisaren.Core;
-using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
 using Redovisaren.Core.Vat;
 
@@ -29,11 +28,27 @@ public sealed partial class BookkeepingFile
     }
 
     /// <summary>Replaces the company settings. On errors nothing is written.</summary>
-    /// <returns>What the new settings break that the settings in the file did not already break.</returns>
+    /// <returns>
+    /// Everything that is wrong with the new settings (see <see cref="CompanySettingsValidator.Validate"/>), also what
+    /// was already wrong in the file, so that the settings page shows it until it is put right.
+    /// </returns>
     public IReadOnlyList<SettingsError> UpdateSettings(CompanySettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return WriteIfSettingsHold(settings, Chart(), transaction => ReplaceSettings(transaction, settings));
+        return WriteIfNoErrors(CompanySettingsValidator.Validate(settings, Chart()), transaction => ReplaceSettings(transaction, settings));
+    }
+
+    /// <summary>
+    /// Saves a template made from a receipt, in place of the template with the same name or after the others (see
+    /// <see cref="CompanySettings.WithTemplate"/>). On errors nothing is written.
+    /// </summary>
+    /// <returns>What is wrong with the template (see <see cref="CompanySettingsValidator.TemplateErrors"/>).</returns>
+    public IReadOnlyList<SettingsError> SaveTemplate(EntryTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        var settings = Settings().WithTemplate(template);
+        var errors = CompanySettingsValidator.TemplateErrors(settings, Chart(), settings.Templates.ToList().IndexOf(template));
+        return WriteIfNoErrors(errors, transaction => ReplaceSettings(transaction, settings));
     }
 
     /// <summary>
@@ -102,12 +117,11 @@ public sealed partial class BookkeepingFile
         ("$amount", template.Amount?.Cents));
 
     /// <summary>
-    /// Makes a change unless it breaks the company settings, with the chart as it will be. Returns what it would break:
-    /// what was already wrong in the file does not stop it (see <see cref="CompanySettingsValidator.NewErrors"/>).
+    /// Makes a change if there are no errors, and returns the errors. Each kind of change decides which errors in the
+    /// company settings it answers for.
     /// </summary>
-    private IReadOnlyList<SettingsError> WriteIfSettingsHold(CompanySettings settings, ChartOfAccounts chart, Action<SqliteTransaction> change)
+    private IReadOnlyList<SettingsError> WriteIfNoErrors(IReadOnlyList<SettingsError> errors, Action<SqliteTransaction> change)
     {
-        var errors = CompanySettingsValidator.NewErrors(Settings(), Chart(), settings, chart);
         if (errors.Count == 0)
         {
             Write(change);

@@ -103,6 +103,10 @@ public sealed class SettingsViewModel : ObservableObject
         AddPaymentMethodCommand = new RelayCommand(() => PaymentMethods.Add(new PaymentMethodRow(this, "", accountNumber: null)));
         Templates = [.. settings.Templates.Select(t => new TemplateRow(this, t, Texts.TemplateSummary(t, chart, settings)))];
         SaveCommand = new RelayCommand(Save);
+
+        // What is already wrong, such as a template saved before its VAT code had to fit its account, shows from the
+        // start, since the settings cannot be saved until it is put right.
+        ShowErrors(CompanySettingsValidator.Validate(settings, chart));
     }
 
     public CompanyForm Company { get; } = new();

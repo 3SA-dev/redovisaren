@@ -42,28 +42,24 @@ public static class CompanySettingsValidator
     }
 
     /// <summary>
-    /// What a change breaks: the errors of the settings and the chart after the change (see <see cref="Validate"/>) that
-    /// the settings did not already have with the chart before it. Settings that were already wrong, such as a template
-    /// saved before its VAT code had to fit its account, would otherwise stop every change, with a message about
-    /// something else.
+    /// What a change of the chart breaks in the settings: the errors with the changed chart (see <see cref="Validate"/>)
+    /// that the settings did not have with the chart before. The settings are the same before and after, so an error
+    /// that was already there is the same error, about the same row. A template saved before its VAT code had to fit
+    /// its account then stops no change of the chart; the settings page shows it until it is put right.
     /// </summary>
-    public static IReadOnlyList<SettingsError> NewErrors(
-        CompanySettings settings, ChartOfAccounts chart, CompanySettings changedSettings, ChartOfAccounts changedChart)
+    public static IReadOnlyList<SettingsError> ChartChangeErrors(CompanySettings settings, ChartOfAccounts chart, ChartOfAccounts changedChart)
     {
-        var wrongAlready = Validate(settings, chart).Select(error => KeyOf(error, settings)).ToHashSet();
-        return [.. Validate(changedSettings, changedChart).Where(error => !wrongAlready.Contains(KeyOf(error, changedSettings)))];
+        var wrongAlready = Validate(settings, chart);
+        return [.. Validate(settings, changedChart).Where(error => !wrongAlready.Contains(error))];
     }
 
     /// <summary>
-    /// What tells an error apart from the others: the error, with the payment method or the template that it is about
-    /// in place of the row's place in its list, which changes when a row before it is removed.
+    /// What is wrong with one of the templates (see <see cref="Validate"/>), counted from 0. A template is saved on its
+    /// own, from a receipt, so what is wrong with the rest of the settings, such as a template saved before its VAT code
+    /// had to fit its account, does not stop it; the settings page shows that until it is put right.
     /// </summary>
-    private static (SettingsError Error, object? Row) KeyOf(SettingsError error, CompanySettings settings) => error switch
-    {
-        { Part: SettingsPart.PaymentMethods, Index: { } index } => (error with { Index = null }, settings.PaymentMethods[index]),
-        { Part: SettingsPart.Templates, Index: { } index } => (error with { Index = null }, settings.Templates[index]),
-        _ => (error, null),
-    };
+    public static IReadOnlyList<SettingsError> TemplateErrors(CompanySettings settings, ChartOfAccounts chart, int index) =>
+        [.. Validate(settings, chart).Where(error => error.Part == SettingsPart.Templates && error.Index == index)];
 
     /// <summary>
     /// A template's VAT code must fit the type of its account (see <see cref="EntryVat.Fits"/>), or every receipt filled
