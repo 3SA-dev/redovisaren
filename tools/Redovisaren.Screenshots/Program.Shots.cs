@@ -14,6 +14,19 @@ namespace Redovisaren.Screenshots;
 internal static partial class Program
 {
     /// <summary>
+    /// The screenshots of a run, numbered in the order they are taken, so that a new step does not mean numbering the
+    /// later ones again by hand.
+    /// </summary>
+    private sealed class Shots(MainViewModel main, string output)
+    {
+        private int _taken;
+
+        /// <summary>Draws the window as <see cref="Save"/> does, to a file with the next number and the name.</summary>
+        public void Take(string name, bool wholePage = false) =>
+            Save(main, output, string.Create(CultureInfo.InvariantCulture, $"{++_taken:00}-{name}.png"), wholePage);
+    }
+
+    /// <summary>
     /// Draws the program's window, on the page it shows now, to a PNG file. With <paramref name="wholePage"/>,
     /// the window is drawn as tall as the page, so that a form that scrolls shows all of its fields.
     /// </summary>
