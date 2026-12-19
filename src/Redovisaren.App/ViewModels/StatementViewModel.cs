@@ -35,7 +35,8 @@ public sealed record StatementRow(StatementEntry Entry, string Explanation, IRea
     /// <summary>How far the page moves the name in: 0, 1 or 2, as in <see cref="StatementEntry.Level"/>.</summary>
     public int Level => Entry.Level;
 
-    public bool HasAccounts => Accounts.Count > 0;
+    /// <summary>Whether the panel lists accounts behind the amount.</summary>
+    public bool HasDetails => Accounts.Count > 0;
 
     /// <param name="entry">The row.</param>
     /// <param name="chart">The chart of accounts, which names the accounts.</param>
@@ -55,7 +56,7 @@ public sealed record StatementRow(StatementEntry Entry, string Explanation, IRea
 /// </summary>
 /// <param name="showAccount">Shows an account, by its number, in the huvudbok.</param>
 public abstract class StatementViewModel(BookkeepingFile file, ReportPeriodForm period, Action<string> showAccount)
-    : ReportViewModel(file, period, emptyNote: null)
+    : ReportViewModel(file, period, emptyNote: null, Strings.ChooseStatementRow)
 {
     /// <summary>The page's heading, which also names the list.</summary>
     public abstract string Title { get; }
@@ -76,9 +77,6 @@ public abstract class StatementViewModel(BookkeepingFile file, ReportPeriodForm 
         get;
         private set => SetProperty(ref field, value);
     }
-
-    /// <summary>What the panel says while no row is chosen, or null.</summary>
-    public string? PanelHint => Selected is null ? Strings.ChooseStatementRow : null;
 
     /// <summary>The rows of a statement, after saying which of its accounts have no line.</summary>
     /// <param name="entries">The statement's rows.</param>
@@ -104,7 +102,4 @@ public abstract class StatementViewModel(BookkeepingFile file, ReportPeriodForm 
             showAccount(account.Number);
         }
     }
-
-    /// <summary>The panel's hint is there only while no row is chosen.</summary>
-    protected override void OnSelectedChanged() => OnPropertyChanged(nameof(PanelHint));
 }

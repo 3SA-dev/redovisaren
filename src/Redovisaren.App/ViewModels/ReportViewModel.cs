@@ -26,14 +26,19 @@ public abstract record ReportRow(int? VoucherNumber, bool IsTotal)
 public abstract class ReportViewModel : ObservableObject
 {
     private readonly string? _emptyNote;
+    private readonly string? _panelHint;
 
     /// <param name="period">The days that the report shows.</param>
     /// <param name="emptyNote">What the page says when the report has no rows, or null for a report that always has rows.</param>
-    protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, string? emptyNote)
+    /// <param name="panelHint">
+    /// What the panel next to the list says while no row is chosen, or null for a report without a panel.
+    /// </param>
+    protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, string? emptyNote, string? panelHint)
     {
         File = file;
         Period = period;
         _emptyNote = emptyNote;
+        _panelHint = panelHint;
         OpenCommand = new RelayCommand(row => Open((ReportRow)row!), row => row is ReportRow reportRow && CanOpen(reportRow));
     }
 
@@ -61,13 +66,16 @@ public abstract class ReportViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnSelectedChanged();
+                OnPropertyChanged(nameof(PanelHint));
             }
         }
     }
 
     /// <summary>A sentence instead of the rows when the report has none, or null.</summary>
     public string? EmptyNote => Rows.Count == 0 ? _emptyNote : null;
+
+    /// <summary>What the panel next to the list says while no row is chosen, or null.</summary>
+    public string? PanelHint => Selected is null ? _panelHint : null;
 
     /// <summary>Opens what the row that it is given leads to, such as the chosen row of a list.</summary>
     public ICommand OpenCommand { get; }
@@ -93,17 +101,13 @@ public abstract class ReportViewModel : ObservableObject
 
     /// <summary>Opens what a row leads to. Called only for a row that <see cref="CanOpen"/> lets through.</summary>
     protected abstract void Open(ReportRow row);
-
-    /// <summary>Called when another row is chosen, or none.</summary>
-    protected virtual void OnSelectedChanged()
-    {
-    }
 }
 
 /// <summary>A report whose rows open their vouchers on the vouchers page: the dagbok, the huvudbok and the VAT report.</summary>
 /// <param name="showVoucher">Opens a voucher, by its number, on the vouchers page.</param>
-public abstract class VoucherReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string? emptyNote)
-    : ReportViewModel(file, period, emptyNote)
+public abstract class VoucherReportViewModel(
+    BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string? emptyNote, string? panelHint)
+    : ReportViewModel(file, period, emptyNote, panelHint)
 {
     protected override bool CanOpen(ReportRow row) => row.VoucherNumber is not null;
 

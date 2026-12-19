@@ -229,6 +229,31 @@
             </Style.Triggers>
         </Style>
         <!--
+            The panel next to a report's list for the chosen row, such as a field of the VAT report: the header, if
+            there is one, above the row's name, what the row holds, and the list that is the panel's content, with the
+            hint in Tag under it. The list takes the height that is left and scrolls. The list and the hint are there
+            only when the row has something to list (HasDetails).
+        -->
+        <Style x:Key="ReportPanel" TargetType="HeaderedContentControl">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="HeaderedContentControl">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top">
+                                <TextBlock Style="{StaticResource SubtleNote}" Margin="0,0,0,2" Text="{TemplateBinding Header}" />
+                                <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding Name}" />
+                                <TextBlock Style="{StaticResource Paragraph}" Text="{Binding Explanation}" />
+                            </StackPanel>
+                            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,10,0,0" Text="{TemplateBinding Tag}"
+                                       Visibility="{Binding HasDetails, Converter={StaticResource VisibleWhenTrue}}" />
+                            <ContentPresenter Visibility="{Binding HasDetails, Converter={StaticResource VisibleWhenTrue}}" />
+                        </DockPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!--
             A document in a list, such as a receipt: its file name, a button that opens it, in the inbox one that makes
             a voucher of it, when it can be taken away one that removes it, and a note under it.
         -->

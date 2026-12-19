@@ -52,7 +52,7 @@ public sealed record LedgerRow(
 /// bank statement, and the account of the debt to the owner shows how much the company owes.
 /// </summary>
 public sealed class GeneralLedgerViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
-    : VoucherReportViewModel(file, period, showVoucher, Strings.NoAccountsInPeriod)
+    : VoucherReportViewModel(file, period, showVoucher, Strings.NoAccountsInPeriod, panelHint: null)
 {
     /// <summary>
     /// Chooses the first row of an account, its balance at the start, so that the list scrolls to the account, as when

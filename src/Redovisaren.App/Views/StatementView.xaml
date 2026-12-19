@@ -19,19 +19,12 @@
         </Style>
 
         <!--
-            The panel for the chosen row: its name, what it holds, and the accounts behind its amount, which take the
-            height that is left and scroll. The command that shows an account belongs to the page, not to the row.
+            The panel for the chosen row: its name, what it holds, and the accounts behind its amount. The command that
+            shows an account belongs to the page, not to the row.
         -->
         <DataTemplate DataType="{x:Type vm:StatementRow}">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding Name}" />
-                    <TextBlock Style="{StaticResource Paragraph}" Text="{Binding Explanation}" />
-                </StackPanel>
-                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,10,0,0" Text="{x:Static res:Strings.OpenAccountHint}"
-                           Visibility="{Binding HasAccounts, Converter={StaticResource VisibleWhenTrue}}" />
+            <HeaderedContentControl Style="{StaticResource ReportPanel}" Tag="{x:Static res:Strings.OpenAccountHint}">
                 <DataGrid CanUserSortColumns="False" ItemsSource="{Binding Accounts}"
-                          Visibility="{Binding HasAccounts, Converter={StaticResource VisibleWhenTrue}}"
                           views:RowOpening.Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           AutomationProperties.Name="{x:Static res:Strings.StatementAccountsName}">
                     <DataGrid.Columns>
@@ -41,7 +34,7 @@
                                             HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
                     </DataGrid.Columns>
                 </DataGrid>
-            </DockPanel>
+            </HeaderedContentControl>
         </DataTemplate>
     </UserControl.Resources>
 

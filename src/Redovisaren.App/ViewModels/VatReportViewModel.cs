@@ -36,7 +36,8 @@ public sealed record VatReportRow(string Section, string Name, string Amount, st
     /// <summary>The VAT account that the row is, or null for a field.</summary>
     public string? AccountNumber { get; init; }
 
-    public bool HasEntries => Entries.Count > 0;
+    /// <summary>Whether the panel lists vouchers behind the amount.</summary>
+    public bool HasDetails => Entries.Count > 0;
 
     /// <param name="field">The field and its amount.</param>
     /// <param name="period">The days of the report, which name the rates of the tax on domestic sales.</param>
@@ -75,11 +76,8 @@ public sealed record VatReportRow(string Section, string Name, string Amount, st
 /// MinSkatt; the program sends nothing.
 /// </summary>
 public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
-    : VoucherReportViewModel(file, period, showVoucher, emptyNote: null)
+    : VoucherReportViewModel(file, period, showVoucher, emptyNote: null, Strings.ChooseVatField)
 {
-    /// <summary>What the panel says while no row is chosen, or null.</summary>
-    public string? PanelHint => Selected is null ? Strings.ChooseVatField : null;
-
     /// <summary>That the days of the report are not a whole tax period, or null when they are.</summary>
     public string? PeriodNote
     {
@@ -113,7 +111,4 @@ public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm pe
             .. report.AccountChecks.Select(check => VatReportRow.For(check, books.Chart)),
         ];
     }
-
-    /// <summary>The panel's hint is there only while no row is chosen.</summary>
-    protected override void OnSelectedChanged() => OnPropertyChanged(nameof(PanelHint));
 }
