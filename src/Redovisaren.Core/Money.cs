@@ -87,13 +87,14 @@ public readonly record struct Money(long Cents)
         var cleaned = new StringBuilder(text.Length);
         foreach (var c in text.Trim())
         {
-            // Spaces of any kind are thousands separators; a trailing euro sign is allowed.
+            // Spaces of any kind are thousands separators; a trailing euro sign is allowed. The minus sign, which text
+            // copied from a document can have, counts as a hyphen-minus.
             if (char.IsWhiteSpace(c))
             {
                 continue;
             }
 
-            cleaned.Append(c == '−' ? '-' : c);
+            cleaned.Append(c == '\u2212' ? '-' : c);
         }
 
         var s = cleaned.ToString();
