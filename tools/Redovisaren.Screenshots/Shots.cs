@@ -27,10 +27,11 @@ internal sealed class Shots(MainViewModel main, string output)
     /// Draws the window to a file with the next number and the name. With <paramref name="wholePage"/>, the window is
     /// drawn as tall as the page, so that a form that scrolls shows all of its fields.
     /// </summary>
-    public void Take(string name, bool wholePage = false)
+    public void Take(string name, bool wholePage = false) => Save(name, Draw(wholePage));
+
+    private void Save(string name, RenderTargetBitmap bitmap)
     {
         var path = Path.Combine(output, string.Create(CultureInfo.InvariantCulture, $"{++_taken:00}-{name}.png"));
-        var bitmap = Draw(wholePage);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var file = File.Create(path);
@@ -47,21 +48,28 @@ internal sealed class Shots(MainViewModel main, string output)
         var frame = SystemParameters.WindowNonClientFrameThickness;
         var width = window.Width - frame.Left - frame.Right;
         var height = window.Height - frame.Top - frame.Bottom;
-        var content = (UIElement)window.Content;
-        window.Content = null;
-
-        var page = new Border
-        {
-            Background = SystemColors.WindowBrush,
-            Child = content,
-            DataContext = main,
-        };
+        var page = ContentOf(window);
+        page.DataContext = main;
         LayOut(page, width, height);
         if (wholePage)
         {
             height = LayOutWholePage(page, width, height);
         }
 
+        return Render(page, width, height);
+    }
+
+    /// <summary>Takes a window's content out of the window, on the window's background, so that it is drawn without the window showing.</summary>
+    private static Border ContentOf(Window window)
+    {
+        var content = (UIElement)window.Content;
+        window.Content = null;
+        return new Border { Background = SystemColors.WindowBrush, Child = content };
+    }
+
+    /// <summary>Draws a page that is laid out at a size, at 1.5 times the size, as on a screen with 150 % scaling.</summary>
+    private static RenderTargetBitmap Render(UIElement page, double width, double height)
+    {
         const double dpi = 96 * 1.5;
         var bitmap = new RenderTargetBitmap(
             (int)Math.Ceiling(width * dpi / 96),
