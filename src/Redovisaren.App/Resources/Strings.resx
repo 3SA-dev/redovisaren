@@ -252,7 +252,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inställningar</value>
   </data>
   <data name="ComingLater" xml:space="preserve">
-    <value>Resultaträkning och balansräkning kommer i senare versioner.</value>
+    <value>Bokslutet som PDF, låsning av räkenskapsperioden och nästa räkenskapsperiod kommer i senare versioner.</value>
   </data>
   <data name="OpeningBalances" xml:space="preserve">
     <value>Ingående balanser</value>
@@ -1156,5 +1156,92 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="VatUnplacedNote" xml:space="preserve">
     <value>Ingen moms på verifikat {0} ingår i rapporten, eftersom programmet inte kan föra en del av den till något fält. Den momsen räknar du ut själv.</value>
+  </data>
+  <data name="IncomeStatement" xml:space="preserve">
+    <value>Resultaträkning</value>
+  </data>
+  <data name="BalanceSheet" xml:space="preserve">
+    <value>Balansräkning</value>
+  </data>
+  <data name="StatementCaptionOperatingProfit" xml:space="preserve">
+    <value>Rörelsevinst (-förlust)</value>
+  </data>
+  <data name="StatementCaptionProfitBeforeAppropriationsAndTaxes" xml:space="preserve">
+    <value>Vinst (förlust) före bokslutsdispositioner och skatter</value>
+  </data>
+  <data name="StatementCaptionProfitForThePeriod" xml:space="preserve">
+    <value>Räkenskapsperiodens vinst (förlust)</value>
+  </data>
+  <data name="StatementCaptionAssets" xml:space="preserve">
+    <value>Aktiva</value>
+  </data>
+  <data name="StatementCaptionNonCurrentAssets" xml:space="preserve">
+    <value>Bestående aktiva</value>
+  </data>
+  <data name="StatementCaptionCurrentAssets" xml:space="preserve">
+    <value>Rörliga aktiva</value>
+  </data>
+  <data name="StatementCaptionEquityAndLiabilities" xml:space="preserve">
+    <value>Passiva</value>
+  </data>
+  <data name="StatementCaptionEquity" xml:space="preserve">
+    <value>Eget kapital</value>
+  </data>
+  <data name="StatementCaptionLiabilities" xml:space="preserve">
+    <value>Främmande kapital</value>
+  </data>
+  <data name="StatementSum" xml:space="preserve">
+    <value>{0} sammanlagt</value>
+  </data>
+  <data name="StatementUnassignedRow" xml:space="preserve">
+    <value>Konton utan rad i bokslutet</value>
+  </data>
+  <data name="StatementItemColumn" xml:space="preserve">
+    <value>Post</value>
+  </data>
+  <data name="StatementReminder" xml:space="preserve">
+    <value>Uppställningen följer ett mikroföretags bokslut. Jämförelsetal för förra räkenskapsperioden och noter kommer i en senare version. Kontrollera beloppen själv innan du använder dem i bokslutet eller i skattedeklarationen.</value>
+  </data>
+  <data name="StatementUnassignedNote" xml:space="preserve">
+    <value>Konton utan rad i bokslutet: {0}. Välj en rad för dem under Kontoplan. Tills dess står deras belopp på en rad för sig.</value>
+  </data>
+  <data name="BalanceSheetDateNote" xml:space="preserve">
+    <value>Balansräkningen visar ställningen vid slutet av {0}. Räkenskapsperiodens vinst (förlust) räknas från räkenskapsperiodens början, {1}.</value>
+  </data>
+  <data name="IncomeStatementSignHint" xml:space="preserve">
+    <value>Intäkter är över noll och kostnader under noll.</value>
+  </data>
+  <data name="BalanceSheetSignHint" xml:space="preserve">
+    <value>Tillgångar, eget kapital och skulder är över noll, och en förlust är under noll.</value>
+  </data>
+  <data name="ChooseStatementRow" xml:space="preserve">
+    <value>Välj en rad i listan för att se kontona bakom beloppet.</value>
+  </data>
+  <data name="StatementAccountsName" xml:space="preserve">
+    <value>Konton bakom beloppet</value>
+  </data>
+  <data name="OpenAccountHint" xml:space="preserve">
+    <value>Enter eller ett dubbelklick på ett konto visar kontot i huvudboken.</value>
+  </data>
+  <data name="IncomeStatementLineExplanation" xml:space="preserve">
+    <value>Intäkterna minus kostnaderna under perioden på de konton som har den här raden i kontoplanen.</value>
+  </data>
+  <data name="BalanceSheetLineExplanation" xml:space="preserve">
+    <value>Saldona vid periodens slut på de konton som har den här raden i kontoplanen.</value>
+  </data>
+  <data name="IncomeStatementResultExplanation" xml:space="preserve">
+    <value>Intäkterna minus kostnaderna på alla konton i raderna ovanför.</value>
+  </data>
+  <data name="BalanceSheetHeadingExplanation" xml:space="preserve">
+    <value>Rubriken har inget eget belopp. Raderna under den läggs ihop i summan efter dem.</value>
+  </data>
+  <data name="BalanceSheetSumExplanation" xml:space="preserve">
+    <value>Summan av raderna under {0}.</value>
+  </data>
+  <data name="BalanceSheetProfitExplanation" xml:space="preserve">
+    <value>Vinsten eller förlusten i resultaträkningen för {0}, som hör till eget kapital.</value>
+  </data>
+  <data name="StatementUnassignedExplanation" xml:space="preserve">
+    <value>Konton som inte har någon rad i bokslutet. Beloppet ingår i summan närmast under. Välj en rad för kontona under Kontoplan.</value>
   </data>
 </root>

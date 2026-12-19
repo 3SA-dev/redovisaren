@@ -217,7 +217,10 @@
         <Style x:Key="AmountCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
-        <!-- A row of a report, such as the dagbok. A row with sums or a balance at the end is in bold. -->
+        <!--
+            A row of a report, such as the dagbok. A row with sums or a balance at the end is in bold, and so is a
+            heading of the income statement or the balance sheet, as in a bokslut.
+        -->
         <Style x:Key="ReportRow" TargetType="DataGridRow">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsTotal}" Value="True">
@@ -277,6 +280,17 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:GeneralLedgerViewModel}">
             <views:GeneralLedgerView />
+        </DataTemplate>
+        <!--
+            The income statement and the balance sheet look the same, but each has a template of its own, so that the
+            window makes a new view when the other one is chosen. With one template it would hand the view of one page
+            to the other, and the list could clear the row chosen on the page that is left.
+        -->
+        <DataTemplate DataType="{x:Type vm:IncomeStatementViewModel}">
+            <views:StatementView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:BalanceSheetViewModel}">
+            <views:StatementView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:VatReportViewModel}">
             <views:VatReportView />
