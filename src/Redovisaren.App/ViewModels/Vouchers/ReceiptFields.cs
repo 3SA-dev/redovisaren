@@ -148,12 +148,12 @@ public sealed class ReceiptFields : ObservableObject
         Money? amount = withAmount && Money.TryParse(Amount, out var typed) ? typed : null;
         AmountError = withAmount && amount is null ? Strings.AmountNotAnAmount : null;
         ShowMissingChoices();
-        if (AmountError is not null || Vat is not { } vat || AccountNumber is not { } accountNumber || PaymentMethod is not { } paidWith)
+        if (AmountError is not null || Choices() is not { } chosen)
         {
             return null;
         }
 
-        return new EntryTemplate(name, accountNumber, paidWith.AccountNumber, vat.Code, vat.Kind, amount);
+        return new EntryTemplate(name, chosen.AccountNumber, chosen.PaidWith.AccountNumber, chosen.Vat.Code, chosen.Vat.Kind, amount);
     }
 
     /// <summary>
@@ -185,6 +185,10 @@ public sealed class ReceiptFields : ObservableObject
         AmountError = VatError = AccountError = PaymentMethodError = null;
     }
 
+    /// <summary>The VAT code, the account and who paid, or null while one of them is not chosen.</summary>
+    private (VatChoice Vat, string AccountNumber, PaymentMethod PaidWith)? Choices() =>
+        Vat is { } vat && AccountNumber is { } accountNumber && PaymentMethod is { } paidWith ? (vat, accountNumber, paidWith) : null;
+
     /// <summary>Says next to each list where nothing is chosen that a choice is needed.</summary>
     private void ShowMissingChoices()
     {
@@ -214,13 +218,13 @@ public sealed class ReceiptFields : ObservableObject
     /// <summary>Makes the lines of the receipt on a date, or returns null while a field is missing or not an amount.</summary>
     private EntryResult? Build(DateOnly date)
     {
-        if (!Money.TryParse(Amount, out var amount) || Vat is not { } vat || AccountNumber is not { } accountNumber || PaymentMethod is not { } paidWith)
+        if (!Money.TryParse(Amount, out var amount) || Choices() is not { } chosen)
         {
             return null;
         }
 
         // The description is the form's, so the entry gets none; only its lines are used.
-        var entry = new SimpleEntry(date, "", amount, accountNumber, paidWith.AccountNumber, vat.Code, vat.Kind);
+        var entry = new SimpleEntry(date, "", amount, chosen.AccountNumber, chosen.PaidWith.AccountNumber, chosen.Vat.Code, chosen.Vat.Kind);
         return SimpleEntryBuilder.Build(entry, _books.Chart, _books.Settings.Vat, VatRateTable.Finland);
     }
 }
