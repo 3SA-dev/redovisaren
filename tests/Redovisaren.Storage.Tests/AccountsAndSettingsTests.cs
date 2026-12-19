@@ -186,9 +186,9 @@ public sealed class AccountsAndSettingsTests : IDisposable
         var path = CreateAndClose(_folder, file =>
         {
             file.AddAccount(new Account("6810", "Molntjänster", AccountType.Expense));
-            Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(ServiceTemplate("Gammal mall"))));
+            Assert.Empty(file.UpdateSettings(Settings() with { Templates = [ServiceTemplate("Första mall"), ServiceTemplate("Gammal mall")] }));
         });
-        RawExecute(path, "UPDATE entry_template SET vat_code = 'DomesticSale'");
+        RawExecute(path, "UPDATE entry_template SET vat_code = 'DomesticSale' WHERE name = 'Gammal mall'");
 
         using var file = BookkeepingFile.Open(path);
 
@@ -197,8 +197,11 @@ public sealed class AccountsAndSettingsTests : IDisposable
         Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(ServiceTemplate("Ny mall"))));
         var wrongTemplate = ServiceTemplate("Fel mall") with { VatCode = VatCode.DomesticSale };
         Assert.Equal(
-            new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 2, ItServices),
+            new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 3, ItServices),
             Assert.Single(file.UpdateSettings(file.Settings().WithTemplate(wrongTemplate))));
+
+        // The old template moves up when the one before it is removed, and is still the same old error.
+        Assert.Empty(file.UpdateSettings(file.Settings() with { Templates = [.. file.Settings().Templates.Skip(1)] }));
         Assert.Equal(["Gammal mall", "Ny mall"], file.Settings().Templates.Select(t => t.Name));
     }
 

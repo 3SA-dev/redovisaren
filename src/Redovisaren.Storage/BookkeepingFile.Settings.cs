@@ -102,16 +102,12 @@ public sealed partial class BookkeepingFile
         ("$amount", template.Amount?.Cents));
 
     /// <summary>
-    /// Makes a change unless it breaks the company settings, with the chart as it will be. Returns what it would break.
-    /// What was already wrong before the change does not stop it: a template saved before its VAT code had to fit its
-    /// account would otherwise stop every change to the settings and the chart, with a message about something else.
+    /// Makes a change unless it breaks the company settings, with the chart as it will be. Returns what it would break:
+    /// what was already wrong in the file does not stop it (see <see cref="CompanySettingsValidator.NewErrors"/>).
     /// </summary>
-    private List<SettingsError> WriteIfSettingsHold(CompanySettings settings, ChartOfAccounts chart, Action<SqliteTransaction> change)
+    private IReadOnlyList<SettingsError> WriteIfSettingsHold(CompanySettings settings, ChartOfAccounts chart, Action<SqliteTransaction> change)
     {
-        var wrongAlready = CompanySettingsValidator.Validate(Settings(), Chart());
-        var errors = CompanySettingsValidator.Validate(settings, chart)
-            .Where(error => !wrongAlready.Contains(error))
-            .ToList();
+        var errors = CompanySettingsValidator.NewErrors(Settings(), Chart(), settings, chart);
         if (errors.Count == 0)
         {
             Write(change);

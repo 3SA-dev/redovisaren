@@ -42,6 +42,30 @@ public static class CompanySettingsValidator
     }
 
     /// <summary>
+    /// What a change breaks: the errors of the settings and the chart after the change (see <see cref="Validate"/>) that
+    /// the settings did not already have with the chart before it. Settings that were already wrong, such as a template
+    /// saved before its VAT code had to fit its account, would otherwise stop every change, with a message about
+    /// something else.
+    /// </summary>
+    public static IReadOnlyList<SettingsError> NewErrors(
+        CompanySettings settings, ChartOfAccounts chart, CompanySettings changedSettings, ChartOfAccounts changedChart)
+    {
+        var wrongAlready = Validate(settings, chart).Select(error => KeyOf(error, settings)).ToHashSet();
+        return [.. Validate(changedSettings, changedChart).Where(error => !wrongAlready.Contains(KeyOf(error, changedSettings)))];
+    }
+
+    /// <summary>
+    /// What tells an error apart from the others: the error, with the payment method or the template that it is about
+    /// in place of the row's place in its list, which changes when a row before it is removed.
+    /// </summary>
+    private static (SettingsError Error, object? Row) KeyOf(SettingsError error, CompanySettings settings) => error switch
+    {
+        { Part: SettingsPart.PaymentMethods, Index: { } index } => (error with { Index = null }, settings.PaymentMethods[index]),
+        { Part: SettingsPart.Templates, Index: { } index } => (error with { Index = null }, settings.Templates[index]),
+        _ => (error, null),
+    };
+
+    /// <summary>
     /// A template's VAT code must fit the type of its account (see <see cref="EntryVat.Fits"/>), or every receipt filled
     /// in from it would be refused. An account that is not in the chart is an error of its own.
     /// </summary>

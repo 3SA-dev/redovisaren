@@ -109,6 +109,27 @@ public class CompanySettingsTests
     }
 
     [Fact]
+    public void AChangeBreaksOnlyWhatWasNotAlreadyWrong()
+    {
+        // The second template has VAT on sales on a cost account, as a template saved before the rule could have.
+        var oldWrong = ServiceTemplate("Gammal mall") with { VatCode = VatCode.DomesticSale };
+        var settings = Settings() with { Templates = [ServiceTemplate("Molntjänst"), oldWrong] };
+        var newWrong = ServiceTemplate("Ny mall") with { VatCode = VatCode.DomesticSale };
+
+        Assert.Empty(NewErrors(settings with { CompanyName = "Nytt namn Ab" }));
+        Assert.Empty(NewErrors(settings with { Templates = [oldWrong] }));
+        Assert.Equal(
+            [new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 1, ItServices)],
+            NewErrors(settings with { Templates = [ServiceTemplate("Molntjänst"), newWrong] }));
+        Assert.Equal(
+            [new SettingsError(SettingsErrorKind.MissingName, SettingsPart.Company)],
+            NewErrors(settings with { CompanyName = " " }));
+
+        IReadOnlyList<SettingsError> NewErrors(CompanySettings changed) =>
+            CompanySettingsValidator.NewErrors(settings, Chart(), changed, Chart());
+    }
+
+    [Fact]
     public void ATemplatesPaymentMethodIsTheOneThatGoesThroughItsCounterAccount()
     {
         var settings = Settings();
