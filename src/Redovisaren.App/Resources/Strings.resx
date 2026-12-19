@@ -126,7 +126,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Konton att börja med</value>
   </data>
   <data name="StartingAccountsHint" xml:space="preserve">
-    <value>Momsen och betalningarna bokförs på de här fyra kontona, så filen behöver dem från början. Skriv samma nummer och namn som i den kontoplan du använder nu. Fler konton lägger du till under Kontoplan när filen är skapad.</value>
+    <value>Momsen och betalningarna bokförs på de här fyra kontona, så filen behöver dem från början. Skriv samma nummer och namn som i den kontoplan du använder nu. Fler konton lägger du till under Kontoplan när filen är skapad, och där väljer du också varje kontos rad i bokslutet.</value>
   </data>
   <data name="BankAccountLabel" xml:space="preserve">
     <value>Bankkonto</value>
@@ -348,7 +348,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inget är bokfört på kontot än, så du kan ändra allt och ta bort kontot.</value>
   </data>
   <data name="UsedAccountHint" xml:space="preserve">
-    <value>Det finns bokföringar på kontot, så numret och typen ligger fast. Du kan byta namn på det eller göra det inaktivt.</value>
+    <value>Det finns bokföringar på kontot, så numret och typen ligger fast. Du kan byta namn och rad i bokslutet eller göra kontot inaktivt.</value>
   </data>
   <data name="ActiveCheckBox" xml:space="preserve">
     <value>_Kontot är aktivt och kan användas i nya verifikat</value>
@@ -370,6 +370,99 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="AccountNeededBySettings" xml:space="preserve">
     <value>Inställningarna använder konto {0} som momskonto, för ett betalsätt eller i en mall, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först, eller ta bort mallen där.</value>
+  </data>
+  <data name="StatementLineLabel" xml:space="preserve">
+    <value>_Rad i bokslutet</value>
+  </data>
+  <data name="StatementLineColumn" xml:space="preserve">
+    <value>Rad i bokslutet</value>
+  </data>
+  <data name="NoStatementLine" xml:space="preserve">
+    <value>Ingen rad</value>
+  </data>
+  <data name="StatementLineNetTurnover" xml:space="preserve">
+    <value>Omsättning</value>
+  </data>
+  <data name="StatementLineChangeInInventories" xml:space="preserve">
+    <value>Förändring av lager av färdiga varor och varor under tillverkning</value>
+  </data>
+  <data name="StatementLineWorkForOwnUse" xml:space="preserve">
+    <value>Tillverkning för eget bruk</value>
+  </data>
+  <data name="StatementLineOtherOperatingIncome" xml:space="preserve">
+    <value>Övriga rörelseintäkter</value>
+  </data>
+  <data name="StatementLineMaterialsAndServices" xml:space="preserve">
+    <value>Material och tjänster</value>
+  </data>
+  <data name="StatementLinePersonnelExpenses" xml:space="preserve">
+    <value>Personalkostnader</value>
+  </data>
+  <data name="StatementLineDepreciationAndImpairment" xml:space="preserve">
+    <value>Avskrivningar och nedskrivningar</value>
+  </data>
+  <data name="StatementLineOtherOperatingExpenses" xml:space="preserve">
+    <value>Övriga rörelsekostnader</value>
+  </data>
+  <data name="StatementLineFinancialIncomeAndExpenses" xml:space="preserve">
+    <value>Finansiella intäkter och kostnader</value>
+  </data>
+  <data name="StatementLineAppropriations" xml:space="preserve">
+    <value>Bokslutsdispositioner</value>
+  </data>
+  <data name="StatementLineIncomeTax" xml:space="preserve">
+    <value>Inkomstskatt</value>
+  </data>
+  <data name="StatementLineOtherDirectTaxes" xml:space="preserve">
+    <value>Övriga direkta skatter</value>
+  </data>
+  <data name="StatementLineIntangibleAssets" xml:space="preserve">
+    <value>Immateriella tillgångar</value>
+  </data>
+  <data name="StatementLineTangibleAssets" xml:space="preserve">
+    <value>Materiella tillgångar</value>
+  </data>
+  <data name="StatementLineInvestments" xml:space="preserve">
+    <value>Placeringar</value>
+  </data>
+  <data name="StatementLineInventories" xml:space="preserve">
+    <value>Omsättningstillgångar</value>
+  </data>
+  <data name="StatementLineReceivables" xml:space="preserve">
+    <value>Fordringar</value>
+  </data>
+  <data name="StatementLineSecurities" xml:space="preserve">
+    <value>Finansiella värdepapper</value>
+  </data>
+  <data name="StatementLineCashAndBank" xml:space="preserve">
+    <value>Kassa och bank</value>
+  </data>
+  <data name="StatementLineShareCapital" xml:space="preserve">
+    <value>Aktiekapital</value>
+  </data>
+  <data name="StatementLineSharePremiumFund" xml:space="preserve">
+    <value>Överkursfond</value>
+  </data>
+  <data name="StatementLineRevaluationFund" xml:space="preserve">
+    <value>Uppskrivningsfond</value>
+  </data>
+  <data name="StatementLineOtherFunds" xml:space="preserve">
+    <value>Övriga fonder</value>
+  </data>
+  <data name="StatementLineRetainedEarnings" xml:space="preserve">
+    <value>Balanserad vinst (förlust) från tidigare räkenskapsperioder</value>
+  </data>
+  <data name="StatementLineAccumulatedAppropriations" xml:space="preserve">
+    <value>Ackumulerade bokslutsdispositioner</value>
+  </data>
+  <data name="StatementLineProvisions" xml:space="preserve">
+    <value>Avsättningar</value>
+  </data>
+  <data name="StatementLineLongTermLiabilities" xml:space="preserve">
+    <value>Långfristigt främmande kapital</value>
+  </data>
+  <data name="StatementLineShortTermLiabilities" xml:space="preserve">
+    <value>Kortfristigt främmande kapital</value>
   </data>
   <data name="NextFiscalYearHint" xml:space="preserve">
     <value>Nästa räkenskapsperiod kan läggas till i en senare version av programmet.</value>

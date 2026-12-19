@@ -6,8 +6,10 @@
     <UserControl.Resources>
         <!--
             The fields of one account, for a new account and for the chosen one. The number and the name
-            share a row, so that both forms fit next to the list without scrolling at the window's starting size.
-            A long name wraps in its narrow field, so that all of it shows.
+            share a row, so that the forms take less height next to the list. A long name wraps in its narrow
+            field, so that all of it shows, and so does a long line of the bokslut, also in the closed list. The line
+            can be changed also when the number and the type cannot, since it changes only where the bokslut shows
+            the account.
         -->
         <DataTemplate DataType="{x:Type vm:AccountForm}">
             <StackPanel>
@@ -30,6 +32,15 @@
                           ItemsSource="{x:Static vm:AccountForm.TypeChoices}" DisplayMemberPath="Name"
                           SelectedValuePath="Type" SelectedValue="{Binding Type}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding TypeError}" />
+                <Label Margin="0,10,0,0" Content="{x:Static res:Strings.StatementLineLabel}" Target="{Binding ElementName=Line}" />
+                <ComboBox x:Name="Line" IsEnabled="{Binding CanChooseLine}" TextSearch.TextPath="Name"
+                          ItemsSource="{Binding LineChoices}" SelectedValuePath="Line" SelectedValue="{Binding Line}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock TextWrapping="Wrap" Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
@@ -50,8 +61,9 @@
         <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
 
         <!--
-            The other columns are as wide as their text, so the name gets the rest of the width. A name that
-            still does not fit wraps onto another line, and the row grows, instead of being cut off.
+            The other columns are as wide as their text, so the name and the line of the bokslut share the rest of
+            the width. A name or a line that still does not fit wraps onto another line, and the row grows, instead
+            of being cut off.
         -->
         <DataGrid Grid.Row="2" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.ChartOfAccounts}">
@@ -60,6 +72,8 @@
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.NameColumn}" Binding="{Binding Name}"
                                     ElementStyle="{StaticResource WrappingCell}" />
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.TypeColumn}" Binding="{Binding TypeName}" />
+                <DataGridTextColumn Width="*" Header="{x:Static res:Strings.StatementLineColumn}" Binding="{Binding LineName}"
+                                    ElementStyle="{StaticResource WrappingCell}" />
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.StateColumn}" Binding="{Binding State}" />
             </DataGrid.Columns>
         </DataGrid>

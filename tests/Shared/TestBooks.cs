@@ -23,15 +23,16 @@ internal static class TestBooks
 
     public static readonly VatAccounts VatBooking = new(InputVat, OutputVat);
 
+    /// <summary>The accounts, each on a line of the bokslut except the old account, which never got one.</summary>
     public static IReadOnlyList<Account> Accounts() =>
     [
-        new Account(Bank, "Bankkonto", AccountType.Asset),
-        new Account(InputVat, "Ingående moms", AccountType.Asset),
-        new Account(OwnerLoan, "Skuld till delägare", AccountType.Liability),
-        new Account(OutputVat, "Utgående moms", AccountType.Liability),
-        new Account(Sales, "Försäljning", AccountType.Revenue),
-        new Account(ItServices, "IT-tjänster", AccountType.Expense),
-        new Account(OfficeSupplies, "Kontorsmaterial", AccountType.Expense),
+        new Account(Bank, "Bankkonto", AccountType.Asset, line: StatementLine.CashAndBank),
+        new Account(InputVat, "Ingående moms", AccountType.Asset, line: StatementLine.Receivables),
+        new Account(OwnerLoan, "Skuld till delägare", AccountType.Liability, line: StatementLine.ShortTermLiabilities),
+        new Account(OutputVat, "Utgående moms", AccountType.Liability, line: StatementLine.ShortTermLiabilities),
+        new Account(Sales, "Försäljning", AccountType.Revenue, line: StatementLine.NetTurnover),
+        new Account(ItServices, "IT-tjänster", AccountType.Expense, line: StatementLine.MaterialsAndServices),
+        new Account(OfficeSupplies, "Kontorsmaterial", AccountType.Expense, line: StatementLine.OtherOperatingExpenses),
         new Account(RetiredAccount, "Gammalt konto", AccountType.Expense, isActive: false),
     ];
 

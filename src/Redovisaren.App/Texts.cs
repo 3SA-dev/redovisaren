@@ -60,6 +60,40 @@ public static class Texts
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 
+    /// <summary>A line of the bokslut, as the formula of a micro-enterprise's bokslut names it.</summary>
+    public static string LineName(StatementLine line) => line switch
+    {
+        StatementLine.NetTurnover => Strings.StatementLineNetTurnover,
+        StatementLine.ChangeInInventories => Strings.StatementLineChangeInInventories,
+        StatementLine.WorkForOwnUse => Strings.StatementLineWorkForOwnUse,
+        StatementLine.OtherOperatingIncome => Strings.StatementLineOtherOperatingIncome,
+        StatementLine.MaterialsAndServices => Strings.StatementLineMaterialsAndServices,
+        StatementLine.PersonnelExpenses => Strings.StatementLinePersonnelExpenses,
+        StatementLine.DepreciationAndImpairment => Strings.StatementLineDepreciationAndImpairment,
+        StatementLine.OtherOperatingExpenses => Strings.StatementLineOtherOperatingExpenses,
+        StatementLine.FinancialIncomeAndExpenses => Strings.StatementLineFinancialIncomeAndExpenses,
+        StatementLine.Appropriations => Strings.StatementLineAppropriations,
+        StatementLine.IncomeTax => Strings.StatementLineIncomeTax,
+        StatementLine.OtherDirectTaxes => Strings.StatementLineOtherDirectTaxes,
+        StatementLine.IntangibleAssets => Strings.StatementLineIntangibleAssets,
+        StatementLine.TangibleAssets => Strings.StatementLineTangibleAssets,
+        StatementLine.Investments => Strings.StatementLineInvestments,
+        StatementLine.Inventories => Strings.StatementLineInventories,
+        StatementLine.Receivables => Strings.StatementLineReceivables,
+        StatementLine.Securities => Strings.StatementLineSecurities,
+        StatementLine.CashAndBank => Strings.StatementLineCashAndBank,
+        StatementLine.ShareCapital => Strings.StatementLineShareCapital,
+        StatementLine.SharePremiumFund => Strings.StatementLineSharePremiumFund,
+        StatementLine.RevaluationFund => Strings.StatementLineRevaluationFund,
+        StatementLine.OtherFunds => Strings.StatementLineOtherFunds,
+        StatementLine.RetainedEarnings => Strings.StatementLineRetainedEarnings,
+        StatementLine.AccumulatedAppropriations => Strings.StatementLineAccumulatedAppropriations,
+        StatementLine.Provisions => Strings.StatementLineProvisions,
+        StatementLine.LongTermLiabilities => Strings.StatementLineLongTermLiabilities,
+        StatementLine.ShortTermLiabilities => Strings.StatementLineShortTermLiabilities,
+        _ => throw new ArgumentOutOfRangeException(nameof(line)),
+    };
+
     /// <param name="kind">What is wrong.</param>
     /// <param name="number">The account number as typed.</param>
     public static string AccountError(AccountErrorKind kind, string number) => kind switch

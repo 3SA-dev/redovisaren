@@ -35,8 +35,12 @@ public enum AccountErrorKind
 /// <summary>An account in the chart of accounts, identified by its number.</summary>
 public sealed record Account
 {
-    /// <exception cref="ArgumentException">The number or the name breaks a rule in <see cref="Check"/>.</exception>
-    public Account(string number, string name, AccountType type, bool isActive = true)
+    /// <param name="line">The line of the bokslut that the account's amounts are shown on, or null while the owner has chosen none.</param>
+    /// <exception cref="ArgumentException">
+    /// The number or the name breaks a rule in <see cref="Check"/>, or the line is not for an account of the type
+    /// (<see cref="StatementLayout.Fits"/>).
+    /// </exception>
+    public Account(string number, string name, AccountType type, bool isActive = true, StatementLine? line = null)
     {
         if (Check(number, name) is [var error, ..])
         {
@@ -50,10 +54,16 @@ public sealed record Account
             throw new ArgumentOutOfRangeException(nameof(type));
         }
 
+        if (line is { } chosen && !StatementLayout.Fits(chosen, type))
+        {
+            throw new ArgumentException($"An account of type {type} cannot be put on the line {chosen}.", nameof(line));
+        }
+
         Number = number;
         Name = name.Trim();
         Type = type;
         IsActive = isActive;
+        Line = line;
     }
 
     public string Number { get; }
@@ -64,6 +74,13 @@ public sealed record Account
 
     /// <summary>An inactive account stays in old vouchers but cannot be used in new ones.</summary>
     public bool IsActive { get; init; }
+
+    /// <summary>
+    /// The line of a micro-enterprise's income statement or balance sheet that the account's amounts are shown on, or
+    /// null while the owner has chosen none. The reports show such an account on its own, so that its amount is never
+    /// left out without a word (CLAUDE.md rule 14).
+    /// </summary>
+    public StatementLine? Line { get; }
 
     /// <summary>True for accounts that belong in the balance sheet rather than the income statement.</summary>
     public bool IsBalanceSheetAccount => Type is AccountType.Asset or AccountType.Liability or AccountType.Equity;

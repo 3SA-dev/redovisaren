@@ -32,13 +32,22 @@ internal static class Schema
         );
         """;
 
+    /// <summary>The version that added the line of the bokslut to the accounts.</summary>
+    public const int FirstVersionWithStatementLines = 3;
+
+    /// <summary>
+    /// The line of a micro-enterprise's bokslut that an account's amounts are shown on, by its name in the core library
+    /// (StatementLine). An account without one, such as every account of a file from before this version, has null.
+    /// </summary>
+    private const string AddStatementLines = "ALTER TABLE account ADD COLUMN statement_line TEXT;";
+
     /// <summary>
     /// The steps that each bring the tables one version further, in order, starting from <see cref="CreateTables"/>.
     /// A new file goes through them as an upgraded file does, so that the two always get the same tables. When the
     /// tables change, add a step last and never change an earlier step or <see cref="CreateTables"/>, since files
     /// that went through them exist.
     /// </summary>
-    public static readonly IReadOnlyList<string> Upgrades = [AddTemplates];
+    public static readonly IReadOnlyList<string> Upgrades = [AddTemplates, AddStatementLines];
 
     /// <summary>The version of the tables after every step in <see cref="Upgrades"/>.</summary>
     public static int Version => OldestVersion + Upgrades.Count;

@@ -12,7 +12,11 @@ namespace Redovisaren.App.ViewModels;
 /// <param name="hint">A short explanation under the label.</param>
 /// <param name="type">The type, which is given: the bank account is always an asset, and so on.</param>
 /// <param name="name">The name the account gets unless the user writes another.</param>
-public sealed class StartingAccount(string label, string hint, AccountType type, string name)
+/// <param name="line">
+/// The line of the bokslut that the account gets, which the owner can change in the chart of accounts, or null when it
+/// depends on the company.
+/// </param>
+public sealed class StartingAccount(string label, string hint, AccountType type, string name, StatementLine? line)
 {
     public string Label { get; } = label;
 
@@ -20,7 +24,7 @@ public sealed class StartingAccount(string label, string hint, AccountType type,
 
     public string TypeName { get; } = Texts.TypeName(type);
 
-    public AccountForm Form { get; } = new() { Type = type, Name = name };
+    public AccountForm Form { get; } = new() { Type = type, Name = name, Line = line };
 }
 
 /// <summary>
@@ -39,10 +43,12 @@ public sealed class NewFileViewModel : ObservableObject
         YearStart = DateText.Format(new DateOnly(thisYear, 1, 1));
         YearEnd = DateText.Format(new DateOnly(thisYear, 12, 31));
 
-        Bank = new(Strings.BankAccountLabel, Strings.BankAccountHint, AccountType.Asset, Strings.BankAccountName);
-        OwnerLoan = new(Strings.OwnerLoanLabel, Strings.OwnerLoanHint, AccountType.Liability, Strings.OwnerLoanName);
-        InputVat = new(Strings.InputVatLabel, Strings.InputVatHint, AccountType.Asset, Strings.InputVatName);
-        OutputVat = new(Strings.OutputVatLabel, Strings.OutputVatHint, AccountType.Liability, Strings.OutputVatName);
+        // The VAT is settled within a year. Whether the debt to the owner is paid back within a year depends on the
+        // company, so the owner chooses its line.
+        Bank = new(Strings.BankAccountLabel, Strings.BankAccountHint, AccountType.Asset, Strings.BankAccountName, StatementLine.CashAndBank);
+        OwnerLoan = new(Strings.OwnerLoanLabel, Strings.OwnerLoanHint, AccountType.Liability, Strings.OwnerLoanName, line: null);
+        InputVat = new(Strings.InputVatLabel, Strings.InputVatHint, AccountType.Asset, Strings.InputVatName, StatementLine.Receivables);
+        OutputVat = new(Strings.OutputVatLabel, Strings.OutputVatHint, AccountType.Liability, Strings.OutputVatName, StatementLine.ShortTermLiabilities);
         StartingAccounts = [Bank, OwnerLoan, InputVat, OutputVat];
 
         SaveCommand = new RelayCommand(Create);

@@ -31,4 +31,24 @@ public class ChartOfAccountsTests
         Assert.Throws<ArgumentException>(() => new Account("19 10", "Kassa", AccountType.Asset));
         Assert.Throws<ArgumentException>(() => new Account("1900", " ", AccountType.Asset));
     }
+
+    [Fact]
+    public void EveryLineIsInOnePlaceOfTheFormulasForOneKindOfAccount()
+    {
+        // Income and costs share the lines of the income statement; every other line is for one type of account. A line
+        // missing here could never be chosen, and one in two places would be counted twice.
+        AccountType[] kinds = [AccountType.Asset, AccountType.Equity, AccountType.Liability, AccountType.Revenue];
+
+        Assert.Equal(Enum.GetValues<StatementLine>().Order(), kinds.SelectMany(StatementLayout.LinesFor).Order());
+        Assert.Equal(StatementLayout.LinesFor(AccountType.Revenue), StatementLayout.LinesFor(AccountType.Expense));
+    }
+
+    [Fact]
+    public void AnAccountCanOnlyBePutOnALineForItsType()
+    {
+        Assert.Throws<ArgumentException>(() => new Account("1900", "Kassa", AccountType.Asset, line: StatementLine.NetTurnover));
+        Assert.Throws<ArgumentException>(() => new Account("2000", "Aktiekapital", AccountType.Equity, line: StatementLine.ShortTermLiabilities));
+        Assert.Throws<ArgumentException>(() => new Account("3000", "Försäljning", AccountType.Revenue, line: StatementLine.CashAndBank));
+        Assert.Equal(StatementLine.OtherOperatingExpenses, new Account("7600", "Kontorsmaterial", AccountType.Expense, line: StatementLine.OtherOperatingExpenses).Line);
+    }
 }

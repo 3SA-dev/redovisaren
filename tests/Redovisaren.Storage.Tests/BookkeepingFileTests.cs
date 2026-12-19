@@ -11,6 +11,7 @@ namespace Redovisaren.Storage.Tests;
 public sealed class BookkeepingFileTests : IDisposable
 {
     private const int VersionBeforeTemplates = Schema.FirstVersionWithTemplates - 1;
+    private const int VersionBeforeStatementLines = Schema.FirstVersionWithStatementLines - 1;
 
     private readonly TempFolder _folder = new();
 
@@ -202,7 +203,7 @@ public sealed class BookkeepingFileTests : IDisposable
     public void AFileFromBeforeTemplatesIsUpgradedWhenItIsOpened()
     {
         var path = CreateAndClose(_folder, _ => { });
-        MakeFileFromBeforeTemplates(path);
+        MakeFileOfVersion(path, VersionBeforeTemplates);
 
         using (var file = BookkeepingFile.Open(path))
         {
@@ -220,7 +221,7 @@ public sealed class BookkeepingFileTests : IDisposable
     {
         var copy = _folder.File("kopia" + BackupFolder.Extension);
         File.Copy(CreateAndClose(_folder, _ => { }), copy);
-        MakeFileFromBeforeTemplates(copy);
+        MakeFileOfVersion(copy, VersionBeforeTemplates);
 
         Assert.Equal(Settings().CompanyName, BookkeepingFile.ReadCopy(copy).CompanyName);
         using (var restored = BookkeepingFile.Restore(copy, _folder.File("återställd" + BookkeepingFile.Extension)))
@@ -229,6 +230,24 @@ public sealed class BookkeepingFileTests : IDisposable
         }
 
         Assert.Equal(VersionBeforeTemplates, VersionOf(copy));
+    }
+
+    [Fact]
+    public void AFileFromBeforeTheLinesOfTheBokslutIsUpgradedWithoutLinesWhenItIsOpened()
+    {
+        var path = CreateAndClose(_folder, _ => { });
+        MakeFileOfVersion(path, VersionBeforeStatementLines);
+
+        using (var file = BookkeepingFile.Open(path))
+        {
+            Assert.All(file.Chart().Accounts, account => Assert.Null(account.Line));
+            Assert.Empty(file.UpdateAccount(Bank, new Account(Bank, "Bankkonto", AccountType.Asset, line: StatementLine.CashAndBank)));
+        }
+
+        Assert.Equal(Schema.Version, VersionOf(path));
+        using var reopened = BookkeepingFile.Open(path);
+        Assert.True(reopened.Chart().TryGet(Bank, out var bank));
+        Assert.Equal(StatementLine.CashAndBank, bank.Line);
     }
 
     [Fact]
@@ -514,13 +533,15 @@ public sealed class BookkeepingFileTests : IDisposable
             Assert.Throws<InvalidOperationException>(() => file.RemoveAccount(OfficeSupplies));
             Assert.Throws<InvalidOperationException>(() => file.RemoveAccount(Bank));
 
-            Assert.Empty(file.UpdateAccount(OfficeSupplies, new Account(OfficeSupplies, "Kontorsvaror", AccountType.Expense)));
+            Assert.Empty(file.UpdateAccount(
+                OfficeSupplies, new Account(OfficeSupplies, "Kontorsvaror", AccountType.Expense, line: StatementLine.MaterialsAndServices)));
         });
 
         using var reopened = BookkeepingFile.Open(path);
 
         Assert.True(reopened.Chart().TryGet(OfficeSupplies, out var renamed));
         Assert.Equal("Kontorsvaror", renamed.Name);
+        Assert.Equal(StatementLine.MaterialsAndServices, renamed.Line);
         Assert.Equal(Euros(5.00m), reopened.Ledger(Year2026()).Balance(OfficeSupplies));
         Assert.Equal(Euros(100m), reopened.Ledger(Year2026()).Balance(Bank));
     }
@@ -603,13 +624,35 @@ public sealed class BookkeepingFileTests : IDisposable
         Assert.Equal(["None", "DomesticPurchase", "DomesticSale", "ForeignServicePurchase"], Enum.GetNames<VatCode>());
         Assert.Equal(["Base", "InputVat", "OutputVat"], Enum.GetNames<VatLineRole>());
         Assert.Equal(["General", "Reduced", "Lowest"], Enum.GetNames<VatRateKind>());
+        Assert.Equal(
+            [
+                "NetTurnover", "ChangeInInventories", "WorkForOwnUse", "OtherOperatingIncome", "MaterialsAndServices", "PersonnelExpenses",
+                "DepreciationAndImpairment", "OtherOperatingExpenses", "FinancialIncomeAndExpenses", "Appropriations", "IncomeTax",
+                "OtherDirectTaxes", "IntangibleAssets", "TangibleAssets", "Investments", "Inventories", "Receivables", "Securities",
+                "CashAndBank", "ShareCapital", "SharePremiumFund", "RevaluationFund", "OtherFunds", "RetainedEarnings",
+                "AccumulatedAppropriations", "Provisions", "LongTermLiabilities", "ShortTermLiabilities",
+            ],
+            Enum.GetNames<StatementLine>());
     }
 
-    /// <summary>Makes a closed file into one as the program wrote it before templates.</summary>
-    private static void MakeFileFromBeforeTemplates(string path)
+    /// <summary>
+    /// Makes a closed file into one as an older version of the program wrote it, by undoing the upgrades after that
+    /// version, the last one first.
+    /// </summary>
+    private static void MakeFileOfVersion(string path, int version)
     {
         using var raw = RawConnection(path);
-        RawExecute(raw, $"DROP TABLE entry_template; PRAGMA user_version = {VersionBeforeTemplates};");
+        if (version < Schema.FirstVersionWithStatementLines)
+        {
+            RawExecute(raw, "ALTER TABLE account DROP COLUMN statement_line;");
+        }
+
+        if (version < Schema.FirstVersionWithTemplates)
+        {
+            RawExecute(raw, "DROP TABLE entry_template;");
+        }
+
+        RawExecute(raw, $"PRAGMA user_version = {version};");
     }
 
     private static bool CanWrite(string path)
