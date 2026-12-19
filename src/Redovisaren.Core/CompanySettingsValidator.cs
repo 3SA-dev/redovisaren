@@ -43,9 +43,9 @@ public static class CompanySettingsValidator
 
     /// <summary>
     /// What a change of the chart breaks in the settings: the errors with the changed chart (see <see cref="Validate"/>)
-    /// that the settings did not have with the chart before. The settings are the same before and after, so an error
-    /// that was already there is the same error, about the same row. A template saved before its VAT code had to fit
-    /// its account then stops no change of the chart; the settings page shows it until it is put right.
+    /// that the settings did not have with the chart before, so that what was already wrong in them does not stop it.
+    /// The settings are the same before and after, so an error that was already there is the same error, about the
+    /// same row.
     /// </summary>
     public static IReadOnlyList<SettingsError> ChartChangeErrors(CompanySettings settings, ChartOfAccounts chart, ChartOfAccounts changedChart)
     {
@@ -54,12 +54,22 @@ public static class CompanySettingsValidator
     }
 
     /// <summary>
-    /// What is wrong with one of the templates (see <see cref="Validate"/>), counted from 0. A template is saved on its
-    /// own, from a receipt, so what is wrong with the rest of the settings, such as a template saved before its VAT code
-    /// had to fit its account, does not stop it; the settings page shows that until it is put right.
+    /// What is wrong with the template of a name (see <see cref="Validate"/>), leaving out what is wrong with the rest of
+    /// the settings.
     /// </summary>
-    public static IReadOnlyList<SettingsError> TemplateErrors(CompanySettings settings, ChartOfAccounts chart, int index) =>
-        [.. Validate(settings, chart).Where(error => error.Part == SettingsPart.Templates && error.Index == index)];
+    /// <exception cref="ArgumentException">The settings have no template with the name.</exception>
+    public static IReadOnlyList<SettingsError> TemplateErrors(CompanySettings settings, ChartOfAccounts chart, string name)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(name);
+        var index = settings.TemplateIndex(name);
+        if (index < 0)
+        {
+            throw new ArgumentException($"There is no template named {name}.", nameof(name));
+        }
+
+        return [.. Validate(settings, chart).Where(error => error.Part == SettingsPart.Templates && error.Index == index)];
+    }
 
     /// <summary>
     /// A template's VAT code must fit the type of its account (see <see cref="EntryVat.Fits"/>), or every receipt filled

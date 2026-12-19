@@ -28,10 +28,7 @@ public sealed partial class BookkeepingFile
     }
 
     /// <summary>Replaces the company settings. On errors nothing is written.</summary>
-    /// <returns>
-    /// Everything that is wrong with the new settings (see <see cref="CompanySettingsValidator.Validate"/>), also what
-    /// was already wrong in the file, so that the settings page shows it until it is put right.
-    /// </returns>
+    /// <returns>Everything that is wrong with the new settings (see <see cref="CompanySettingsValidator.Validate"/>).</returns>
     public IReadOnlyList<SettingsError> UpdateSettings(CompanySettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -42,12 +39,16 @@ public sealed partial class BookkeepingFile
     /// Saves a template made from a receipt, in place of the template with the same name or after the others (see
     /// <see cref="CompanySettings.WithTemplate"/>). On errors nothing is written.
     /// </summary>
-    /// <returns>What is wrong with the template (see <see cref="CompanySettingsValidator.TemplateErrors"/>).</returns>
+    /// <returns>
+    /// What is wrong with the template itself (see <see cref="CompanySettingsValidator.TemplateErrors"/>). What was
+    /// already wrong with the rest of the settings, such as a template saved before its VAT code had to fit its account,
+    /// does not stop it.
+    /// </returns>
     public IReadOnlyList<SettingsError> SaveTemplate(EntryTemplate template)
     {
         ArgumentNullException.ThrowIfNull(template);
         var settings = Settings().WithTemplate(template);
-        var errors = CompanySettingsValidator.TemplateErrors(settings, Chart(), settings.Templates.ToList().IndexOf(template));
+        var errors = CompanySettingsValidator.TemplateErrors(settings, Chart(), template.Name);
         return WriteIfNoErrors(errors, transaction => ReplaceSettings(transaction, settings));
     }
 

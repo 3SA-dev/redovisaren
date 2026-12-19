@@ -114,7 +114,7 @@ public sealed class ReceiptTemplates : ObservableObject
             return;
         }
 
-        var countBefore = _books.Templates().Count;
+        var countBefore = Templates.Count;
         var errors = _books.File.SaveTemplate(template);
         if (errors.Count > 0)
         {
@@ -122,8 +122,9 @@ public sealed class ReceiptTemplates : ObservableObject
             return;
         }
 
-        // A template with the name of another takes its place, so there are as many templates as before.
         Templates = _books.Templates();
+
+        // A template with the name of another takes its place, so there are as many templates as before.
         var changedOne = Templates.Count == countBefore;
         Status = Texts.SavedNow(changedOne ? Strings.TemplateChanged : Strings.TemplateSaved, template.Name);
     }

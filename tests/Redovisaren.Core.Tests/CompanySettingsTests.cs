@@ -141,10 +141,11 @@ public class CompanySettingsTests
         var oldWrong = ServiceTemplate("Gammal mall") with { VatCode = VatCode.DomesticSale };
         var settings = Settings() with { Templates = [oldWrong, ServiceTemplate("Ny mall")] };
 
-        Assert.Empty(CompanySettingsValidator.TemplateErrors(settings, Chart(), 1));
+        Assert.Empty(CompanySettingsValidator.TemplateErrors(settings, Chart(), "Ny mall"));
         Assert.Equal(
             [new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 1, ItServices)],
-            CompanySettingsValidator.TemplateErrors(settings with { Templates = [oldWrong, oldWrong with { Name = "Ny mall" }] }, Chart(), 1));
+            CompanySettingsValidator.TemplateErrors(settings with { Templates = [oldWrong, oldWrong with { Name = "Ny mall" }] }, Chart(), "Ny mall"));
+        Assert.Throws<ArgumentException>(() => CompanySettingsValidator.TemplateErrors(settings, Chart(), "Hyra"));
     }
 
     [Fact]

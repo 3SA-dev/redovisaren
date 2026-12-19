@@ -189,7 +189,6 @@ public sealed class AccountsAndSettingsTests : IDisposable
             Assert.Empty(file.UpdateSettings(Settings() with { Templates = [ServiceTemplate("Första mall"), ServiceTemplate("Gammal mall")] }));
         });
         RawExecute(path, "UPDATE entry_template SET vat_code = 'DomesticSale' WHERE name = 'Gammal mall'");
-        var oldError = new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 1, ItServices);
 
         using var file = BookkeepingFile.Open(path);
 
@@ -197,18 +196,19 @@ public sealed class AccountsAndSettingsTests : IDisposable
         Assert.Empty(file.UpdateAccount("6810", new Account("6810", "Molntjänster och webbhotell", AccountType.Expense)));
         Assert.Empty(file.RemoveAccount("6810"));
         Assert.Empty(file.SaveTemplate(ServiceTemplate("Ny mall")));
-        Assert.Equal(
-            oldError with { Index = 3 },
-            Assert.Single(file.SaveTemplate(ServiceTemplate("Fel mall") with { VatCode = VatCode.DomesticSale })));
+        Assert.Equal(VatDoesNotFit(3), Assert.Single(file.SaveTemplate(ServiceTemplate("Fel mall") with { VatCode = VatCode.DomesticSale })));
 
         // The settings are saved only once the old template is put right, and the error is about its row.
-        Assert.Equal(oldError, Assert.Single(file.UpdateSettings(file.Settings() with { CompanyName = "Nytt namn Ab" })));
+        Assert.Equal(VatDoesNotFit(1), Assert.Single(file.UpdateSettings(file.Settings() with { CompanyName = "Nytt namn Ab" })));
         Assert.Equal(
-            oldError with { Index = 0 },
+            VatDoesNotFit(0),
             Assert.Single(file.UpdateSettings(file.Settings() with { Templates = [.. file.Settings().Templates.Skip(1)] })));
         Assert.Empty(file.SaveTemplate(ServiceTemplate("Gammal mall")));
         Assert.Empty(file.UpdateSettings(file.Settings() with { CompanyName = "Nytt namn Ab" }));
         Assert.Equal(["Första mall", "Gammal mall", "Ny mall"], file.Settings().Templates.Select(t => t.Name));
+
+        static SettingsError VatDoesNotFit(int row) =>
+            new(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, row, ItServices);
     }
 
     [Fact]

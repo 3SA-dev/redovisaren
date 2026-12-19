@@ -43,7 +43,7 @@ public sealed record CompanySettings(
     {
         ArgumentNullException.ThrowIfNull(template);
         var templates = Templates.ToList();
-        var index = templates.FindIndex(existing => SameName(existing.Name, template.Name));
+        var index = TemplateIndex(template.Name);
         if (index < 0)
         {
             templates.Add(template);
@@ -55,6 +55,9 @@ public sealed record CompanySettings(
 
         return this with { Templates = templates };
     }
+
+    /// <summary>The place in the list of the template with a name (see <see cref="SameName"/>), counted from 0, or -1.</summary>
+    internal int TemplateIndex(string name) => Templates.ToList().FindIndex(template => SameName(template.Name, name));
 
     /// <summary>
     /// Whether two names in one list, such as the names of two payment methods, count as the same. Case and the spaces
