@@ -131,8 +131,8 @@ public class CompanySettingsTests
             [new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 0, ItServices)],
             ErrorsWith(new Account(ItServices, "IT-tjänster", AccountType.Revenue)));
 
-        IReadOnlyList<SettingsError> ErrorsWith(Account changed) => CompanySettingsValidator.ChartChangeErrors(
-            settings, Chart(), new ChartOfAccounts(Accounts().Select(a => a.Number == changed.Number ? changed : a)));
+        IReadOnlyList<SettingsError> ErrorsWith(Account changed) =>
+            CompanySettingsValidator.ChartChangeErrors(settings, Chart(), ChartWith(changed));
     }
 
     [Fact]

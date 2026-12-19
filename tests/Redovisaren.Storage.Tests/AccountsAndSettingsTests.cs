@@ -140,7 +140,7 @@ public sealed class AccountsAndSettingsTests : IDisposable
             file.AddAccount(new Account("6810", "Molntjänster", AccountType.Expense));
             file.AddAccount(new Account("2340", "Kreditkort", AccountType.Liability));
             var template = ServiceTemplate("Molntjänst") with { AccountNumber = "6810", CounterAccountNumber = "2340" };
-            Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(template)));
+            Assert.Empty(file.SaveTemplate(template));
 
             Assert.Empty(file.UpdateAccount("6810", new Account("6820", "Molntjänster", AccountType.Expense)));
             Assert.Empty(file.UpdateAccount("2340", new Account("2350", "Kreditkort", AccountType.Liability)));
@@ -165,7 +165,7 @@ public sealed class AccountsAndSettingsTests : IDisposable
         var path = CreateAndClose(_folder, file =>
         {
             file.AddAccount(new Account("6810", "Molntjänster", AccountType.Expense));
-            Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(ServiceTemplate("Molntjänst") with { AccountNumber = "6810" })));
+            Assert.Empty(file.SaveTemplate(ServiceTemplate("Molntjänst") with { AccountNumber = "6810" }));
 
             Assert.Contains(
                 file.UpdateAccount("6810", new Account("6810", "Molntjänster", AccountType.Revenue)),

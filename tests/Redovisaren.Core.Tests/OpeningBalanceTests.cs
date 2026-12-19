@@ -88,7 +88,7 @@ public class OpeningBalanceTests
     /// <summary>Books where the bank account had an opening balance and has been made inactive since.</summary>
     private static Ledger LedgerWithInactiveBank()
     {
-        var chart = new ChartOfAccounts(Accounts().Select(a => a.Number == Bank ? new Account(a.Number, a.Name, a.Type, isActive: false) : a));
+        var chart = ChartWith(new Account(Bank, "Bankkonto", AccountType.Asset, isActive: false));
         return new Ledger(Year2026(), chart, openingBalances: Balances((Bank, 500m), (OwnerLoan, -500m)));
     }
 }

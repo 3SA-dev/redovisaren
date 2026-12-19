@@ -46,6 +46,9 @@ internal static class TestBooks
 
     public static ChartOfAccounts Chart() => new(Accounts());
 
+    /// <summary>The chart with one account changed, for example made inactive or given another type.</summary>
+    public static ChartOfAccounts ChartWith(Account changed) => new(Accounts().Select(a => a.Number == changed.Number ? changed : a));
+
     public static CompanySettings Settings() => new(
         "Exempelbolaget Ab",
         "1234567-8",

@@ -25,7 +25,7 @@ public sealed class FileFormatTests : IDisposable
         using (var file = BookkeepingFile.Open(path))
         {
             Assert.Empty(file.Settings().Templates);
-            Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(ServiceTemplate("Molntjänst"))));
+            Assert.Empty(file.SaveTemplate(ServiceTemplate("Molntjänst")));
         }
 
         Assert.Equal(Schema.Version, VersionOf(path));
@@ -43,7 +43,7 @@ public sealed class FileFormatTests : IDisposable
         Assert.Equal(Settings().CompanyName, BookkeepingFile.ReadCopy(copy).CompanyName);
         using (var restored = BookkeepingFile.Restore(copy, _folder.File("återställd" + BookkeepingFile.Extension)))
         {
-            Assert.Empty(restored.UpdateSettings(restored.Settings().WithTemplate(ServiceTemplate("Molntjänst"))));
+            Assert.Empty(restored.SaveTemplate(ServiceTemplate("Molntjänst")));
         }
 
         Assert.Equal(VersionBeforeTemplates, VersionOf(copy));
