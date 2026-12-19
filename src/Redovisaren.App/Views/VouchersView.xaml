@@ -234,7 +234,7 @@
 
         <!--
             A booked voucher, chosen in the list. When the panel gets the cursor, the scrolling area takes it, where the
-            arrow keys scroll and Enter does nothing, instead of the first button, such as "Bifoga fil…".
+            arrow keys scroll and Enter does nothing, instead of the first button, such as "Bifoga filer…".
         -->
         <DataTemplate DataType="{x:Type vm:VoucherDetails}">
             <Border Style="{StaticResource PanelFrame}">

@@ -7,7 +7,7 @@ namespace Redovisaren.App.Views;
 /// <summary>
 /// Lets Ctrl+Enter anywhere in a form run its command, such as booking a voucher. A control that takes Enter itself
 /// gets the key first: in an open list, Ctrl+Enter only chooses the highlighted item, and the next Ctrl+Enter runs the
-/// command. A button would take Ctrl+Enter as a press of itself, so on a button, such as "Bifoga fil…" or "Ta bort",
+/// command. A button would take Ctrl+Enter as a press of itself, so on a button, such as "Bifoga filer…" or "Ta bort",
 /// the command runs instead. The key is used up also while the command cannot run.
 /// </summary>
 public static class SaveShortcut

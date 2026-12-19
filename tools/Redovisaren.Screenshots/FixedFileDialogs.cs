@@ -15,14 +15,11 @@ internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
 
     public string? ChooseFileToOpen() => filePath;
 
-    /// <summary>The name of the made-up document that <see cref="ChooseDocument"/> and <see cref="ChooseDocuments"/> choose.</summary>
+    /// <summary>The name of the made-up document that <see cref="ChooseDocuments"/> chooses.</summary>
     public string DocumentName { get; set; } = "kvitto-kontorsmaterial.pdf";
 
-    /// <summary>The made-up document named <see cref="DocumentName"/>.</summary>
-    public string? ChooseDocument() => MadeUpDocument(DocumentName);
-
     /// <summary>The made-up document named <see cref="DocumentName"/>, as the only file chosen.</summary>
-    public IReadOnlyList<string> ChooseDocuments() => [MadeUpDocument(DocumentName)];
+    public IReadOnlyList<string> ChooseDocuments(string title) => [MadeUpDocument(DocumentName)];
 
     /// <summary>
     /// A made-up document next to the bookkeeping file. Only its type and size are checked, so a few bytes do. Its name

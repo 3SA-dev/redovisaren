@@ -20,7 +20,7 @@ public sealed class InboxViewModel : ObservableObject
         _file = file;
         _book = book;
         Rows = ReadRows();
-        AddCommand = new RelayCommand(() => Add(dialogs.ChooseDocuments()));
+        AddCommand = new RelayCommand(() => Add(dialogs.ChooseDocuments(Strings.AddToInboxDialogTitle)));
     }
 
     /// <summary>The documents in the inbox, oldest first.</summary>

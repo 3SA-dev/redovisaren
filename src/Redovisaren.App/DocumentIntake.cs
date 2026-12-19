@@ -18,7 +18,7 @@ internal static class DocumentIntake
     /// <param name="file">The bookkeeping file.</param>
     /// <param name="path">The file to store.</param>
     /// <param name="accept">Takes the stored document, and returns why it did not, or null.</param>
-    public static string? Store(BookkeepingFile file, string path, Func<AddDocumentResult, string?> accept)
+    private static string? Store(BookkeepingFile file, string path, Func<AddDocumentResult, string?> accept)
     {
         try
         {
@@ -31,8 +31,8 @@ internal static class DocumentIntake
     }
 
     /// <summary>
-    /// Stores several files, such as files that the owner drops on the window. Returns a sentence for each file that was
-    /// not taken, with the file's name in front, so that each sentence says which file it is about.
+    /// Stores files that the owner chooses or drops on the window. Returns a sentence for each file that was not taken,
+    /// with the file's name in front, so that each sentence says which file it is about.
     /// </summary>
     /// <param name="file">The bookkeeping file.</param>
     /// <param name="paths">The files to store.</param>

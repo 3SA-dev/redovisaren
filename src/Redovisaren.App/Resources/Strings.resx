@@ -780,7 +780,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Bifoga underlaget innan du bokför.</value>
   </data>
   <data name="AttachFileButton" xml:space="preserve">
-    <value>B_ifoga fil…</value>
+    <value>B_ifoga filer…</value>
   </data>
   <data name="OpenDocumentButton" xml:space="preserve">
     <value>Öppna</value>

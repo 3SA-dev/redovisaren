@@ -26,9 +26,6 @@ public sealed class DraftDocuments : DocumentList
         return Error is null;
     }
 
-    /// <summary>Attaches files that the owner drops on the page, and says under the list why any of them was not attached.</summary>
-    public void AttachFiles(IReadOnlyList<string> paths) => Error = Texts.OnePerLine(DocumentIntake.StoreEach(Books.File, paths, Accept));
-
     /// <summary>Attaches a document that the file already has, such as one from the inbox.</summary>
     public void AttachStored(DocumentInfo document) => Error = Add(document);
 

@@ -1,12 +1,13 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Redovisaren.App.Resources;
 using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>
-/// The documents (underlag) of a voucher, such as receipts: a row for each, and a button that attaches a file from
-/// the computer.
+/// The documents (underlag) of a voucher, such as receipts: a row for each, and a button that attaches files from the
+/// computer.
 /// </summary>
 public abstract class DocumentList : ObservableObject
 {
@@ -36,6 +37,12 @@ public abstract class DocumentList : ObservableObject
 
     protected VoucherBooks Books { get; }
 
+    /// <summary>
+    /// Attaches files, such as files that the owner chooses or drops on the page, and says under the list why any of them
+    /// was not attached.
+    /// </summary>
+    public void AttachFiles(IReadOnlyList<string> paths) => Error = Texts.OnePerLine(DocumentIntake.StoreEach(Books.File, paths, Accept));
+
     /// <summary>Takes a document that the file has stored into the list. Returns why it was not taken, or null.</summary>
     protected abstract string? Accept(AddDocumentResult added);
 
@@ -49,11 +56,9 @@ public abstract class DocumentList : ObservableObject
     private void Attach()
     {
         Error = RefusalBeforeChoosing();
-        if (Error is not null || Books.Dialogs.ChooseDocument() is not { } path)
+        if (Error is null)
         {
-            return;
+            AttachFiles(Books.Dialogs.ChooseDocuments(Strings.AttachDocumentDialogTitle));
         }
-
-        Error = DocumentIntake.Store(Books.File, path, Accept);
     }
 }
