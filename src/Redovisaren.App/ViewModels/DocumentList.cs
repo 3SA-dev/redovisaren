@@ -83,13 +83,6 @@ public abstract class DocumentList : ObservableObject
             return;
         }
 
-        try
-        {
-            Error = Accept(Books.File.AddAttachmentFrom(path));
-        }
-        catch (DocumentFileException e)
-        {
-            Error = Texts.DocumentFileError(e.Kind);
-        }
+        Error = DocumentIntake.Store(Books.File, path, Accept);
     }
 }

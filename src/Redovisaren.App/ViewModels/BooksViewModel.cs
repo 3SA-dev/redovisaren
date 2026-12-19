@@ -106,9 +106,15 @@ public sealed class BooksViewModel : ObservableObject
     private void RefreshShownReport(object? sender, EventArgs e) => (Section as ReportViewModel)?.Refresh();
 
     /// <summary>Shows a voucher that a report opens: on the vouchers page, chosen in the list, with its documents.</summary>
-    private void ShowVoucher(int number)
+    private void ShowVoucher(int number) => OpenVouchers(vouchers => vouchers.Show(number));
+
+    /// <summary>Chooses the vouchers page, and does something on it.</summary>
+    private void OpenVouchers(Action<VouchersViewModel> use)
     {
         SelectedSection = _vouchers;
-        (Section as VouchersViewModel)?.Show(number);
+        if (Section is VouchersViewModel vouchers)
+        {
+            use(vouchers);
+        }
     }
 }

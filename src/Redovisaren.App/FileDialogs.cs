@@ -59,8 +59,7 @@ public sealed class FileDialogs : IFileDialogs
 
     public string? ChooseDocument()
     {
-        var patterns = string.Join(";", DocumentFiles.Extensions.Select(extension => "*" + extension));
-        var dialog = new OpenFileDialog { Title = Strings.AttachDocumentDialogTitle, Filter = FilterFor(Strings.DocumentFiles, patterns) };
+        var dialog = DocumentDialog(Strings.AttachDocumentDialogTitle);
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
@@ -79,6 +78,13 @@ public sealed class FileDialogs : IFileDialogs
             InitialDirectory = ExistingFolder(folder),
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    /// <summary>A window that shows the files that can be attached: PDF files and images.</summary>
+    private static OpenFileDialog DocumentDialog(string title)
+    {
+        var patterns = string.Join(";", DocumentFiles.Extensions.Select(extension => "*" + extension));
+        return new OpenFileDialog { Title = title, Filter = FilterFor(Strings.DocumentFiles, patterns) };
     }
 
     /// <summary>A file window's filter: the name of a kind of file, and the patterns of the files that it shows.</summary>
