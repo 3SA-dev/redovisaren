@@ -27,7 +27,7 @@ public sealed class DocumentTests : IDisposable
         var receipt = file.AddDocument("kvitto.pdf", [10, 20, 30]);
         Assert.Equal([receipt.Document.Id], file.Inbox().Select(a => a.Id));
 
-        file.Book(Year2026(), PurchaseWithVat(), [receipt.Document.Id]);
+        Booked(file.Book(Year2026(), PurchaseWithVat(), [receipt.Document.Id]));
 
         Assert.Empty(file.Inbox());
         var attached = Assert.Single(file.DocumentsOf(Year2026(), 1));
@@ -40,7 +40,7 @@ public sealed class DocumentTests : IDisposable
     {
         using var file = CreateFile(_folder);
         var statement = file.AddDocument("kontoutdrag.pdf", [1, 2, 3]).Document;
-        file.Book(Year2026(), PurchaseWithVat(), [statement.Id]);
+        Booked(file.Book(Year2026(), PurchaseWithVat(), [statement.Id]));
         var receipt = file.AddDocument("kvitto.pdf", [4, 5, 6]);
 
         file.AttachToVoucher(Year2026(), 1, receipt.Document.Id);
@@ -55,7 +55,7 @@ public sealed class DocumentTests : IDisposable
     {
         using var file = CreateFile(_folder);
         var first = file.AddDocument("kvitto.jpg", [1, 2, 3]);
-        file.Book(Year2026(), PurchaseWithVat(), [first.Document.Id]);
+        Booked(file.Book(Year2026(), PurchaseWithVat(), [first.Document.Id]));
 
         var again = file.AddDocument("samma-kvitto.jpg", [1, 2, 3]);
 
@@ -69,8 +69,8 @@ public sealed class DocumentTests : IDisposable
     {
         using var file = CreateFile(_folder);
         var receipt = file.AddDocument("kvitto.jpg", [1, 2, 3]).Document;
-        file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]);
-        file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 20), "Rättelse av ver. 1: fel belopp");
+        Booked(file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]));
+        Booked(file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 20), "Rättelse av ver. 1: fel belopp"));
 
         Booked(file.Book(Year2026(), PurchaseWithVat(), [receipt.Id]));
 
@@ -100,7 +100,7 @@ public sealed class DocumentTests : IDisposable
         using var file = CreateFile(_folder);
         var stray = file.AddDocument("fel-bild.jpg", [9]);
         var receipt = file.AddDocument("kvitto.jpg", [1]);
-        file.Book(Year2026(), PurchaseWithVat(), [receipt.Document.Id]);
+        Booked(file.Book(Year2026(), PurchaseWithVat(), [receipt.Document.Id]));
 
         file.RemoveFromInbox(stray.Document.Id);
 

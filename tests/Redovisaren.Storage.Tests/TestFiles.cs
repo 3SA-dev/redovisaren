@@ -45,10 +45,13 @@ internal static class TestFiles
     public static VoucherDraft PurchaseWithVat() => Build(PurchaseEntry(12.55m));
 
     /// <summary>
-    /// Books a voucher in 2026 with a made-up receipt, for a test about something else than the documents. Every call
-    /// links the same document.
+    /// Books a voucher in 2026 with a made-up receipt, for a test about something else than the documents, and fails the
+    /// test with the reason if the program refuses it. Every call links the same document.
     /// </summary>
-    public static BookingResult BookWithReceipt(this BookkeepingFile file, VoucherDraft draft) =>
+    public static Voucher BookWithReceipt(this BookkeepingFile file, VoucherDraft draft) => Booked(file.TryBookWithReceipt(draft));
+
+    /// <summary>Tries to book a voucher in 2026 with a made-up receipt, as <see cref="BookWithReceipt"/> does.</summary>
+    public static BookingResult TryBookWithReceipt(this BookkeepingFile file, VoucherDraft draft) =>
         file.Book(Year2026(), draft, [file.AddDocument("underlag.pdf", [42]).Document.Id]);
 
     /// <summary>

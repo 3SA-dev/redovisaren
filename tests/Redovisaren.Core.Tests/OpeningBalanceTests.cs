@@ -1,4 +1,5 @@
 using Redovisaren.Core.Accounting;
+using static Redovisaren.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
@@ -9,7 +10,7 @@ public class OpeningBalanceTests
     public void BalancesStartFromTheOpeningBalances()
     {
         var ledger = new Ledger(Year2026(), Chart(), openingBalances: Balances((Bank, 500m), (OwnerLoan, -500m)));
-        ledger.Book(new VoucherDraft(new(2026, 2, 1), "Bankavgift", [Line(OfficeSupplies, 5m), Line(Bank, -5m)]));
+        BookOrFail(ledger, new VoucherDraft(new(2026, 2, 1), "Bankavgift", [Line(OfficeSupplies, 5m), Line(Bank, -5m)]));
 
         Assert.Equal(Euros(495m), ledger.Balance(Bank));
         Assert.Equal(Euros(-500m), ledger.Balance(OwnerLoan));

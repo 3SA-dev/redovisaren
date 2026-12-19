@@ -26,7 +26,7 @@ public sealed class BackupTests : IDisposable
             afterChanges = file.Revision();
 
             // A refused voucher, with the receipt that is already stored, and reading change nothing.
-            Assert.False(file.BookWithReceipt(Unbalanced()).Succeeded);
+            Assert.False(file.TryBookWithReceipt(Unbalanced()).Succeeded);
             _ = file.Ledger(Year2026());
 
             Assert.NotEqual(created, afterBooking);

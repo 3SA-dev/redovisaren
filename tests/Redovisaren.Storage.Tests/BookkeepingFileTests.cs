@@ -18,7 +18,7 @@ public sealed class BookkeepingFileTests : IDisposable
         var path = CreateAndClose(_folder, file =>
         {
             Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 500m), (OwnerLoan, -500m))));
-            Booked(file.BookWithReceipt(PurchaseWithVat()));
+            file.BookWithReceipt(PurchaseWithVat());
             Booked(file.BookCorrection(Year2026(), 1, new DateOnly(2026, 3, 16), "Rättelse av ver. 1"));
             written = file.Ledger(Year2026()).Vouchers;
         });
@@ -41,13 +41,13 @@ public sealed class BookkeepingFileTests : IDisposable
 
         using var reopened = BookkeepingFile.Open(path);
 
-        Assert.Equal(2, Booked(reopened.BookWithReceipt(PurchaseWithVat())).Number);
+        Assert.Equal(2, reopened.BookWithReceipt(PurchaseWithVat()).Number);
     }
 
     [Fact]
     public void ARefusedVoucherLeavesNothingInTheFile()
     {
-        var path = CreateAndClose(_folder, file => Assert.False(file.BookWithReceipt(Unbalanced()).Succeeded));
+        var path = CreateAndClose(_folder, file => Assert.False(file.TryBookWithReceipt(Unbalanced()).Succeeded));
 
         using var reopened = BookkeepingFile.Open(path);
 

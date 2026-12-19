@@ -103,7 +103,7 @@ public class CorrectionTests
     {
         var first = NewLedger();
         var original = BookOrFail(first, Purchase(5m));
-        var correction = first.BookCorrection(original.Number, new(2026, 4, 1), "Rättelse").Voucher!;
+        var correction = CorrectOrFail(first, original.Number, new(2026, 4, 1));
         var secondCorrection = Voucher.Restore(3, new(2026, 4, 2), "Rättelse igen", correction.Lines, original.Number);
 
         var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), [original, correction, secondCorrection]));

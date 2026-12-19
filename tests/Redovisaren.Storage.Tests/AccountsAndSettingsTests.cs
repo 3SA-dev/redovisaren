@@ -2,7 +2,6 @@ using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Vat;
 using static Redovisaren.Storage.Tests.TestFiles;
-using static Redovisaren.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Storage.Tests;
@@ -20,11 +19,11 @@ public sealed class AccountsAndSettingsTests : IDisposable
         var path = CreateAndClose(_folder, file =>
         {
             file.AddAccount(new Account("7700", "Programvara", AccountType.Expense));
-            Booked(file.BookWithReceipt(draft));
+            file.BookWithReceipt(draft);
 
             Assert.Empty(file.UpdateAccount("7700", new Account("7700", "Programvara (gammalt)", AccountType.Expense, isActive: false)));
 
-            Assert.Contains(file.BookWithReceipt(draft).Errors, e => e.Kind == VoucherErrorKind.InactiveAccount);
+            Assert.Contains(file.TryBookWithReceipt(draft).Errors, e => e.Kind == VoucherErrorKind.InactiveAccount);
         });
 
         using var reopened = BookkeepingFile.Open(path);
@@ -86,7 +85,7 @@ public sealed class AccountsAndSettingsTests : IDisposable
     {
         var path = CreateAndClose(_folder, file =>
         {
-            Booked(file.BookWithReceipt(Purchase(5.00m)));
+            file.BookWithReceipt(Purchase(5.00m));
             Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 100m), (OwnerLoan, -100m))));
 
             Assert.True(file.IsAccountUsed(OfficeSupplies));
