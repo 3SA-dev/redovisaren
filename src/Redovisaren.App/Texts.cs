@@ -60,7 +60,7 @@ public static partial class Texts
     public static string WithFileName(string path, string sentence) => Format(Strings.WithFileName, Path.GetFileName(path), sentence);
 
     /// <summary>Sentences on lines of their own, such as why each of several files was not taken, or null when there are none.</summary>
-    public static string? Lines(IReadOnlyCollection<string> sentences) => sentences.Count == 0 ? null : string.Join(Environment.NewLine, sentences);
+    public static string? OnePerLine(IReadOnlyCollection<string> sentences) => sentences.Count == 0 ? null : string.Join(Environment.NewLine, sentences);
 
     /// <summary>A sentence that names vouchers or accounts by their numbers, as in "3, 7", or null when there are none.</summary>
     /// <param name="format">The sentence, with {0} where the numbers go.</param>

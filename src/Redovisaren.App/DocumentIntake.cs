@@ -58,6 +58,6 @@ internal static class DocumentIntake
         var year = file.CurrentFiscalYear();
         var refusals = StoreEach(file, paths, stored => stored.AlreadyExisted ? Texts.AlreadyStored(stored.Document, year) : null);
         var added = paths.Count - refusals.Count;
-        return (added > 0 ? Texts.SavedNow(Strings.InboxFilesAdded, added) : null, Texts.Lines(refusals));
+        return (added > 0 ? Texts.SavedNow(Strings.InboxFilesAdded, added) : null, Texts.OnePerLine(refusals));
     }
 }
