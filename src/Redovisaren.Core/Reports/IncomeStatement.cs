@@ -21,12 +21,12 @@ public sealed class IncomeStatement
         var sum = Money.Zero;
         foreach (var step in StatementLayout.IncomeStatement)
         {
-            var rows = accounts.RowsOn(step.Lines, level: 0);
+            var rows = accounts.RowsOn(step.Lines, StatementEntry.TopLevel);
 
             // The accounts without a line are part of the profit, so they come right before it and change no other result.
             if (step.Result == StatementCaption.ProfitForThePeriod)
             {
-                rows = [.. rows, .. accounts.UnassignedRows(side: null, level: 0)];
+                rows = [.. rows, .. accounts.UnassignedRows(side: null, StatementEntry.TopLevel)];
             }
 
             sum += StatementEntry.Total(rows);
