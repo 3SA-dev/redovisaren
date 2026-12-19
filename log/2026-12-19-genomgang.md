@@ -9,7 +9,7 @@ Efter steg 9 i planen "Plan: resten av fas 1 i Redovisaren" gick jag igenom all 
 - **Listan till vänster.** Den som går igenom delarna med piltangenterna får behålla markören i listan när Verifikat passeras. Förut hoppade markören in i datumfältet. Efter ett klick på Verifikat, när en rapport öppnar ett verifikat och när en fil öppnas går markören till formuläret som förut.
 - **Bifoga filer…** under ett verifikats underlag väljer flera filer på en gång, som Lägg till filer… i inkorgen, och en fil som inte tas emot får en mening med sitt namn.
 - **Kolumnsummor.** Medan ett fält i de ingående balanserna eller på fliken Fri inte är ett belopp är summorna tomma, och meningen säger "Summorna kan inte räknas ut, eftersom ett fält inte är ett belopp." Förut visades summor som såg rätt ut men lämnade bort fältet (CLAUDE.md regel 14).
-- **Mallar.** En mall vars momskod inte passar kontot, till exempel moms på försäljning på ett kostnadskonto, sparas inte, och ett konto kan inte byta till en typ som en malls momskod inte passar. Meningen är densamma som kvittoformuläret visar. En mall som sparades före regeln finns kvar och stoppar inga andra ändringar av inställningarna eller kontoplanen. Ett kvitto som fylls i från den visar felet under raderna och bokförs inte förrän momskoden eller kontot ändras. Mallen rättas genom att kvittot sparas som mall igen med samma namn, eller tas bort under Inställningar.
+- **Mallar.** En mall vars momskod inte passar kontot, till exempel moms på försäljning på ett kostnadskonto, sparas inte, och ett konto kan inte byta till en typ som en malls momskod inte passar. Meningen är densamma som kvittoformuläret visar. En mall som sparades före regeln finns kvar. Inställningar visar felet bredvid den från början och sparar först när den är rättad eller borttagen, som ägaren valde 19.12, medan kontoplanen och nya mallar från kvitton går att spara som förut. Ett kvitto som fylls i från den visar felet under raderna och bokförs inte förrän momskoden eller kontot ändras. Mallen rättas genom att kvittot sparas som mall igen med samma namn, eller tas bort under Inställningar.
 - **Omvänd momsskyldighet.** Programmet säger "omvänd momsskyldighet", som Skatteförvaltningens handbok för den momsskyldiga gör, i stället för "omvänd moms". Källan står i `docs/regler.md`.
 - **Listorna.** Kolumnerna med datum och verifikatnummer har fasta bredder, så att de inte växer medan raderna rullas. Verifikatlistans belopp visas utan eurotecken i en fast kolumn, som i rapporterna. Alla listor rullar med pixlar, också med långa beskrivningar som radbryts.
 - **Skärmläsare.** Delarna till vänster, momskoderna, betalsätten och mallarna har ett namn som en skärmläsare kan säga. Förut sade den till exempel typens namn.
@@ -22,7 +22,7 @@ Efter steg 9 i planen "Plan: resten av fas 1 i Redovisaren" gick jag igenom all 
 - Listan över de momskoder och satser som kvittoformuläret erbjuder ligger i bokföringskärnan (`EntryVat.Supported`), och ett test bokför ett kvitto med var och en och kontrollerar att momsen hamnar i momsrapportens fält.
 - Momsbeloppet som ett kvitto kunde ta i stället för den uträknade momsen togs bort, med sina två feltyper och tre tester. Inget formulär har haft ett fält för det (CLAUDE.md regel 16 och 42). Ett kvitto vars tryckta moms skiljer sig med en cent bokförs som förut på fliken Fri.
 - Tabellen med momssatser vägrar två sorters satser med samma procentsats, så alla tester stoppar om en ändring av de finländska satserna skulle göra en procentsats tvetydig, innan något bokförs med den. En verifikatrad sparar momssatsens procentsats men inte dess sort, och momsrapporten läser sorten ur procentsatsen. Loggen för momsrapporten sade att raden skulle spara sorten vid nästa formatändring, och loggen för resultaträkningen att det skulle göras i den här genomgången. Sorten behövs på raden först när två sorter får samma procentsats, och då med en ny version av bokföringsfilen. Att fylla i sorten på gamla rader skulle ändå kräva samma uppslag ur procentsatsen.
-- Inställningarna vägrar bara det en ändring själv bryter. Ett fel som inställningarna redan hade, som en mall från före mallregeln, stoppar ingen annan ändring, och ett fel om ett betalsätt eller en mall känns igen på raden och inte på dess plats i listan (`CompanySettingsValidator.NewErrors`).
+- Varje sorts ändring svarar för det den rör. Sidan Inställningar sparar bara inställningar som är rätt. En ändring av kontoplanen vägras bara för det den själv bryter, eftersom inställningarna är desamma före och efter (`CompanySettingsValidator.ChartChangeErrors`). Spara som mall sparar mallen för sig och vägras bara för det som är fel med den (`BookkeepingFile.SaveTemplate` och `CompanySettingsValidator.TemplateErrors`).
 
 ## Flyttat och förenklat utan att ändra beteendet
 
@@ -35,12 +35,12 @@ Efter steg 9 i planen "Plan: resten av fas 1 i Redovisaren" gick jag igenom all 
 
 - Momsens belopp och procentsatser i testerna är decimaltal i stället för flyttal (CLAUDE.md regel 6).
 - Testet av filens egna regler kontrollerar för varje ändring vilken regel som vägrar den. Fallet med en lucka i numreringen har nu balanserade rader, så att det är luckan som vägras, och nya fall är en verifikation med en enda rad, ändrade datum för en räkenskapsperiod och en ändrad koppling till ett underlag. Ett nytt test visar att de ingående balanserna för en låst räkenskapsperiod inte kan ändras, varken genom programmet eller direkt i filen.
-- Nya tester: en halv cent moms avrundas bort från noll, ett konto utan rad på skuldsidan, kontoplanen och inställningarna med en mall från före mallregeln, och tecknet på betalningen för varje kontotyp med ett eget konto.
+- Nya tester: en halv cent moms avrundas bort från noll, ett konto utan rad på skuldsidan, kontoplanen, inställningarna och en sparad mall när en mall från före mallregeln finns, och tecknet på betalningen för varje kontotyp med ett eget konto.
 - Testet av namnen som sparas i filen jämför utan ordning men är fortfarande strikt: ett nytt värde måste läggas till i listan, så att dess namn också skyddas.
 - Ett nytt test kontrollerar att tabellerna i varje utgiven version av filen aldrig ändras, med ett fingeravtryck av SQL-texten. Version 1 är densamma som i main.
 - Testerna delar de påhittade bokföringarna och hjälpmetoderna för att bokföra, och ett test misslyckas genast med orsaken när en bokföring det bygger på vägras.
-- Skärmbildsverktyget går igenom programmet del för del, numrerar bilderna själv och stannar om ett steg som ska vägras inte vägras eller ett steg som sparar vägras. De 35 skärmbilderna har samma namn och ordning som förut.
-- Efter ändringen: 312 tester, 311 går igenom och ett hoppas över på Linux när testerna körs som root (skrivskyddet).
+- Skärmbildsverktyget går igenom programmet del för del, numrerar bilderna själv och stannar om ett steg som ska vägras inte vägras eller ett steg som sparar vägras. De 35 skärmbilderna har samma namn och ordning som förut. En hel sida läggs ut igen tills den slutar växa, så att momsrapportens lista kommer med helt på bilden.
+- Efter ändringen: 313 tester, 312 går igenom och ett hoppas över på Linux när testerna körs som root (skrivskyddet).
 
 ## Inte ändrat, och varför
 
@@ -60,7 +60,6 @@ Efter steg 9 i planen "Plan: resten av fas 1 i Redovisaren" gick jag igenom all 
 - Att programmet frågar innan text som inte sparats försvinner när en annan del väljs till vänster. Ägaren valde 19.12 att det görs som ett eget steg efter genomgången.
 - När Windows loggar ut eller stängs av bryr sig WPF inte om att stängningen avbryts, så backupen vid stängningen hinner inte göras. Bokföringen är ändå säker, eftersom varje ändring skrivs i filen i en transaktion, och nästa gång filen öppnas säger meddelandet överst att det som senast ändrades inte finns i någon kopia.
 - När en rapport visar ett konto i huvudboken flyttas markören inte till huvudbokens valda rad, så Tab behövs. Det kräver att listans aktuella cell sätts och behöver provas på Windows.
-- Om en mall från före mallregeln ska stoppa sparandet under Inställningar tills den rättas. En andra buggranskning hittade två hål i rättelsen ovan: en sådan rad som byter namn räknas som ett nytt fel, och en exakt kopia av en rad som redan var fel släpps igenom. Två försök att rätta samma sak har inte räckt, så ägaren har fått frågan (CLAUDE.md regel 37).
 
 ## Efter granskningen med /simplify
 
@@ -74,7 +73,6 @@ Fyra granskare gick igenom hela ändringen en gång till: återanvändning, för
 
 Granskningen gick igenom hela ändringen mot steg 9 och hittade ett viktigt fel och två mindre saker:
 
-- Viktigt: inställningarna jämförde felen före och efter en ändring med radens plats i listan. Togs en mall före en gammal felaktig mall bort, flyttade den gamla upp och räknades som ett nytt fel, och en ny felaktig mall på en gammal malls plats släpptes igenom. Rättat, se ovan. Ett nytt test i bokföringskärnan och ett utökat test av bokföringsfilen misslyckades före rättelsen.
+- Viktigt: inställningarna jämförde felen före och efter en ändring med radens plats i listan. Togs en mall före en gammal felaktig mall bort, flyttade den gamla upp och räknades som ett nytt fel, och en ny felaktig mall på en gammal malls plats släpptes igenom. Den första rättelsen kände igen raden i stället, men en andra granskning hittade två hål i den: en sådan rad som bytte namn räknades som ny, och en exakt kopia av en rad som redan var fel släpptes igenom. Efter två försök frågade jag ägaren (CLAUDE.md regel 37), som valde att sidan Inställningar visar felet tills det rättas. Nu svarar varje sorts ändring för det den rör, se ovan, och ingen jämförelse av rader behövs. Delen av testet av bokföringsfilen som gäller sidan Inställningar misslyckades före ändringen.
 - Mindre: verifikatlistans belopp utan eurotecken. Inte ändrat, se ovan.
 - Mindre: en loggfil saknades. Det är den här.
-- En andra granskning av rättelsen hittade två hål till. De står under "Kvar att avgöra eller göra".
