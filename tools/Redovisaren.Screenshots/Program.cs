@@ -222,22 +222,47 @@ internal static class Program
         Choose<SettingsViewModel>(books, Strings.Settings);
         Save(main, output, "24-settings.png", wholePage: true);
 
+        // Files dropped on another page than the inbox, here on the settings, go to the inbox while the page stays: two
+        // made-up receipts, a file that the program does not take, and the office supplies' receipt, which voucher 1 has
+        // already. The notice under the heading says what became of them.
+        books.DropFiles(
+        [
+            dialogs.MadeUpDocument("kvitto-webbhotell.pdf"),
+            dialogs.MadeUpDocument("faktura-telefon.pdf"),
+            dialogs.MadeUpDocument("anteckningar.docx"),
+            dialogs.MadeUpDocument("kvitto-kontorsmaterial.pdf"),
+        ]);
+        Expect<SettingsViewModel>(books.Section);
+        Save(main, output, "25-dropped.png");
+
+        // The inbox, after one more made-up receipt was added with Lägg till filer….
+        var inbox = Choose<InboxViewModel>(books, Strings.Inbox);
+        dialogs.DocumentName = "kvitto-taxi.pdf";
+        inbox.AddCommand.Execute(null);
+        Save(main, output, "26-inbox.png");
+
+        // Bokför… on the first receipt opens the form for a new voucher with the receipt attached.
+        inbox.Rows[0].BookCommand!.Execute(null);
+        voucher = Expect<VoucherForm>(Expect<VouchersViewModel>(books.Section).Panel);
+        voucher.Header.Date = "20.4.2026";
+        Save(main, output, "27-from-inbox.png", wholePage: true);
+
         // The backups: first without a folder, as in every new file, and then after a backup to a folder next to the file.
         var backup = Choose<BackupViewModel>(books, Strings.Backup);
-        Save(main, output, "25-backup-no-folder.png");
+        Save(main, output, "28-backup-no-folder.png");
 
         backup.SaveCommand.Execute(null);
-        Save(main, output, "26-backup.png");
+        Save(main, output, "29-backup.png");
 
         // The copy, chosen on the start page, and the new file that it is restored as.
         books.CloseCommand.Execute(null);
         PageOf<StartViewModel>(main).RestoreCommand.Execute(null);
         var restore = PageOf<RestoreViewModel>(main);
-        Save(main, output, "27-restore.png");
+        Save(main, output, "30-restore.png");
 
         restore.SaveCommand.Execute(null);
         PageOf<BooksViewModel>(main);
-        Save(main, output, "28-restored.png");
+        Save(main, output, "31-restored.png");
     }
 
     /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>
@@ -427,17 +452,23 @@ internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
 
     public string? ChooseFileToOpen() => filePath;
 
-    /// <summary>The name of the made-up document that <see cref="ChooseDocument"/> chooses.</summary>
+    /// <summary>The name of the made-up document that <see cref="ChooseDocument"/> and <see cref="ChooseDocuments"/> choose.</summary>
     public string DocumentName { get; set; } = "kvitto-kontorsmaterial.pdf";
+
+    /// <summary>The made-up document named <see cref="DocumentName"/>.</summary>
+    public string? ChooseDocument() => MadeUpDocument(DocumentName);
+
+    /// <summary>The made-up document named <see cref="DocumentName"/>, as the only file chosen.</summary>
+    public IReadOnlyList<string> ChooseDocuments() => [MadeUpDocument(DocumentName)];
 
     /// <summary>
     /// A made-up document next to the bookkeeping file. Only its type and size are checked, so a few bytes do. Its name
-    /// is in it too, so that each document is a document of its own.
+    /// is in it too, so that each document is a document of its own, and the same name gives the same document.
     /// </summary>
-    public string? ChooseDocument()
+    public string MadeUpDocument(string name)
     {
-        var path = Path.Combine(Folder, DocumentName);
-        File.WriteAllText(path, $"%PDF-1.4\n% Ett påhittat underlag för skärmbilderna: {DocumentName}\n%%EOF\n");
+        var path = Path.Combine(Folder, name);
+        File.WriteAllText(path, $"%PDF-1.4\n% Ett påhittat underlag för skärmbilderna: {name}\n%%EOF\n");
         return path;
     }
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
@@ -311,6 +312,23 @@ public static class Texts
     /// <param name="except">The voucher on the page, which is not mentioned.</param>
     public static string? AlsoBelongsTo(IEnumerable<VoucherReference> vouchers, FiscalYear year, int? except = null) =>
         VoucherSentence(Strings.DocumentAlsoBelongsTo, NumbersIn(vouchers, year).Where(number => number != except));
+
+    /// <summary>
+    /// Why a file was not added to the inbox although the bookkeeping file has exactly the same document: it waits in the
+    /// inbox already, or it belongs to a voucher, as in "Filen är redan underlag till verifikat 3.".
+    /// </summary>
+    /// <param name="document">The document that the bookkeeping file has, maybe under another name.</param>
+    /// <param name="year">The fiscal year that vouchers are booked in.</param>
+    public static string AlreadyStored(AttachmentInfo document, FiscalYear year) =>
+        document.IsInInbox
+            ? Strings.InboxAlreadyThere
+            : VoucherSentence(Strings.InboxAlreadyBooked, NumbersIn(document.Vouchers, year)) ?? Strings.InboxBookedInAnotherYear;
+
+    /// <summary>A sentence about a file with the file's name in front, as in "kvitto.pdf: Filen är tom.".</summary>
+    public static string WithFileName(string path, string sentence) => Format(Strings.WithFileName, Path.GetFileName(path), sentence);
+
+    /// <summary>Sentences on lines of their own, such as why each of several files was not taken, or null when there are none.</summary>
+    public static string? Lines(IReadOnlyCollection<string> sentences) => sentences.Count == 0 ? null : string.Join(Environment.NewLine, sentences);
 
     /// <summary>A sentence that names vouchers by their numbers, as in "3, 7", or null when there are none.</summary>
     /// <param name="format">The sentence, with {0} where the numbers go.</param>

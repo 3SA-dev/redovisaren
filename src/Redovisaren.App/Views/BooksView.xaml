@@ -1,7 +1,13 @@
+<!--
+    Files can be dropped anywhere on the books, also on a field, and a transparent background lets the empty places take
+    them too (see BooksView.xaml.cs and BooksViewModel.DropFiles).
+-->
 <UserControl x:Class="Redovisaren.App.Views.BooksView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:res="clr-namespace:Redovisaren.App.Resources">
+             xmlns:res="clr-namespace:Redovisaren.App.Resources"
+             AllowDrop="True" Background="Transparent"
+             PreviewDragEnter="ShowWhetherFilesCanBeDropped" PreviewDragOver="ShowWhetherFilesCanBeDropped" PreviewDrop="DropFiles">
     <UserControl.Resources>
         <!-- A notice across the window under the heading. -->
         <Style x:Key="NoticeBand" TargetType="Border">
@@ -31,6 +37,16 @@
                         Content="{x:Static res:Strings.NoticeBackUpButton}" Command="{Binding Backup.SaveCommand}" />
                 <TextBlock Margin="0,0,16,0" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Backup.Notice}" />
             </DockPanel>
+        </Border>
+        <!--
+            What became of files that were dropped on another page than the inbox. The page stays, so that nothing typed on
+            it is lost, and the notice goes away when another part is chosen.
+        -->
+        <Border Style="{StaticResource NoticeBand}" Visibility="{Binding HasDropNotice, Converter={StaticResource VisibleWhenTrue}}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Status}" Margin="0" Text="{Binding DropStatus}" />
+                <TextBlock Style="{StaticResource Error}" Text="{Binding DropError}" />
+            </StackPanel>
         </Border>
         <Border Width="220" DockPanel.Dock="Left" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,1,0">
             <DockPanel>

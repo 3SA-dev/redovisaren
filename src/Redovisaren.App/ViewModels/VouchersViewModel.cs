@@ -87,6 +87,29 @@ public sealed class VouchersViewModel : ObservableObject
     /// <summary>Chooses a voucher in the list, which shows it in the panel, as when a report opens it.</summary>
     public void Show(int number) => Selected = Rows.FirstOrDefault(row => row.Number == number);
 
+    /// <summary>Shows the form for a new voucher with a document attached, such as one from the inbox.</summary>
+    public void NewWith(AttachmentInfo document)
+    {
+        ShowForm();
+        _form.Documents.AttachStored(document);
+    }
+
+    /// <summary>
+    /// Attaches files that the owner drops on the page to the form for a new voucher, if the panel shows it. Returns
+    /// whether it did. A booked voucher takes no dropped files, since a document attached to it can never be taken
+    /// away again.
+    /// </summary>
+    public bool TryAttachDropped(IReadOnlyList<string> paths)
+    {
+        if (Panel is not VoucherForm form)
+        {
+            return false;
+        }
+
+        form.Documents.AttachFiles(paths);
+        return true;
+    }
+
     /// <summary>Reads the vouchers from the file again, after one is booked.</summary>
     [MemberNotNull(nameof(_ledger))]
     private void Reload()
