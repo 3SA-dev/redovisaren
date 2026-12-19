@@ -50,11 +50,21 @@ public sealed class ChartOfAccounts
     public IReadOnlyList<AccountErrorKind> CheckAccount(string? number, string? name, string? replacing = null)
     {
         List<AccountErrorKind> errors = [.. Account.Check(number, name)];
-        if (number is not null && number != replacing && _accounts.ContainsKey(number))
+        if (number is not null && IsNumberTaken(number, replacing))
         {
             errors.Add(AccountErrorKind.NumberInUse);
         }
 
         return errors;
+    }
+
+    /// <summary>
+    /// Whether an account in the chart has the number, other than the account <paramref name="replacing"/>, which may
+    /// keep its own number.
+    /// </summary>
+    public bool IsNumberTaken(string number, string? replacing = null)
+    {
+        ArgumentNullException.ThrowIfNull(number);
+        return number != replacing && _accounts.ContainsKey(number);
     }
 }

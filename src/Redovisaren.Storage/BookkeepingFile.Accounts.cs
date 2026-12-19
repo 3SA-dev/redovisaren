@@ -121,7 +121,7 @@ public sealed partial class BookkeepingFile
     /// <exception cref="ArgumentException">Another account has the number.</exception>
     private static void RequireFreeNumber(ChartOfAccounts chart, Account account, string? replacing = null)
     {
-        if (account.Number != replacing && chart.TryGet(account.Number, out _))
+        if (chart.IsNumberTaken(account.Number, replacing))
         {
             throw new ArgumentException($"Account {account.Number} already exists.", nameof(account));
         }
