@@ -10,6 +10,8 @@ namespace Redovisaren.Storage.Tests;
 
 public sealed class BookkeepingFileTests : IDisposable
 {
+    private const int VersionBeforeTemplates = Schema.FirstVersionWithTemplates - 1;
+
     private readonly TempFolder _folder = new();
 
     public void Dispose() => _folder.Dispose();
@@ -180,6 +182,53 @@ public sealed class BookkeepingFileTests : IDisposable
         }
 
         Assert.Equal(BookkeepingFileErrorKind.NotABookkeepingFile, ErrorKindOf(() => BookkeepingFile.Open(path)));
+    }
+
+    [Fact]
+    public void RefusesAFileFromANewerVersionOfTheProgramAndLeavesItAsItWas()
+    {
+        var path = CreateAndClose(_folder, _ => { });
+        using (var raw = RawConnection(path))
+        {
+            RawExecute(raw, $"PRAGMA user_version = {Schema.Version + 1}");
+        }
+
+        Assert.Equal(BookkeepingFileErrorKind.NewerVersion, ErrorKindOf(() => BookkeepingFile.Open(path)));
+        Assert.Equal(BookkeepingFileErrorKind.NewerVersion, ErrorKindOf(() => BookkeepingFile.ReadCopy(path)));
+        Assert.Equal(Schema.Version + 1, VersionOf(path));
+    }
+
+    [Fact]
+    public void AFileFromBeforeTemplatesIsUpgradedWhenItIsOpened()
+    {
+        var path = CreateAndClose(_folder, _ => { });
+        MakeFileFromBeforeTemplates(path);
+
+        using (var file = BookkeepingFile.Open(path))
+        {
+            Assert.Empty(file.Settings().Templates);
+            Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(ServiceTemplate("Molntjänst"))));
+        }
+
+        Assert.Equal(Schema.Version, VersionOf(path));
+        using var reopened = BookkeepingFile.Open(path);
+        Assert.Equal(ServiceTemplate("Molntjänst"), Assert.Single(reopened.Settings().Templates));
+    }
+
+    [Fact]
+    public void ACopyFromBeforeTemplatesIsReadWithoutChangingItAndRestoredAsAFileOfThisVersion()
+    {
+        var copy = _folder.File("kopia" + BackupFolder.Extension);
+        File.Copy(CreateAndClose(_folder, _ => { }), copy);
+        MakeFileFromBeforeTemplates(copy);
+
+        Assert.Equal(Settings().CompanyName, BookkeepingFile.ReadCopy(copy).CompanyName);
+        using (var restored = BookkeepingFile.Restore(copy, _folder.File("återställd" + BookkeepingFile.Extension)))
+        {
+            Assert.Empty(restored.UpdateSettings(restored.Settings().WithTemplate(ServiceTemplate("Molntjänst"))));
+        }
+
+        Assert.Equal(VersionBeforeTemplates, VersionOf(copy));
     }
 
     [Fact]
@@ -499,11 +548,43 @@ public sealed class BookkeepingFileTests : IDisposable
     }
 
     [Fact]
-    public void ChangedSettingsAreKeptAndWrongOnesRefused()
+    public void TheTemplatesFollowAnAccountToANewNumberAndKeepItActive()
     {
-        var changed = Settings() with { PaymentMethods = [new PaymentMethod("Betalt privat", OwnerLoan)] };
         var path = CreateAndClose(_folder, file =>
         {
+            file.AddAccount(new Account("6810", "Molntjänster", AccountType.Expense));
+            file.AddAccount(new Account("2340", "Kreditkort", AccountType.Liability));
+            var template = ServiceTemplate("Molntjänst") with { AccountNumber = "6810", CounterAccountNumber = "2340" };
+            Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(template)));
+
+            Assert.Empty(file.UpdateAccount("6810", new Account("6820", "Molntjänster", AccountType.Expense)));
+            Assert.Empty(file.UpdateAccount("2340", new Account("2350", "Kreditkort", AccountType.Liability)));
+            Assert.Contains(
+                file.UpdateAccount("6820", new Account("6820", "Molntjänster", AccountType.Expense, isActive: false)),
+                e => e is { Kind: SettingsErrorKind.InactiveAccount, AccountNumber: "6820", TemplateIndex: 0 });
+            Assert.Contains(
+                file.RemoveAccount("6820"),
+                e => e is { Kind: SettingsErrorKind.UnknownAccount, AccountNumber: "6820", TemplateIndex: 0 });
+        });
+
+        using var reopened = BookkeepingFile.Open(path);
+        var template = Assert.Single(reopened.Settings().Templates);
+
+        Assert.Equal(("6820", "2350"), (template.AccountNumber, template.CounterAccountNumber));
+        Assert.True(reopened.Chart().TryGet("6820", out var account) && account.IsActive);
+    }
+
+    [Fact]
+    public void ChangedSettingsAreKeptAndWrongOnesRefused()
+    {
+        var changed = Settings() with
+        {
+            PaymentMethods = [new PaymentMethod("Betalt privat", OwnerLoan)],
+            Templates = [ServiceTemplate("Molntjänst", euros: 20.00m), ServiceTemplate("Webbhotell")],
+        };
+        var path = CreateAndClose(_folder, file =>
+        {
+            Assert.Empty(file.UpdateSettings(Settings() with { Templates = [ServiceTemplate("Gammal mall")] }));
             Assert.Empty(file.UpdateSettings(changed));
             Assert.Contains(file.UpdateSettings(changed with { CompanyName = " " }), e => e.Kind == SettingsErrorKind.MissingCompanyName);
         });
@@ -521,6 +602,14 @@ public sealed class BookkeepingFileTests : IDisposable
         Assert.Equal(["Asset", "Liability", "Equity", "Revenue", "Expense"], Enum.GetNames<AccountType>());
         Assert.Equal(["None", "DomesticPurchase", "DomesticSale", "ForeignServicePurchase"], Enum.GetNames<VatCode>());
         Assert.Equal(["Base", "InputVat", "OutputVat"], Enum.GetNames<VatLineRole>());
+        Assert.Equal(["General", "Reduced", "Lowest"], Enum.GetNames<VatRateKind>());
+    }
+
+    /// <summary>Makes a closed file into one as the program wrote it before templates.</summary>
+    private static void MakeFileFromBeforeTemplates(string path)
+    {
+        using var raw = RawConnection(path);
+        RawExecute(raw, $"DROP TABLE entry_template; PRAGMA user_version = {VersionBeforeTemplates};");
     }
 
     private static bool CanWrite(string path)

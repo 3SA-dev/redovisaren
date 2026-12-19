@@ -25,8 +25,8 @@ public sealed class CompanyForm : ObservableObject
     }
 
     /// <summary>Settings with the name and FO-nummer from the fields, and the rest as given.</summary>
-    public CompanySettings Settings(VatAccounts vat, IReadOnlyList<PaymentMethod> paymentMethods) =>
-        new(Name.Trim(), string.IsNullOrWhiteSpace(BusinessId) ? null : BusinessId.Trim(), vat, paymentMethods);
+    public CompanySettings Settings(VatAccounts vat, IReadOnlyList<PaymentMethod> paymentMethods, IReadOnlyList<EntryTemplate> templates) =>
+        new(Name.Trim(), string.IsNullOrWhiteSpace(BusinessId) ? null : BusinessId.Trim(), vat, paymentMethods, templates);
 
     /// <summary>Shows next to the fields the errors that are about them.</summary>
     /// <returns>The other errors, which the page shows elsewhere.</returns>

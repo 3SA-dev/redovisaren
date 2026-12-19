@@ -133,12 +133,44 @@ public sealed class ReceiptFields : ObservableObject
     public IReadOnlyList<VoucherLine>? TryBuildLines()
     {
         AmountError = Money.TryParse(Amount, out _) ? null : Strings.AmountNotAnAmount;
-        VatError = Vat is null ? Strings.ChooseVatCode : null;
-        AccountError = AccountNumber is null ? Strings.ChooseAccount : null;
-        PaymentMethodError = PaymentMethod is null ? Strings.ChoosePaymentMethod : null;
+        ShowMissingChoices();
 
         // An error in how the fields go together is shown under the lines already, as soon as the fields are filled in.
         return _date is { } date ? Build(date)?.Draft?.Lines : null;
+    }
+
+    /// <summary>
+    /// A template of the receipt with a name, or null after saying next to each field what is missing. The amount is
+    /// only needed, and saved, with <paramref name="withAmount"/>.
+    /// </summary>
+    public EntryTemplate? TryBuildTemplate(string name, bool withAmount)
+    {
+        Money? amount = withAmount && Money.TryParse(Amount, out var typed) ? typed : null;
+        AmountError = withAmount && amount is null ? Strings.AmountNotAnAmount : null;
+        ShowMissingChoices();
+        if (AmountError is not null || Vat is not { } vat || AccountNumber is not { } accountNumber || PaymentMethod is not { } paidWith)
+        {
+            return null;
+        }
+
+        return new EntryTemplate(name, accountNumber, paidWith.AccountNumber, vat.Code, vat.Kind, amount);
+    }
+
+    /// <summary>
+    /// Fills in the fields from a template: its VAT code and account, the payment method that goes through its counter
+    /// account, and its amount. A template without an amount empties the amount, so that the amount of another receipt is
+    /// never booked by mistake. The errors from before go away, since they were about other values.
+    /// </summary>
+    public void Fill(EntryTemplate template)
+    {
+        Amount = template.Amount?.ToString() ?? "";
+        Vat = VatChoices.FirstOrDefault(choice => choice.Code == template.VatCode && choice.Kind == template.RateKind);
+        AccountNumber = template.AccountNumber;
+        PaymentMethod = _books.Settings.PaymentMethodOf(template);
+        AmountError = VatError = AccountError = null;
+        PaymentMethodError = PaymentMethod is null
+            ? Texts.Format(Strings.TemplatePaymentMethodGone, Texts.Account(_books.Chart, template.CounterAccountNumber))
+            : null;
     }
 
     /// <summary>
@@ -151,6 +183,14 @@ public sealed class ReceiptFields : ObservableObject
         Vat = null;
         AccountNumber = null;
         AmountError = VatError = AccountError = PaymentMethodError = null;
+    }
+
+    /// <summary>Says next to each list where nothing is chosen that a choice is needed.</summary>
+    private void ShowMissingChoices()
+    {
+        VatError = Vat is null ? Strings.ChooseVatCode : null;
+        AccountError = AccountNumber is null ? Strings.ChooseAccount : null;
+        PaymentMethodError = PaymentMethod is null ? Strings.ChoosePaymentMethod : null;
     }
 
     /// <summary>Sets a field that the lines are made from, and shows the lines again if it changed.</summary>

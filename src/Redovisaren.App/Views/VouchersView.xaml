@@ -87,6 +87,36 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- At the top of the Kvitto tab: the template that fills in the receipt. The content is the ReceiptTemplates. -->
+        <DataTemplate x:Key="TemplateChoice">
+            <StackPanel Margin="0,0,0,12">
+                <Label Content="{x:Static res:Strings.TemplateLabel}" Target="{Binding ElementName=Template}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="Template" ItemsSource="{Binding Templates}" DisplayMemberPath="Name" SelectedItem="{Binding Chosen}"
+                              IsEnabled="{Binding HasTemplates}" />
+                    <Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static res:Strings.FillFromTemplateButton}" Command="{Binding FillCommand}" />
+                </Grid>
+                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding ChoiceHint}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- At the bottom of the Kvitto tab: the receipt saved as a template. The content is the ReceiptTemplates. -->
+        <DataTemplate x:Key="TemplateSaving">
+            <StackPanel Margin="0,16,0,0">
+                <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.SaveTemplateHint}" />
+                <WrapPanel>
+                    <Button Margin="0,0,12,0" Content="{x:Static res:Strings.SaveTemplateButton}" Command="{Binding SaveCommand}" />
+                    <CheckBox VerticalAlignment="Center" Content="{x:Static res:Strings.SaveTemplateAmount}" IsChecked="{Binding SaveAmount}" />
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Status}" Text="{Binding Status}" />
+                <TextBlock Style="{StaticResource Error}" Text="{Binding Problem}" />
+            </StackPanel>
+        </DataTemplate>
+
         <!--
             The Fri tab: rows of an account and an amount, and the sums of the two columns. The headings, the rows
             and the sums are separate grids with the same columns; the column of the remove buttons is as wide as
@@ -206,7 +236,11 @@
                             <ContentControl Focusable="False" Content="{Binding Header}" />
                             <TabControl Margin="0,16,0,0">
                                 <TabItem Header="{x:Static res:Strings.ReceiptTab}">
-                                    <ContentControl Margin="8,10" Focusable="False" Content="{Binding Receipt}" />
+                                    <StackPanel Margin="8,10">
+                                        <ContentControl Focusable="False" Content="{Binding Templates}" ContentTemplate="{StaticResource TemplateChoice}" />
+                                        <ContentControl Focusable="False" Content="{Binding Receipt}" />
+                                        <ContentControl Focusable="False" Content="{Binding Templates}" ContentTemplate="{StaticResource TemplateSaving}" />
+                                    </StackPanel>
                                 </TabItem>
                                 <TabItem Header="{x:Static res:Strings.FreeTab}" IsSelected="{Binding IsFreeTab, Mode=TwoWay}">
                                     <ContentControl Margin="8,10" Focusable="False" Content="{Binding Free}" />

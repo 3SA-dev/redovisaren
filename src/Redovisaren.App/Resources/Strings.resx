@@ -369,7 +369,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Konto {0} {1} har tagits bort.</value>
   </data>
   <data name="AccountNeededBySettings" xml:space="preserve">
-    <value>Inställningarna använder konto {0} som momskonto eller betalsätt, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först.</value>
+    <value>Inställningarna använder konto {0} som momskonto, för ett betalsätt eller i en mall, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först, eller ta bort mallen där.</value>
   </data>
   <data name="NextFiscalYearHint" xml:space="preserve">
     <value>Nästa räkenskapsperiod kan läggas till i en senare version av programmet.</value>
@@ -404,6 +404,24 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="AddPaymentMethodButton" xml:space="preserve">
     <value>Lägg till _betalsätt</value>
   </data>
+  <data name="TemplatesSection" xml:space="preserve">
+    <value>Mallar</value>
+  </data>
+  <data name="TemplatesHint" xml:space="preserve">
+    <value>Mallar för kvitton som kommer igen sparas på fliken Kvitto under Verifikat. Här kan du byta namn på dem eller ta bort dem. För att ändra något annat i en mall fyller du i kvittot från mallen, ändrar och sparar som mall igen med samma namn.</value>
+  </data>
+  <data name="TemplateNameField" xml:space="preserve">
+    <value>Mallens namn</value>
+  </data>
+  <data name="RemoveTemplateButton" xml:space="preserve">
+    <value>Ta bort</value>
+  </data>
+  <data name="TemplateSummary" xml:space="preserve">
+    <value>{0} · {1} · {2} · {3}</value>
+  </data>
+  <data name="TemplateWithoutAmount" xml:space="preserve">
+    <value>beloppet skrivs varje gång</value>
+  </data>
   <data name="SaveSettingsButton" xml:space="preserve">
     <value>_Spara inställningarna</value>
   </data>
@@ -433,6 +451,12 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="SettingsDuplicatePaymentMethodName" xml:space="preserve">
     <value>Ett annat betalsätt har redan samma namn.</value>
+  </data>
+  <data name="SettingsMissingTemplateName" xml:space="preserve">
+    <value>Skriv mallens namn.</value>
+  </data>
+  <data name="SettingsDuplicateTemplateName" xml:space="preserve">
+    <value>En annan mall har redan samma namn.</value>
   </data>
   <data name="Vouchers" xml:space="preserve">
     <value>Verifikat</value>
@@ -499,6 +523,42 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="ReceiptLinesHint" xml:space="preserve">
     <value>Raderna visas när datum, belopp, momskod, konto och betalsätt är ifyllda.</value>
+  </data>
+  <data name="TemplateLabel" xml:space="preserve">
+    <value>N_y från mall</value>
+  </data>
+  <data name="FillFromTemplateButton" xml:space="preserve">
+    <value>Fyll i</value>
+  </data>
+  <data name="TemplateHint" xml:space="preserve">
+    <value>Välj en mall och tryck Fyll i. Mallen fyller i allt utom datumet och underlaget, och beloppet om det inte är sparat i mallen.</value>
+  </data>
+  <data name="NoTemplatesHint" xml:space="preserve">
+    <value>Inga mallar ännu. Ett kvitto som kommer igen, till exempel kontorshyran, kan du spara som mall längst ner på fliken, så fyller mallen i det nästa gång.</value>
+  </data>
+  <data name="SaveTemplateHint" xml:space="preserve">
+    <value>Spara som mall sparar momskoden, kontot och betalsättet med det du skrev under Vad det gäller som mallens namn. En mall med samma namn ändras.</value>
+  </data>
+  <data name="SaveTemplateButton" xml:space="preserve">
+    <value>S_para som mall</value>
+  </data>
+  <data name="SaveTemplateAmount" xml:space="preserve">
+    <value>Spara b_eloppet i mallen</value>
+  </data>
+  <data name="TemplateSaved" xml:space="preserve">
+    <value>Mallen {1} sparades kl. {0}.</value>
+  </data>
+  <data name="TemplateChanged" xml:space="preserve">
+    <value>Mallen {1} ändrades kl. {0}.</value>
+  </data>
+  <data name="TemplateNotSaved" xml:space="preserve">
+    <value>Mallen sparades inte. Rätta felen som visas ovanför.</value>
+  </data>
+  <data name="TemplateNeedsDescription" xml:space="preserve">
+    <value>Skriv vad det gäller. Det blir mallens namn.</value>
+  </data>
+  <data name="TemplatePaymentMethodGone" xml:space="preserve">
+    <value>Inget betalsätt går längre via konto {0}, som mallen använder. Välj ett betalsätt.</value>
   </data>
   <data name="FreeHint" xml:space="preserve">
     <value>Skriv kontona och beloppen själv, till exempel när du för över pengar från ditt privata konto till bolagets bankkonto. Raderna får ingen momskod, så bokför det som har moms på fliken Kvitto.</value>

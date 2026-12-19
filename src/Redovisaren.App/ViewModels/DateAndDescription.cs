@@ -72,4 +72,19 @@ public sealed class DateAndDescription(string date, string description) : Observ
         Description = "";
         DateError = DescriptionError = null;
     }
+
+    /// <summary>Writes a description, such as the name of a template, and takes away the error about it.</summary>
+    public void FillDescription(string description)
+    {
+        Description = description;
+        DescriptionError = null;
+    }
+
+    /// <summary>Says next to the description why one is needed, if it is missing. Returns whether there is one.</summary>
+    /// <param name="error">The sentence that says why, such as that the description becomes a template's name.</param>
+    public bool RequireDescription(string error)
+    {
+        DescriptionError = string.IsNullOrWhiteSpace(Description) ? error : null;
+        return DescriptionError is null;
+    }
 }

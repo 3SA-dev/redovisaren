@@ -41,7 +41,8 @@ internal static class TestBooks
         "Exempelbolaget Ab",
         "1234567-8",
         VatBooking,
-        [new PaymentMethod("Bolagets bankkonto", Bank), new PaymentMethod("Betalt privat", OwnerLoan)]);
+        [new PaymentMethod("Bolagets bankkonto", Bank), new PaymentMethod("Betalt privat", OwnerLoan)],
+        Templates: []);
 
     /// <summary>A date written as in ISO 8601 ("2026-03-15"), which reads more easily in a test than three numbers.</summary>
     public static DateOnly Date(string isoDate) => DateOnly.Parse(isoDate, CultureInfo.InvariantCulture);
@@ -77,4 +78,11 @@ internal static class TestBooks
     /// <summary>A sale paid to the bank account, as the owner describes it, with VAT included in the amount.</summary>
     public static SimpleEntry SaleEntry(decimal euros, VatRateKind kind = VatRateKind.General, DateOnly? date = null) =>
         new(date ?? new DateOnly(2026, 3, 15), "Försäljning", EntryDirection.Income, Euros(euros), Sales, Bank, VatCode.DomesticSale, kind);
+
+    /// <summary>
+    /// A template for a made-up service that comes back every month: bought from abroad and paid with the owner's own
+    /// money, with an amount only if one is given.
+    /// </summary>
+    public static EntryTemplate ServiceTemplate(string name, decimal? euros = null) =>
+        new(name, ItServices, OwnerLoan, VatCode.ForeignServicePurchase, VatRateKind.General, euros is { } amount ? Euros(amount) : null);
 }
