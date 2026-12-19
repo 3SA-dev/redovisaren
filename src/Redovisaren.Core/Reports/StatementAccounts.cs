@@ -19,14 +19,14 @@ internal sealed class StatementAccounts
 
     /// <summary>A row for each of the lines that has accounts, in the order of the lines.</summary>
     /// <param name="lines">The lines, in the order of the formula.</param>
-    /// <param name="level">How deep the rows are in the formula, as in <see cref="StatementEntry.Level"/>.</param>
-    public IReadOnlyList<StatementEntry> RowsOn(IEnumerable<StatementLine> lines, int level) =>
+    /// <param name="level">How deep the rows are in the formula.</param>
+    public IReadOnlyList<StatementEntry> RowsOn(IEnumerable<StatementLine> lines, StatementLevel level) =>
         [.. lines.Where(line => _byLine.Contains(line)).Select(line => StatementEntry.OfLine(line, [.. _byLine[line]], level))];
 
     /// <summary>The row of the accounts that have no line, or no row when every account has one.</summary>
     /// <param name="side">The side of the balance sheet that the accounts are on, or null in the income statement.</param>
-    /// <param name="level">How deep the row is in the formula, as in <see cref="StatementEntry.Level"/>.</param>
-    public IReadOnlyList<StatementEntry> UnassignedRows(StatementCaption? side, int level) =>
+    /// <param name="level">How deep the row is in the formula.</param>
+    public IReadOnlyList<StatementEntry> UnassignedRows(StatementCaption? side, StatementLevel level) =>
         _byLine.Contains(null) ? [StatementEntry.OfUnassigned([.. _byLine[null]], side, level)] : [];
 
     /// <summary>

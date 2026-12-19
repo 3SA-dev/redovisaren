@@ -24,6 +24,19 @@ public enum StatementEntryKind
     Sum,
 }
 
+/// <summary>How deep a row of the income statement or the balance sheet is in the formula. The page moves a deeper row in.</summary>
+public enum StatementLevel
+{
+    /// <summary>Every row of the income statement, and Aktiva, Passiva and their sums.</summary>
+    Top,
+
+    /// <summary>A part of the balance sheet, such as Eget kapital, and the lines of a part without a heading.</summary>
+    Part,
+
+    /// <summary>A line under the heading of a part of the balance sheet.</summary>
+    Line,
+}
+
 /// <summary>An account's amount on a row of the income statement or the balance sheet, with the statement's sign.</summary>
 /// <param name="Number">The account number.</param>
 /// <param name="Amount">The amount. A bokslut shows income, assets, equity and liabilities above zero, and costs below.</param>
@@ -33,7 +46,7 @@ public sealed record StatementAccount(string Number, Money Amount);
 public sealed record StatementEntry
 {
     private StatementEntry(
-        StatementEntryKind kind, int level, StatementLine? line, StatementCaption? caption, Money? amount, IReadOnlyList<StatementAccount> accounts)
+        StatementEntryKind kind, StatementLevel level, StatementLine? line, StatementCaption? caption, Money? amount, IReadOnlyList<StatementAccount> accounts)
     {
         Kind = kind;
         Level = level;
@@ -45,22 +58,8 @@ public sealed record StatementEntry
 
     public StatementEntryKind Kind { get; }
 
-    /// <summary>The <see cref="Level"/> of every row of the income statement, and of Aktiva, Passiva and their sums.</summary>
-    public const int TopLevel = 0;
-
-    /// <summary>
-    /// The <see cref="Level"/> of a part of the balance sheet, such as Eget kapital, and of the lines of a part without a
-    /// heading.
-    /// </summary>
-    public const int PartLevel = 1;
-
-    /// <summary>The <see cref="Level"/> of a line under the heading of a part of the balance sheet.</summary>
-    public const int LineLevel = 2;
-
-    /// <summary>
-    /// How deep the row is in the formula: <see cref="TopLevel"/>, <see cref="PartLevel"/> or <see cref="LineLevel"/>.
-    /// </summary>
-    public int Level { get; }
+    /// <summary>How deep the row is in the formula.</summary>
+    public StatementLevel Level { get; }
 
     /// <summary>The line, for a row of the kind <see cref="StatementEntryKind.Line"/>; otherwise null.</summary>
     public StatementLine? Line { get; }
@@ -78,25 +77,25 @@ public sealed record StatementEntry
     /// <summary>The accounts behind the amount, by account number: those on the line, or those without a line.</summary>
     public IReadOnlyList<StatementAccount> Accounts { get; }
 
-    internal static StatementEntry Heading(StatementCaption caption, int level) =>
+    internal static StatementEntry Heading(StatementCaption caption, StatementLevel level) =>
         new(StatementEntryKind.Heading, level, line: null, caption, amount: null, accounts: []);
 
-    internal static StatementEntry OfLine(StatementLine line, IReadOnlyList<StatementAccount> accounts, int level) =>
+    internal static StatementEntry OfLine(StatementLine line, IReadOnlyList<StatementAccount> accounts, StatementLevel level) =>
         new(StatementEntryKind.Line, level, line, caption: null, Total(accounts), accounts);
 
     /// <summary>The period's profit, which is always a row under the heading of the equity.</summary>
     internal static StatementEntry OfProfit(Money profit) =>
-        new(StatementEntryKind.Profit, LineLevel, line: null, StatementCaption.ProfitForThePeriod, profit, accounts: []);
+        new(StatementEntryKind.Profit, StatementLevel.Line, line: null, StatementCaption.ProfitForThePeriod, profit, accounts: []);
 
     /// <param name="side">The side of the balance sheet that the accounts are on, or null in the income statement.</param>
-    internal static StatementEntry OfUnassigned(IReadOnlyList<StatementAccount> accounts, StatementCaption? side, int level) =>
+    internal static StatementEntry OfUnassigned(IReadOnlyList<StatementAccount> accounts, StatementCaption? side, StatementLevel level) =>
         new(StatementEntryKind.Unassigned, level, line: null, side, Total(accounts), accounts);
 
     internal static StatementEntry OfResult(StatementCaption result, Money sum) =>
-        new(StatementEntryKind.Result, TopLevel, line: null, result, sum, accounts: []);
+        new(StatementEntryKind.Result, StatementLevel.Top, line: null, result, sum, accounts: []);
 
     /// <param name="heading">The heading whose rows the sum adds up.</param>
-    internal static StatementEntry OfSum(StatementCaption heading, Money sum, int level) =>
+    internal static StatementEntry OfSum(StatementCaption heading, Money sum, StatementLevel level) =>
         new(StatementEntryKind.Sum, level, line: null, heading, sum, accounts: []);
 
     /// <summary>The sum of some accounts' amounts.</summary>

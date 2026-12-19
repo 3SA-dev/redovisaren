@@ -9,10 +9,10 @@
         <!-- The name of a row, moved in under its heading. A long name wraps. -->
         <Style x:Key="StatementName" TargetType="TextBlock" BasedOn="{StaticResource WrappingCell}">
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Level}" Value="1">
+                <DataTrigger Binding="{Binding Level}" Value="Part">
                     <Setter Property="Margin" Value="18,0,2,0" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Level}" Value="2">
+                <DataTrigger Binding="{Binding Level}" Value="Line">
                     <Setter Property="Margin" Value="34,0,2,0" />
                 </DataTrigger>
             </Style.Triggers>

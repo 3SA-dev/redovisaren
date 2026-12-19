@@ -34,8 +34,8 @@ public sealed record StatementRow(StatementEntry Entry, string Explanation, IRea
     /// <summary>The row's amount, or empty for a heading.</summary>
     public string Amount => Entry.Amount?.ToString() ?? "";
 
-    /// <summary>How far the page moves the name in: <see cref="StatementEntry.Level"/>.</summary>
-    public int Level => Entry.Level;
+    /// <summary>How far the page moves the name in.</summary>
+    public StatementLevel Level => Entry.Level;
 
     /// <summary>Whether the panel lists accounts behind the amount.</summary>
     public bool HasDetails => Accounts.Count > 0;
