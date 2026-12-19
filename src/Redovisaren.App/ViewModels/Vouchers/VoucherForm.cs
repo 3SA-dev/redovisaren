@@ -78,6 +78,18 @@ public sealed class VoucherForm : ObservableObject
     public ICommand SaveCommand { get; }
 
     /// <summary>
+    /// Whether anything is filled in that would be lost with the form: what <see cref="HasInput"/> counts, and the rows on
+    /// the Fri tab, which stay while the Kvitto tab is chosen.
+    /// </summary>
+    public bool HasUnsavedChanges => HasInput || Free.HasInput;
+
+    /// <summary>
+    /// That the attached documents stay if the form is lost, when there are any: they are stored at once, and wait in
+    /// the inbox or belong to the vouchers they were booked with (see <see cref="DraftDocuments"/>).
+    /// </summary>
+    public string? WhatStays => Documents.Rows.Count > 0 ? Strings.AttachedDocumentsStay : null;
+
+    /// <summary>
     /// Whether the description, the receipt or the documents have anything in them. The date and who paid do not count,
     /// since they stay from the last voucher.
     /// </summary>

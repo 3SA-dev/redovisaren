@@ -56,8 +56,8 @@
         <Border Width="220" DockPanel.Dock="Left" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <TextBlock Style="{StaticResource Hint}" Margin="16" DockPanel.Dock="Bottom" Text="{x:Static res:Strings.ComingLater}" />
-                <ListBox Padding="0,8" BorderThickness="0" DisplayMemberPath="Name" views:KeyboardFocus.ChoosesPage="True"
-                         ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}"
+                <ListBox x:Name="SectionList" Padding="0,8" BorderThickness="0" DisplayMemberPath="Name" views:KeyboardFocus.ChoosesPage="True"
+                         ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}" SelectionChanged="ChooseShownPart"
                          AutomationProperties.Name="{x:Static res:Strings.SectionsName}">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">

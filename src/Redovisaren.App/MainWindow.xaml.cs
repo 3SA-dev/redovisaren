@@ -17,7 +17,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Copies the open bookkeeping file to the backup folder before the window closes, as "Stäng filen" does, and says
-    /// if no copy could be made. While the program is busy, for example with a backup, the window does not close.
+    /// if no copy could be made. While the program is busy, for example with a backup, the window does not close, and
+    /// it stays open if the owner chooses to keep changes on the page that are not saved.
     /// </summary>
     protected override void OnClosing(CancelEventArgs e)
     {
@@ -31,7 +32,7 @@ public partial class MainWindow : Window
         // the window is closing, so this close is cancelled and the window is closed again after the backup. BeginInvoke,
         // unlike InvokeAsync, lets an unexpected error reach the program's error message instead of keeping it unseen.
         e.Cancel = true;
-        if (_backingUp || main.Busy.IsBusy)
+        if (_backingUp || main.Busy.IsBusy || !main.MayClose(Leaving.Program))
         {
             return;
         }

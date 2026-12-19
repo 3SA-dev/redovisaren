@@ -9,6 +9,9 @@ namespace Redovisaren.App.ViewModels;
 /// <summary>A balance sheet account in the table, with its opening balance in the debit or the credit column.</summary>
 public sealed class OpeningBalanceRow : DebitCreditRow
 {
+    /// <summary>The balance in the file, as the row last showed it.</summary>
+    private Money _saved;
+
     /// <param name="balance">The balance saved in the file: a debit above zero, a credit below.</param>
     public OpeningBalanceRow(Account account, Money balance)
     {
@@ -28,8 +31,15 @@ public sealed class OpeningBalanceRow : DebitCreditRow
 
     public string CreditName { get; }
 
+    /// <summary>Whether what is typed is not the balance in the file: another amount, or something that is not an amount.</summary>
+    public bool IsChanged => DebitCredit.Read(Debit, Credit, out var typed) is not null || typed != _saved;
+
     /// <summary>Shows a saved balance the way the program writes amounts, such as "1 234,56" for "1234.56".</summary>
-    public void Show(Money balance) => (Debit, Credit) = DebitCredit.Write(balance);
+    public void Show(Money balance)
+    {
+        _saved = balance;
+        (Debit, Credit) = DebitCredit.Write(balance);
+    }
 }
 
 /// <summary>
@@ -37,7 +47,7 @@ public sealed class OpeningBalanceRow : DebitCreditRow
 /// accounts at the start of the year, typed from the previous year's bokslut. While the user types,
 /// the page adds up the two columns and says how much they differ.
 /// </summary>
-public sealed class OpeningBalancesViewModel : ObservableObject
+public sealed class OpeningBalancesViewModel : ObservableObject, IFormPage
 {
     private readonly BookkeepingFile _file;
     private readonly FiscalYear _year;
@@ -88,6 +98,9 @@ public sealed class OpeningBalancesViewModel : ObservableObject
     }
 
     public ICommand SaveCommand { get; }
+
+    /// <summary>Whether a row is changed from the balance in the file.</summary>
+    public bool HasUnsavedChanges => Rows.Any(row => row.IsChanged);
 
     private void Save()
     {

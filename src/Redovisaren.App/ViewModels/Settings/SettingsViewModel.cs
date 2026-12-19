@@ -81,10 +81,13 @@ public sealed class TemplateRow : NamedRow
 }
 
 /// <summary>The company settings: the company, the VAT accounts, the payment methods and the templates.</summary>
-public sealed class SettingsViewModel : ObservableObject
+public sealed class SettingsViewModel : ObservableObject, IFormPage
 {
     private readonly BookkeepingFile _file;
     private readonly Action _saved;
+
+    /// <summary>The settings as the page showed them when it was opened or last saved (see <see cref="ShownSettings"/>).</summary>
+    private CompanySettings _savedSettings;
 
     /// <param name="saved">Called after the settings are saved, so that other pages can show the new name.</param>
     public SettingsViewModel(BookkeepingFile file, Action saved)
@@ -107,6 +110,7 @@ public sealed class SettingsViewModel : ObservableObject
         // What is already wrong, such as a template saved before its VAT code had to fit its account, shows from the
         // start, since the settings cannot be saved until it is put right.
         ShowErrors(CompanySettingsValidator.Validate(settings, chart));
+        _savedSettings = ShownSettings();
     }
 
     public CompanyForm Company { get; } = new();
@@ -162,6 +166,9 @@ public sealed class SettingsViewModel : ObservableObject
 
     public ICommand SaveCommand { get; }
 
+    /// <summary>Whether something on the page is changed since it was opened or last saved.</summary>
+    public bool HasUnsavedChanges => !Same(ShownSettings(), _savedSettings);
+
     private void Save()
     {
         Status = Problem = null;
@@ -171,6 +178,7 @@ public sealed class SettingsViewModel : ObservableObject
             return;
         }
 
+        _savedSettings = ShownSettings();
         Status = Texts.SavedNow(Strings.SettingsSaved);
         _saved();
     }
@@ -178,14 +186,28 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Saves the settings in the file, or shows next to each field what is wrong. Returns whether they were saved.</summary>
     private bool TryUpdateSettings()
     {
-        var settings = Company.Settings(
-            new VatAccounts(InputVatAccount!, OutputVatAccount!),
-            [.. PaymentMethods.Select(row => new PaymentMethod(row.Name.Trim(), row.AccountNumber!))],
-            [.. Templates.Select(row => row.Template)]);
-        var errors = _file.UpdateSettings(settings);
+        var errors = _file.UpdateSettings(ShownSettings());
         ShowErrors(errors);
         return errors.Count == 0;
     }
+
+    /// <summary>
+    /// The settings as the page shows them, the way they are saved: without the spaces around what is typed. An account
+    /// that is not chosen yet is empty, which the settings are not saved with (see <see cref="AllAccountsChosen"/>).
+    /// </summary>
+    private CompanySettings ShownSettings() => Company.Settings(
+        new VatAccounts(InputVatAccount ?? "", OutputVatAccount ?? ""),
+        [.. PaymentMethods.Select(row => new PaymentMethod(row.Name.Trim(), row.AccountNumber ?? ""))],
+        [.. Templates.Select(row => row.Template)]);
+
+    /// <summary>
+    /// Whether two settings are the same. A record compares its lists by reference, so the lists are compared item by
+    /// item, and the rest by the record.
+    /// </summary>
+    private static bool Same(CompanySettings first, CompanySettings second) =>
+        first with { PaymentMethods = second.PaymentMethods, Templates = second.Templates } == second
+        && first.PaymentMethods.SequenceEqual(second.PaymentMethods)
+        && first.Templates.SequenceEqual(second.Templates);
 
     /// <summary>Asks for an account wherever none is chosen yet. Returns whether every account is chosen.</summary>
     private bool AllAccountsChosen()

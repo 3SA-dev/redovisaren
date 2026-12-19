@@ -13,7 +13,7 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += ShowUnexpectedError;
 
-        var main = new MainViewModel(new FileDialogs(), RememberedPaths.ForCurrentUser());
+        var main = new MainViewModel(new FileDialogs(), new UnsavedChangesQuestion(), RememberedPaths.ForCurrentUser());
         Exit += (_, _) => main.Dispose();
 
         // The window comes first, so that the program has a window even if opening the last file goes wrong.

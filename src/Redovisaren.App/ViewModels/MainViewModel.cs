@@ -10,14 +10,17 @@ namespace Redovisaren.App.ViewModels;
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IFileDialogs _dialogs;
+    private readonly IUnsavedChangesQuestion _question;
     private readonly RememberedPaths _remembered;
     private BookkeepingFile? _file;
     private BackupViewModel? _backup;
     private ObservableObject _page;
 
-    public MainViewModel(IFileDialogs dialogs, RememberedPaths remembered)
+    /// <param name="question">Asks before a page with changes that are not saved goes away.</param>
+    public MainViewModel(IFileDialogs dialogs, IUnsavedChangesQuestion question, RememberedPaths remembered)
     {
         _dialogs = dialogs;
+        _question = question;
         _remembered = remembered;
         _page = new StartViewModel(this, problem: null);
     }
@@ -126,15 +129,20 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _file = file;
         _remembered.RecentFile.Save(file.Path);
         _backup = new BackupViewModel(file, _remembered.BackupFolder, _dialogs, Busy);
-        Page = new BooksViewModel(this, file, _dialogs, _backup);
+        Page = new BooksViewModel(this, file, _dialogs, _backup, _question);
     }
 
     /// <summary>
     /// Copies the open file to the backup folder, closes it and goes back to the start page, which says if no copy
-    /// could be made.
+    /// could be made. The file stays open if the owner chooses to keep changes on the page that are not saved.
     /// </summary>
     public void CloseFile()
     {
+        if (!MayClose(Leaving.File))
+        {
+            return;
+        }
+
         string? problem = null;
         try
         {
@@ -155,6 +163,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     /// <returns>Why no copy could be made, or null.</returns>
     public string? BackUpBeforeClosing() => _backup?.BackUpBeforeClosing();
+
+    /// <summary>
+    /// Whether the open file or the program may close. If the page in the books has changes that are not saved, the
+    /// owner is asked first (see <see cref="BooksViewModel.MayLeave"/>).
+    /// </summary>
+    /// <param name="leaving">What closes: the file or the program.</param>
+    public bool MayClose(Leaving leaving) => Page is not BooksViewModel books || books.MayLeave(leaving);
 
     public void Dispose() => CloseWithoutBackup();
 

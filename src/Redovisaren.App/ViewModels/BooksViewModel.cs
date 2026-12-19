@@ -28,15 +28,18 @@ public sealed record BooksSection(string Name, Func<ObservableObject> Open)
 public sealed class BooksViewModel : ObservableObject
 {
     private readonly BookkeepingFile _file;
+    private readonly IUnsavedChangesQuestion _question;
     private readonly BooksSection _vouchers;
     private readonly BooksSection _generalLedger;
     private BooksSection _selectedSection;
     private ObservableObject _section;
 
     /// <param name="backup">The backups of the file, which the Backup page and the notice at the top share.</param>
-    public BooksViewModel(MainViewModel main, BookkeepingFile file, IFileDialogs dialogs, BackupViewModel backup)
+    /// <param name="question">Asks before a page with changes that are not saved goes away.</param>
+    public BooksViewModel(MainViewModel main, BookkeepingFile file, IFileDialogs dialogs, BackupViewModel backup, IUnsavedChangesQuestion question)
     {
         _file = file;
+        _question = question;
         Backup = backup;
 
         // The reports show the fiscal year that vouchers are booked in. The dagbok, the huvudbok, the income statement
@@ -87,18 +90,25 @@ public sealed class BooksViewModel : ObservableObject
 
     public IReadOnlyList<BooksSection> Sections { get; }
 
-    /// <summary>The chosen part. Its page is read again each time it is chosen.</summary>
+    /// <summary>
+    /// The chosen part. Its page is read again each time it is chosen. A page with changes that are not saved stays if
+    /// the owner chooses to keep them, and the list then chooses its part again (see BooksView.xaml.cs).
+    /// </summary>
     public BooksSection SelectedSection
     {
         get => _selectedSection;
         set
         {
             // The list can lose its selection, for example with Ctrl and a click; the page stays then.
-            if (value is not null && SetProperty(ref _selectedSection, value))
+            if (value is null || value == _selectedSection || !MayLeave(Leaving.OtherPart))
             {
-                DropNotice = null;
-                Section = value.Open();
+                return;
             }
+
+            _selectedSection = value;
+            OnPropertyChanged();
+            DropNotice = null;
+            Section = value.Open();
         }
     }
 
@@ -154,6 +164,15 @@ public sealed class BooksViewModel : ObservableObject
 
         DropNotice = DocumentIntake.AddToInbox(_file, paths);
     }
+
+    /// <summary>
+    /// Whether the page that shows may go away. If it has changes that are not saved, the owner is asked first, and the
+    /// page stays unless the owner chooses to lose them.
+    /// </summary>
+    /// <param name="leaving">What the owner is about to do.</param>
+    public bool MayLeave(Leaving leaving) =>
+        Section is not IFormPage { HasUnsavedChanges: true } page
+        || _question.MayLose(SelectedSection.Name, leaving, page.WhatStays);
 
     /// <summary>Reads the report on the screen again, when the days it shows have changed.</summary>
     private void RefreshShownReport(object? sender, EventArgs e) => (Section as ReportViewModel)?.Refresh();

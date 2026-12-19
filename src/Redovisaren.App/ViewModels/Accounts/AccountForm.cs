@@ -72,6 +72,12 @@ public sealed class AccountForm : ObservableObject
     /// <summary>The number as typed, without spaces around it.</summary>
     public string TrimmedNumber => Number.Trim();
 
+    /// <summary>
+    /// Whether a number, a name or a type is typed or chosen, as in a new account that is not added yet. A line needs a
+    /// type first.
+    /// </summary>
+    public bool HasInput => !string.IsNullOrWhiteSpace(Number) || !string.IsNullOrWhiteSpace(Name) || Type is not null;
+
     public string? NumberError
     {
         get;
@@ -100,6 +106,16 @@ public sealed class AccountForm : ObservableObject
         IsActive = account.IsActive,
         CanChangeNumberAndType = canChangeNumberAndType,
     };
+
+    /// <summary>
+    /// Whether the fields describe another account than the one given, as when its changes are not saved. The spaces
+    /// around the number and the name do not count, since the account is saved without them.
+    /// </summary>
+    public bool Differs(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        return (TrimmedNumber, Name.Trim(), Type, Line, IsActive) != (account.Number, account.Name, account.Type, account.Line, account.IsActive);
+    }
 
     /// <summary>
     /// The account that the fields describe, checked against the chart. Null after showing what is

@@ -56,6 +56,9 @@ public sealed class FreeLines : ObservableObject
     /// <summary>Whether every amount can be read and the two columns add up to the same, above zero.</summary>
     public bool IsBalanced => Sums.Totals is { AllRead: true, Difference.IsZero: true, Debit.IsPositive: true };
 
+    /// <summary>Whether something is chosen or typed on a row.</summary>
+    public bool HasInput => Rows.Any(row => !row.IsEmpty);
+
     public ICommand AddRowCommand { get; }
 
     /// <summary>The typed lines, or null after saying next to each row what is wrong. Empty rows are left out.</summary>

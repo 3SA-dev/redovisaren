@@ -1,3 +1,4 @@
+using Redovisaren.App;
 using Redovisaren.App.ViewModels;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
@@ -100,6 +101,21 @@ internal static partial class Program
     {
         books.SelectedSection = books.Sections.Single(section => section.Name == name);
         return Expect<TPage>(books.Section);
+    }
+
+    /// <summary>
+    /// Chooses another part of the books while the page has changes that are not saved, and stays when the program asks,
+    /// the way the owner would. Stops the tool unless the program asks about the page and keeps it.
+    /// </summary>
+    private static void ChooseAnotherPartButStay(BooksViewModel books, ScriptedQuestion question)
+    {
+        var shown = books.SelectedSection;
+        var page = books.Section;
+        question.Answer(goOn: false, shown.Name, Leaving.OtherPart, () => books.SelectedSection = books.Sections.First(section => section != shown));
+        if (books.SelectedSection != shown || books.Section != page)
+        {
+            throw new InvalidOperationException($"The page under {shown.Name} went away although the owner chose to stay.");
+        }
     }
 
     /// <summary>

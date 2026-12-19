@@ -53,6 +53,26 @@ public partial class BooksView : UserControl
     }
 
     /// <summary>
+    /// Chooses the part that shows in the list again when the owner chose another part but kept the changes on the page
+    /// (see BooksViewModel.SelectedSection). The list takes another choice only once its own change is done, so it is
+    /// chosen afterwards, and the cursor goes with it, so that the arrow keys go on from the part that shows.
+    /// </summary>
+    private void ChooseShownPart(object sender, SelectionChangedEventArgs e)
+    {
+        if (DataContext is not BooksViewModel books || SectionList.SelectedItem is null
+            || Equals(SectionList.SelectedItem, books.SelectedSection))
+        {
+            return;
+        }
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            SectionList.SelectedItem = books.SelectedSection;
+            (SectionList.ItemContainerGenerator.ContainerFromItem(books.SelectedSection) as ListBoxItem)?.Focus();
+        });
+    }
+
+    /// <summary>
     /// Refuses something other than files, such as text, unless it is dragged over a text field, which takes it as
     /// usual. Elsewhere nothing would take it, and text let go there would count as moved, so that the field it was
     /// dragged from would lose it.

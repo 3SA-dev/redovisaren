@@ -26,7 +26,7 @@ public sealed class AccountRow(Account account)
 /// The chart of accounts: the list of accounts, and next to it a panel with the form for a new account or, when an
 /// account is chosen in the list, the form that changes it.
 /// </summary>
-public sealed class ChartViewModel : ObservableObject, IListWithPanel
+public sealed class ChartViewModel : ObservableObject, IListWithPanel, IFormPage
 {
     private readonly BookkeepingFile _file;
 
@@ -118,6 +118,10 @@ public sealed class ChartViewModel : ObservableObject, IListWithPanel
     public ICommand SaveCommand { get; }
 
     public ICommand RemoveCommand { get; }
+
+    /// <summary>Whether the form for a new account has something in it, or the chosen account is changed.</summary>
+    public bool HasUnsavedChanges =>
+        NewAccount.HasInput || (Selected is { } row && ChosenAccount is { } form && form.Differs(row.Account));
 
     private void Add()
     {

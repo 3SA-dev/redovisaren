@@ -1,0 +1,27 @@
+<!--
+    The question before changes that are not saved are lost (see UnsavedChanges.cs). Stanna kvar has the cursor and is
+    both the default and the cancel button, so that Enter and Esc keep the changes and only a deliberate choice loses them.
+-->
+<Window x:Class="Redovisaren.App.UnsavedChangesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:Redovisaren.App.Resources"
+        Title="{x:Static res:Strings.AppTitle}"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        FocusManager.FocusedElement="{Binding ElementName=StayButton}">
+    <StackPanel Width="440" TextElement.FontSize="14">
+        <StackPanel Margin="{StaticResource PageMargin}">
+            <TextBlock x:Name="QuestionText" Style="{StaticResource PanelHeading}" TextWrapping="Wrap" />
+            <TextBlock x:Name="ConsequenceText" Style="{StaticResource Paragraph}" Margin="0" />
+        </StackPanel>
+        <Border Style="{StaticResource ButtonBar}" Padding="{StaticResource PageBarPadding}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button x:Name="GoOnButton" Click="GoOn" />
+                <Button x:Name="StayButton" Margin="10,0,0,0" Content="{x:Static res:Strings.StayButton}" IsCancel="True" IsDefault="True" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</Window>

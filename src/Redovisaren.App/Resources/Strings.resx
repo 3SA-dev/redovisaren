@@ -242,6 +242,30 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="CloseFileButton" xml:space="preserve">
     <value>S_täng filen</value>
   </data>
+  <data name="LeavePageQuestion" xml:space="preserve">
+    <value>Vill du lämna {0} utan att spara?</value>
+  </data>
+  <data name="CloseFileQuestion" xml:space="preserve">
+    <value>Vill du stänga filen utan att spara?</value>
+  </data>
+  <data name="CloseProgramQuestion" xml:space="preserve">
+    <value>Vill du stänga programmet utan att spara?</value>
+  </data>
+  <data name="UnsavedChangesLost" xml:space="preserve">
+    <value>Det du har ändrat under {0} har inte sparats och försvinner.</value>
+  </data>
+  <data name="AttachedDocumentsStay" xml:space="preserve">
+    <value>Underlagen som du har bifogat finns kvar i bokföringen.</value>
+  </data>
+  <data name="LeaveWithoutSavingButton" xml:space="preserve">
+    <value>_Lämna utan att spara</value>
+  </data>
+  <data name="CloseWithoutSavingButton" xml:space="preserve">
+    <value>S_täng utan att spara</value>
+  </data>
+  <data name="StayButton" xml:space="preserve">
+    <value>Stanna _kvar</value>
+  </data>
   <data name="SectionsName" xml:space="preserve">
     <value>Delar av bokföringen</value>
   </data>
