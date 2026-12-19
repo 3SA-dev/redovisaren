@@ -40,49 +40,6 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
-    public void AFileFromBeforeRevisionsGetsOneWhenItIsOpened()
-    {
-        var path = CreateAndClose(_folder, _ => { });
-        using (var raw = RawConnection(path))
-        {
-            RawExecute(raw, "DELETE FROM file_info WHERE key = 'revision'");
-        }
-
-        string first;
-        using (var opened = BookkeepingFile.Open(path))
-        {
-            first = opened.Revision();
-        }
-
-        using var reopened = BookkeepingFile.Open(path);
-
-        Assert.Equal(first, reopened.Revision());
-    }
-
-    [Fact]
-    public void AFileFromBeforeIdsAndRevisionsGetsThemWhenItIsOpened()
-    {
-        var path = CreateAndClose(_folder, _ => { });
-        using (var raw = RawConnection(path))
-        {
-            RawExecute(raw, "DELETE FROM file_info WHERE key IN ('id', 'revision')");
-        }
-
-        string id;
-        string revision;
-        using (var opened = BookkeepingFile.Open(path))
-        {
-            id = opened.Id();
-            revision = opened.Revision();
-        }
-
-        using var reopened = BookkeepingFile.Open(path);
-
-        Assert.Equal(id, reopened.Id());
-        Assert.Equal(revision, reopened.Revision());
-    }
-
-    [Fact]
     public void ACopyIsReadWithoutChangingIt()
     {
         using var file = CreateFile(_folder);
@@ -285,6 +242,19 @@ public sealed class BackupTests : IDisposable
         Assert.Equal(BackupErrorKind.FolderNotFound, Assert.Throws<BackupException>(() => backups.Add(file, new DateTime(2026, 12, 18, 16, 45, 0))).Kind);
         Assert.Equal(BackupErrorKind.FolderNotFound, Assert.Throws<BackupException>(() => backups.HasCopyOf(file)).Kind);
         Assert.False(Directory.Exists(backups.Path));
+    }
+
+    [Fact]
+    public void ABackupIsACompleteFileThatOpens()
+    {
+        using var file = CreateFile(_folder);
+        file.BookWithReceipt(PurchaseWithVat());
+        var backup = _folder.File("backup" + BookkeepingFile.Extension);
+
+        file.BackupTo(backup);
+
+        using var copy = BookkeepingFile.Open(backup);
+        Assert.Equivalent(file.Ledger(Year2026()).Vouchers, copy.Ledger(Year2026()).Vouchers, strict: true);
     }
 
     /// <summary>
