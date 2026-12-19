@@ -242,7 +242,7 @@
                     <StackPanel Margin="16">
                         <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{Binding Heading}" />
                         <TextBlock Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
-                        <Grid Margin="0,0,0,8">
+                        <Grid Margin="0,0,0,2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -251,10 +251,10 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Margin="0,0,12,4" FontWeight="SemiBold" Text="{x:Static res:Strings.DateColumn}" />
-                            <TextBlock Grid.Column="1" Text="{Binding Date}" />
-                            <TextBlock Grid.Row="1" Margin="0,0,12,0" FontWeight="SemiBold" Text="{x:Static res:Strings.DescriptionColumn}" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Description}" />
+                            <TextBlock Style="{StaticResource FactLabel}" Text="{x:Static res:Strings.DateColumn}" />
+                            <TextBlock Style="{StaticResource Fact}" Grid.Column="1" Text="{Binding Date}" />
+                            <TextBlock Style="{StaticResource FactLabel}" Grid.Row="1" Text="{x:Static res:Strings.DescriptionColumn}" />
+                            <TextBlock Style="{StaticResource Fact}" Grid.Row="1" Grid.Column="1" Text="{Binding Description}" />
                         </Grid>
                         <TextBlock Style="{StaticResource Note}" Text="{Binding CorrectsNote}" />
                         <TextBlock Style="{StaticResource Note}" Text="{Binding CorrectedNote}" />

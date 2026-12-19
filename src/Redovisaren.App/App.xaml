@@ -49,6 +49,15 @@
         <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Paragraph}">
             <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
         </Style>
+        <!-- A fact with its label in front, in two columns, such as a voucher's date or when a backup copy was made. -->
+        <Style x:Key="FactLabel" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,16,6" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="Fact" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
         <!--
             A sentence that is there only sometimes, such as that a voucher is corrected. It takes no room when there is
             none. A TextBlock turns a missing text (null) into "", so one trigger covers both.
