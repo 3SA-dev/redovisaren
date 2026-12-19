@@ -11,9 +11,10 @@ internal static class Booking
     /// <summary>The voucher that the receipt form makes of an entry.</summary>
     /// <param name="entry">The entry, as the owner describes it.</param>
     /// <param name="accounts">The VAT accounts in the settings, or null for the usual ones.</param>
-    public static VoucherDraft Build(SimpleEntry entry, VatAccounts? accounts = null)
+    /// <param name="chart">The chart of accounts, or null for the usual one.</param>
+    public static VoucherDraft Build(SimpleEntry entry, VatAccounts? accounts = null, ChartOfAccounts? chart = null)
     {
-        var result = SimpleEntryBuilder.Build(entry, Chart(), accounts ?? VatBooking, VatRateTable.Finland);
+        var result = SimpleEntryBuilder.Build(entry, chart ?? Chart(), accounts ?? VatBooking, VatRateTable.Finland);
         Assert.True(result.Succeeded, $"Expected a voucher but got {result.Error}.");
         return result.Draft!;
     }

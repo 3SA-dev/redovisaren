@@ -165,13 +165,13 @@ public class SimpleEntryBuilderTests
     [InlineData(AccountType.Equity, -1)]
     public void MoneyComesInOnARevenueAccountAndGoesOutOnAnyOther(AccountType type, int signOnPaymentAccount)
     {
-        // Any account of the type but the one paid from.
-        var chart = new ChartOfAccounts([.. Accounts(), new Account(ShareCapital, "Aktiekapital", AccountType.Equity)]);
-        var account = chart.Accounts.First(candidate => candidate.Type == type && candidate.Number != OwnerLoan);
-        var entry = PurchaseEntry(10m, VatCode.None) with { AccountNumber = account.Number };
+        // An account of its own for the type, rather than the first of the test chart, which is a VAT account for an
+        // asset and a liability.
+        var chart = new ChartOfAccounts([.. Accounts(), new Account("4999", "Konto av typen", type)]);
 
-        var result = SimpleEntryBuilder.Build(entry, chart, VatBooking, VatRateTable.Finland);
-        Assert.Equal(Euros(10m * signOnPaymentAccount), AmountOn(result.Draft!, OwnerLoan));
+        var draft = Build(PurchaseEntry(10m, VatCode.None) with { AccountNumber = "4999" }, chart: chart);
+
+        Assert.Equal(Euros(10m * signOnPaymentAccount), AmountOn(draft, OwnerLoan));
     }
 
     [Fact]
