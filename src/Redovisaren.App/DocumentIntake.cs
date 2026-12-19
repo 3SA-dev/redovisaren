@@ -3,6 +3,11 @@ using Redovisaren.Storage;
 
 namespace Redovisaren.App;
 
+/// <summary>What became of files added to the inbox, as sentences for the owner.</summary>
+/// <param name="Added">How many files were added, or null when none was.</param>
+/// <param name="Refusals">Why the others were not, a line for each, or null.</param>
+public sealed record InboxIntake(string? Added, string? Refusals);
+
 /// <summary>
 /// Stores files that the owner chooses or drops, such as receipts, in the bookkeeping file as documents (underlag), and
 /// says why a file was not taken.
@@ -46,18 +51,15 @@ internal static class DocumentIntake
         return refusals;
     }
 
-    /// <summary>
-    /// Adds files to the inbox, such as receipts that the owner drops on the window. Returns sentences for the owner: how
-    /// many files were added, or null when none was, and why the others were not, a line for each, or null.
-    /// </summary>
+    /// <summary>Adds files to the inbox, such as receipts that the owner drops on the window, and says what became of them.</summary>
     /// <param name="file">The bookkeeping file.</param>
     /// <param name="paths">The files to add.</param>
-    public static (string? Added, string? Refusals) AddToInbox(BookkeepingFile file, IReadOnlyList<string> paths)
+    public static InboxIntake AddToInbox(BookkeepingFile file, IReadOnlyList<string> paths)
     {
         // A file whose exact content the bookkeeping file has already is not added again, and the sentence says where it is.
         var year = file.CurrentFiscalYear();
         var refusals = StoreEach(file, paths, stored => stored.AlreadyExisted ? Texts.AlreadyStored(stored.Document, year) : null);
         var added = paths.Count - refusals.Count;
-        return (added > 0 ? Texts.SavedNow(Strings.InboxFilesAdded, added) : null, Texts.OnePerLine(refusals));
+        return new InboxIntake(added > 0 ? Texts.SavedNow(Strings.InboxFilesAdded, added) : null, Texts.OnePerLine(refusals));
     }
 }

@@ -44,8 +44,8 @@
         -->
         <Border Style="{StaticResource NoticeBand}" Visibility="{Binding HasDropNotice, Converter={StaticResource VisibleWhenTrue}}">
             <StackPanel>
-                <TextBlock Style="{StaticResource Status}" Margin="0" Text="{Binding DropStatus}" />
-                <TextBlock Style="{StaticResource Error}" Text="{Binding DropError}" />
+                <TextBlock Style="{StaticResource Status}" Margin="0" Text="{Binding DropNotice.Added}" />
+                <TextBlock Style="{StaticResource Error}" Text="{Binding DropNotice.Refusals}" />
             </StackPanel>
         </Border>
         <Border Width="220" DockPanel.Dock="Left" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,1,0">

@@ -97,8 +97,7 @@ public sealed class BooksViewModel : ObservableObject
             // The list can lose its selection, for example with Ctrl and a click; the page stays then.
             if (value is not null && SetProperty(ref _selectedSection, value))
             {
-                DropStatus = null;
-                DropError = null;
+                DropNotice = null;
                 Section = value.Open();
             }
         }
@@ -118,21 +117,8 @@ public sealed class BooksViewModel : ObservableObject
 
     public ICommand CloseCommand { get; }
 
-    /// <summary>How many files that were dropped on another page than the inbox were added to it, or null.</summary>
-    public string? DropStatus
-    {
-        get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-            {
-                OnPropertyChanged(nameof(HasDropNotice));
-            }
-        }
-    }
-
-    /// <summary>Why files that were dropped on another page than the inbox were not added to it, a line for each, or null.</summary>
-    public string? DropError
+    /// <summary>What became of files that were dropped on another page than the inbox, or null.</summary>
+    public InboxIntake? DropNotice
     {
         get;
         private set
@@ -145,7 +131,7 @@ public sealed class BooksViewModel : ObservableObject
     }
 
     /// <summary>Whether the notice about dropped files shows. It goes away when another part is chosen.</summary>
-    public bool HasDropNotice => DropStatus is not null || DropError is not null;
+    public bool HasDropNotice => DropNotice is not null;
 
     /// <summary>
     /// Takes files that the owner drops on the window. While the vouchers page shows the form for a new voucher, they are
@@ -166,7 +152,7 @@ public sealed class BooksViewModel : ObservableObject
             return;
         }
 
-        (DropStatus, DropError) = DocumentIntake.AddToInbox(_file, paths);
+        DropNotice = DocumentIntake.AddToInbox(_file, paths);
     }
 
     /// <summary>Reads the report on the screen again, when the days it shows have changed.</summary>

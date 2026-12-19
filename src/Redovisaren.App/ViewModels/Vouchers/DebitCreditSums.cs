@@ -10,21 +10,24 @@ namespace Redovisaren.App.ViewModels;
 public sealed class DebitCreditSums(bool quietUntilTyped) : ObservableObject
 {
     /// <summary>The sums as amounts, and whether every typed amount could be read.</summary>
-    public DebitCreditTotals Totals { get; private set; } = new(Money.Zero, Money.Zero, AllRead: true);
+    public DebitCreditTotals Totals
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(DebitTotal));
+                OnPropertyChanged(nameof(CreditTotal));
+            }
+        }
+    } = new(Money.Zero, Money.Zero, AllRead: true);
 
     /// <summary>The sum of the debit column as typed, without the fields that are not amounts.</summary>
-    public string DebitTotal
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = "";
+    public string DebitTotal => Totals.Debit.ToString();
 
     /// <summary>The sum of the credit column as typed, without the fields that are not amounts.</summary>
-    public string CreditTotal
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = "";
+    public string CreditTotal => Totals.Credit.ToString();
 
     /// <summary>A sentence that says whether debit and credit are equal, or how much they differ.</summary>
     public string? Difference
@@ -37,8 +40,6 @@ public sealed class DebitCreditSums(bool quietUntilTyped) : ObservableObject
     public void Update(IReadOnlyCollection<DebitCreditRow> rows)
     {
         Totals = DebitCredit.Totals(rows.Select(row => (row.Debit, row.Credit)));
-        DebitTotal = Totals.Debit.ToString();
-        CreditTotal = Totals.Credit.ToString();
         var nothingTyped = rows.All(row => string.IsNullOrWhiteSpace(row.Debit) && string.IsNullOrWhiteSpace(row.Credit));
         Difference = quietUntilTyped && nothingTyped ? null : Texts.Difference(Totals);
     }

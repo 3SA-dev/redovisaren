@@ -16,9 +16,6 @@ public sealed class BackupViewModel : ObservableObject
     private readonly IFileDialogs _dialogs;
     private readonly BusyWork _busy;
 
-    /// <summary>The folder for the copies, or null until the user chooses one.</summary>
-    private BackupFolder? _folder;
-
     /// <param name="folder">Where the computer remembers the backup folder.</param>
     /// <param name="busy">Shows that the program is busy while the folder is read or a copy is made.</param>
     public BackupViewModel(BookkeepingFile file, RememberedPath folder, IFileDialogs dialogs, BusyWork busy)
@@ -27,7 +24,7 @@ public sealed class BackupViewModel : ObservableObject
         _rememberedFolder = folder;
         _dialogs = dialogs;
         _busy = busy;
-        _folder = folder.Load() is { } path ? new BackupFolder(path) : null;
+        Folder = folder.Load() is { } path ? new BackupFolder(path) : null;
         Notice = NoticeNow();
         ChooseFolderCommand = new RelayCommand(ChooseFolder);
         SaveCommand = new RelayCommand(BackUpNow);
@@ -36,7 +33,20 @@ public sealed class BackupViewModel : ObservableObject
     public string Intro { get; } = Texts.Format(Strings.BackupIntro, BackupFolder.CopiesKept);
 
     /// <summary>The folder for the copies, or a sentence that says that none is chosen.</summary>
-    public string FolderText => _folder?.Path ?? Strings.NoBackupFolder;
+    public string FolderText => Folder?.Path ?? Strings.NoBackupFolder;
+
+    /// <summary>The folder for the copies, or null until the user chooses one.</summary>
+    private BackupFolder? Folder
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(FolderText));
+            }
+        }
+    }
 
     /// <summary>
     /// When the copies of the file in the folder were made, newest first, as in "18.12.2026 kl. 16.45". Null while no
@@ -121,7 +131,7 @@ public sealed class BackupViewModel : ObservableObject
     /// <returns>Why no copy could be made, or null.</returns>
     public string? BackUpBeforeClosing()
     {
-        if (_folder is not { } folder)
+        if (Folder is not { } folder)
         {
             return null;
         }
@@ -148,7 +158,7 @@ public sealed class BackupViewModel : ObservableObject
 
     private void BackUpNow()
     {
-        if ((_folder ?? AskForFolder()) is not { } folder)
+        if ((Folder ?? AskForFolder()) is not { } folder)
         {
             return;
         }
@@ -173,15 +183,14 @@ public sealed class BackupViewModel : ObservableObject
     /// <returns>The folder, or null when the user cancels.</returns>
     private BackupFolder? AskForFolder()
     {
-        if (_dialogs.ChooseBackupFolder(_folder?.Path) is not { } path)
+        if (_dialogs.ChooseBackupFolder(Folder?.Path) is not { } path)
         {
             return null;
         }
 
         _rememberedFolder.Save(path);
-        _folder = new BackupFolder(path);
-        OnPropertyChanged(nameof(FolderText));
-        return _folder;
+        Folder = new BackupFolder(path);
+        return Folder;
     }
 
     /// <summary>Lists the copies of the file in the folder.</summary>
@@ -189,7 +198,7 @@ public sealed class BackupViewModel : ObservableObject
     private string? ListCopies()
     {
         Copies = null;
-        if (_folder is not { } folder)
+        if (Folder is not { } folder)
         {
             return null;
         }
@@ -211,7 +220,7 @@ public sealed class BackupViewModel : ObservableObject
     /// <summary>What the top of the window says about the backups now, or null when the newest copy holds the books.</summary>
     private string? NoticeNow()
     {
-        if (_folder is not { } folder)
+        if (Folder is not { } folder)
         {
             return Strings.BackupNoticeNoFolder;
         }
