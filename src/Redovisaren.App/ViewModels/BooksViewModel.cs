@@ -101,12 +101,7 @@ public sealed class BooksViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// The page of the chosen part: a <see cref="VouchersViewModel"/>, an <see cref="InboxViewModel"/>, the
-    /// <see cref="JournalViewModel"/>, the <see cref="GeneralLedgerViewModel"/>, the <see cref="IncomeStatementViewModel"/>,
-    /// the <see cref="BalanceSheetViewModel"/>, the <see cref="VatReportViewModel"/>, an <see cref="OpeningBalancesViewModel"/>,
-    /// a <see cref="ChartViewModel"/>, a <see cref="SettingsViewModel"/> or the <see cref="BackupViewModel"/>.
-    /// </summary>
+    /// <summary>The page of the chosen part, as its <see cref="BooksSection.Open"/> made it. App.xaml says how each kind of page looks.</summary>
     public ObservableObject Section
     {
         get => _section;
