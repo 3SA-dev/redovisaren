@@ -313,6 +313,17 @@ public class VatReportTests
     }
 
     [Fact]
+    public void AFieldOfTaxAtARateHasThePercentagesOfThatRateOnTheDaysOfTheReport()
+    {
+        // The general rate went from 24 % to 25,5 % on 1.9.2024, so a fiscal year from 1.7.2024 has both.
+        var acrossTheChange = new Ledger(new FiscalYear(new DateOnly(2024, 7, 1), new DateOnly(2025, 6, 30)), Chart());
+
+        Assert.Equal([24m, 25.5m], FieldOf(Report(acrossTheChange), VatReturnField.GeneralRateTax).Percents);
+        Assert.Equal([25.5m], FieldOf(Report(NewLedger()), VatReturnField.GeneralRateTax).Percents);
+        Assert.Empty(FieldOf(Report(NewLedger()), VatReturnField.DeductibleTax).Percents);
+    }
+
+    [Fact]
     public void OnlyAWholeCalendarYearIsAWholeTaxPeriod()
     {
         var books = NewLedger();

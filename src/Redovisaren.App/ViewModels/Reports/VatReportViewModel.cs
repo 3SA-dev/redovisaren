@@ -41,9 +41,9 @@ public sealed record VatReportRow(string Section, string Name, string Amount, st
 
     /// <param name="field">The field and its amount.</param>
     /// <param name="period">The days of the report, which name the rates of the tax on domestic sales.</param>
-    public static VatReportRow For(VatReportField field, ReportPeriod period) => new(
+    public static VatReportRow For(VatReportField field) => new(
         Texts.VatSection(field.Info.Section),
-        Texts.VatField(field, period),
+        Texts.VatField(field),
         field.Amount?.ToString() ?? "",
         Texts.VatFieldExplanation(field),
         [.. field.Entries.Select(VatEntryRow.For)],
@@ -107,7 +107,7 @@ public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm pe
         DifferenceNote = report.AccountChecks.Any(check => check.NeedsAttention) ? Strings.VatAccountsDifferNote : null;
         return
         [
-            .. report.Fields.Select(field => VatReportRow.For(field, period)),
+            .. report.Fields.Select(field => VatReportRow.For(field)),
             .. report.AccountChecks.Select(check => VatReportRow.For(check, books.Chart)),
         ];
     }

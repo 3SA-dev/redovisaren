@@ -41,12 +41,11 @@ public static partial class Texts
     /// A field of the VAT return, as MinSkatt names it. The tax on domestic sales is named by its rates on the days of
     /// the report, as in "25,5 %", and the tax to pay by whether it is to pay or to get back.
     /// </summary>
-    public static string VatField(VatReportField field, ReportPeriod period)
+    public static string VatField(VatReportField field)
     {
         if (field.Info.RateKind is { } kind)
         {
-            var percents = VatRateTable.Finland.PercentsBetween(kind, period.Start, period.End);
-            return percents.Count > 0 ? string.Join(Strings.VatRatesJoin, percents.Select(Percent)) : RateKindName(kind);
+            return field.Percents.Count > 0 ? string.Join(Strings.VatRatesJoin, field.Percents.Select(Percent)) : RateKindName(kind);
         }
 
         return field.Info.Field switch

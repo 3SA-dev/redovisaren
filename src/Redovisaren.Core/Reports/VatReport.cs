@@ -15,7 +15,14 @@ public sealed record VatReportEntry(Voucher Voucher, Money Amount);
 /// owes and VAT that it deducts are both above zero, as in the return.
 /// </param>
 /// <param name="Entries">The vouchers behind the amount, in the order of the dagbok.</param>
-public sealed record VatReportField(VatReturnFieldInfo Info, Money? Amount, IReadOnlyList<VatReportEntry> Entries);
+public sealed record VatReportField(VatReturnFieldInfo Info, Money? Amount, IReadOnlyList<VatReportEntry> Entries)
+{
+    /// <summary>
+    /// For a field of the tax at a kind of rate, the percentages of that kind on the days of the report, oldest first, so
+    /// that a report across a change of rate has both. Empty for the other fields.
+    /// </summary>
+    public IReadOnlyList<decimal> Percents { get; init; } = [];
+}
 
 /// <summary>
 /// A VAT account compared with the VAT codes of the period's lines. They differ when VAT is booked on the account without
@@ -92,12 +99,12 @@ public sealed class VatReport
         var taxToPay = Money.Sum(placed.Select(line => line.Field == VatReturnField.DeductibleTax ? -line.Amount : line.Amount));
         Fields =
         [
-            .. VatReturnLayout.Fields.Select(info => info.Source switch
+            .. VatReturnLayout.Fields.Select(info => (info.Source switch
             {
                 VatFieldSource.VatCodes => FromCodes(info, byField[info.Field]),
                 VatFieldSource.OtherFields => new VatReportField(info, taxToPay, []),
                 _ => new VatReportField(info, Amount: null, Entries: []),
-            }),
+            }) with { Percents = info.RateKind is { } kind ? rates.PercentsBetween(kind, period.Start, period.End) : [] }),
         ];
 
         AccountChecks = [.. new[] { accounts.InputVatAccount, accounts.OutputVatAccount }.Distinct().Select(account => Check(account, lines, accounts, ledger, period))];
