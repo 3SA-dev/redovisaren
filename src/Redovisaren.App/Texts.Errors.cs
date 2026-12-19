@@ -52,6 +52,13 @@ public static partial class Texts
         _ => throw new ArgumentOutOfRangeException(nameof(error)),
     };
 
+    /// <summary>
+    /// The first of the errors that are about a part of a form, such as a row, as <see cref="SettingsError"/> says it,
+    /// or null when there is none. A part shows one error at a time.
+    /// </summary>
+    public static string? FirstSettingsError(IEnumerable<SettingsError> errors, Func<SettingsError, bool> isAbout) =>
+        errors.Where(isAbout).Select(SettingsError).FirstOrDefault();
+
     /// <summary>Why the debit and the credit of a row cannot be read, said next to the row.</summary>
     public static string DebitCreditError(DebitCreditErrorKind kind) => kind switch
     {

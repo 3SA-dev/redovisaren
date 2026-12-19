@@ -114,8 +114,7 @@ public sealed class NewFileViewModel : ObservableObject
         {
             // The button can be far below the field that is wrong, so a sentence next to it says that no file was
             // made, or what is wrong when no field shows it.
-            Problem = settingsErrors.Where(e => e.Part != SettingsPart.Company).Select(Texts.SettingsError).FirstOrDefault()
-                ?? Strings.FileNotCreated;
+            Problem = Texts.FirstSettingsError(settingsErrors, e => e.Part != SettingsPart.Company) ?? Strings.FileNotCreated;
             return;
         }
 

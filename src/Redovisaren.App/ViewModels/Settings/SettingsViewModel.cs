@@ -200,18 +200,16 @@ public sealed class SettingsViewModel : ObservableObject
     private void ShowErrors(IReadOnlyList<SettingsError> errors)
     {
         Company.ShowErrors(errors);
-        VatError = MessageAbout(e => e.Part == SettingsPart.VatAccounts);
-        PaymentMethodsError = MessageAbout(e => e is { Part: SettingsPart.PaymentMethods, Index: null });
+        VatError = Texts.FirstSettingsError(errors, e => e.Part == SettingsPart.VatAccounts);
+        PaymentMethodsError = Texts.FirstSettingsError(errors, e => e is { Part: SettingsPart.PaymentMethods, Index: null });
         ShowRowErrors(PaymentMethods, SettingsPart.PaymentMethods);
         ShowRowErrors(Templates, SettingsPart.Templates);
-
-        string? MessageAbout(Func<SettingsError, bool> isAbout) => errors.Where(isAbout).Select(Texts.SettingsError).FirstOrDefault();
 
         void ShowRowErrors(IReadOnlyList<NamedRow> rows, SettingsPart part)
         {
             for (var i = 0; i < rows.Count; i++)
             {
-                rows[i].Error = MessageAbout(e => e.Part == part && e.Index == i);
+                rows[i].Error = Texts.FirstSettingsError(errors, e => e.Part == part && e.Index == i);
             }
         }
     }

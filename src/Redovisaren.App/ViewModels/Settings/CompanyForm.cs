@@ -31,5 +31,5 @@ public sealed class CompanyForm : ObservableObject
 
     /// <summary>Shows next to the fields the errors that are about them. The page shows the others elsewhere.</summary>
     public void ShowErrors(IReadOnlyList<SettingsError> errors) =>
-        NameError = errors.Where(e => e.Part == SettingsPart.Company).Select(Texts.SettingsError).FirstOrDefault();
+        NameError = Texts.FirstSettingsError(errors, e => e.Part == SettingsPart.Company);
 }
