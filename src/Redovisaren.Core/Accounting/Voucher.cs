@@ -49,7 +49,7 @@ public sealed record Voucher
     public int? CorrectsNumber { get; }
 
     /// <summary>The voucher's amount, as a list of vouchers shows it: the sum of its debits, which is also the sum of its credits.</summary>
-    public Money Total => Money.Sum(Lines.Where(l => l.Amount.IsPositive).Select(l => l.Amount));
+    public Money Total => DebitCredit.Sum(Lines.Select(l => l.Amount)).Debit;
 
     /// <summary>The lines of a correction: every line again, with the opposite amount and the same VAT facts.</summary>
     public IEnumerable<VoucherLine> ReversedLines() => Lines.Select(l => new VoucherLine(l.AccountNumber, -l.Amount, l.Vat));

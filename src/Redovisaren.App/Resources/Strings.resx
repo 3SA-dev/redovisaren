@@ -116,7 +116,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="DateFormatError" xml:space="preserve">
     <value>Skriv datumen som dag.månad.år, till exempel 31.12.2026.</value>
   </data>
-  <data name="FiscalYearEndsBeforeStart" xml:space="preserve">
+  <data name="PeriodEndsBeforeStart" xml:space="preserve">
     <value>Perioden slutar innan den börjar.</value>
   </data>
   <data name="FiscalYearTooLong" xml:space="preserve">
@@ -252,7 +252,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inställningar</value>
   </data>
   <data name="ComingLater" xml:space="preserve">
-    <value>Momsrapport och rapporter kommer i senare versioner.</value>
+    <value>Momsrapport, resultaträkning och balansräkning kommer i senare versioner.</value>
   </data>
   <data name="OpeningBalances" xml:space="preserve">
     <value>Ingående balanser</value>
@@ -787,5 +787,50 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="RestoreSaveButton" xml:space="preserve">
     <value>_Spara som ny bokföringsfil…</value>
+  </data>
+  <data name="Journal" xml:space="preserve">
+    <value>Dagbok</value>
+  </data>
+  <data name="GeneralLedger" xml:space="preserve">
+    <value>Huvudbok</value>
+  </data>
+  <data name="PeriodFromLabel" xml:space="preserve">
+    <value>_Från</value>
+  </data>
+  <data name="PeriodToLabel" xml:space="preserve">
+    <value>T_ill</value>
+  </data>
+  <data name="ShowPeriodButton" xml:space="preserve">
+    <value>_Visa</value>
+  </data>
+  <data name="WholeFiscalYearButton" xml:space="preserve">
+    <value>_Hela räkenskapsperioden</value>
+  </data>
+  <data name="ReportPeriodOutsideFiscalYear" xml:space="preserve">
+    <value>Välj datum inom räkenskapsperioden {0}.</value>
+  </data>
+  <data name="ShownPeriod" xml:space="preserve">
+    <value>Visar {0}.</value>
+  </data>
+  <data name="OpenVoucherHint" xml:space="preserve">
+    <value>Enter eller ett dubbelklick på en rad öppnar verifikatet och dess underlag.</value>
+  </data>
+  <data name="NoVouchersInPeriod" xml:space="preserve">
+    <value>Inga verifikat är daterade inom perioden.</value>
+  </data>
+  <data name="NoAccountsInPeriod" xml:space="preserve">
+    <value>Inget konto har saldo eller verifikat inom perioden.</value>
+  </data>
+  <data name="BalanceColumn" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="OpeningBalanceRow" xml:space="preserve">
+    <value>Ingående saldo</value>
+  </data>
+  <data name="ClosingBalanceRow" xml:space="preserve">
+    <value>Utgående saldo</value>
+  </data>
+  <data name="BalanceSignHint" xml:space="preserve">
+    <value>Ett saldo under noll är ett kreditsaldo, till exempel en skuld eller försäljning.</value>
   </data>
 </root>

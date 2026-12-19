@@ -9,17 +9,6 @@
     <UserControl.Resources>
         <!-- The width of the debit and the credit column in the panel. -->
         <GridLength x:Key="AmountWidth">96</GridLength>
-        <!-- A sentence about the voucher, which takes no room when there is none. -->
-        <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource Paragraph}">
-            <Style.Triggers>
-                <Trigger Property="Text" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="SubtleNote" TargetType="TextBlock" BasedOn="{StaticResource Note}">
-            <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
-        </Style>
         <!-- The frame of the panel next to the list. -->
         <Style x:Key="PanelFrame" TargetType="Border">
             <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
@@ -326,18 +315,8 @@
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                     ElementStyle="{StaticResource WrappingCell}" />
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}">
-                    <DataGridTextColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader">
-                            <Setter Property="HorizontalContentAlignment" Value="Right" />
-                        </Style>
-                    </DataGridTextColumn.HeaderStyle>
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
-                            <Setter Property="HorizontalAlignment" Value="Right" />
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
+                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}"
+                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
             </DataGrid.Columns>
         </DataGrid>
 

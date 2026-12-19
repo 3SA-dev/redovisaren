@@ -16,8 +16,7 @@ public sealed class VoucherBooks
         File = file;
         Dialogs = dialogs;
 
-        // Vouchers go in the newest fiscal year. Until the program can add a year, that is the only one.
-        Year = file.FiscalYears()[^1];
+        Year = file.CurrentFiscalYear();
         Chart = file.Chart();
         Settings = file.Settings();
         AccountChoices = AccountChoice.ActiveIn(Chart);

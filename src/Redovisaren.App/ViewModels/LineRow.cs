@@ -12,9 +12,6 @@ public sealed record LineRow(string Account, string Debit, string Credit)
     private static LineRow For(VoucherLine line, ChartOfAccounts chart)
     {
         var (debit, credit) = DebitCredit.Write(line.Amount);
-
-        // A line's account is always in the chart, since an account that is used cannot be removed.
-        var account = chart.TryGet(line.AccountNumber, out var found) ? Texts.Account(found) : line.AccountNumber;
-        return new LineRow(account, debit, credit);
+        return new LineRow(Texts.Account(chart, line.AccountNumber), debit, credit);
     }
 }

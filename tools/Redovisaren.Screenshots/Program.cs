@@ -42,7 +42,7 @@ internal static class Program
         {
             var dialogs = new FixedFileDialogs(Path.Combine(folder.FullName, Settings().CompanyName + BookkeepingFile.Extension));
             using var main = new MainViewModel(dialogs, RememberedPaths.In(folder.FullName));
-            TakeScreenshots(main, output);
+            TakeScreenshots(main, dialogs, output);
         }
         finally
         {
@@ -52,7 +52,7 @@ internal static class Program
         return 0;
     }
 
-    private static void TakeScreenshots(MainViewModel main, string output)
+    private static void TakeScreenshots(MainViewModel main, FixedFileDialogs dialogs, string output)
     {
         Save(main, output, "01-start.png");
 
@@ -71,8 +71,13 @@ internal static class Program
         form.SaveCommand.Execute(null);
         var books = PageOf<BooksViewModel>(main);
         var chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
-        Add(chart, Accounts().Single(account => account.Number == ItServices));
-        Add(chart, Accounts().Single(account => account.Number == OfficeSupplies));
+
+        // The accounts that the vouchers below use, besides the four that every new file starts with.
+        foreach (var number in new[] { Sales, ItServices, OfficeSupplies })
+        {
+            Add(chart, Accounts().Single(account => account.Number == number));
+        }
+
         // Made-up long names. The first fits on its row. The second has to wrap, both in the list and in the
         // form for the chosen account, since the account added last is the chosen one.
         Add(chart, new(RetainedEarnings, "Vinst/förlust från tidigare perioder", AccountType.Equity));
@@ -104,12 +109,12 @@ internal static class Program
         var voucher = Expect<VoucherForm>(vouchers.Panel);
         voucher.Header.Date = "15.3.2026";
         voucher.Header.Description = "Kontorsmaterial";
-        TypeReceipt(voucher.Receipt, "12,40", voucher.Receipt.VatChoices.Single(choice => choice.Code == VatCode.DomesticPurchase && choice.Kind == VatRateKind.General), OfficeSupplies);
+        TypeReceipt(voucher.Receipt, "12,40", GeneralRate(voucher.Receipt, VatCode.DomesticPurchase), OfficeSupplies);
         voucher.Documents.AttachCommand.Execute(null);
         Save(main, output, "08-receipt.png", wholePage: true);
 
         // After the booking the form waits for the next voucher. Made-up lines on the Fri tab, with a digit too few.
-        voucher.SaveCommand.Execute(null);
+        Book(voucher);
         voucher.IsFreeTab = true;
         voucher.Header.Description = "Webbhotell för ett år";
         TypeLine(voucher.Free.Rows[0], ItServices, "120,00", "");
@@ -131,32 +136,62 @@ internal static class Program
         Expect<VoucherDetails>(vouchers.Panel).CorrectCommand.Execute(null);
         Save(main, output, "12-correction.png", wholePage: true);
 
+        // The panel shows the correction once it is booked, and the sale below gets number 3 only if it is.
         Expect<CorrectionForm>(vouchers.Panel).SaveCommand.Execute(null);
+        Expect<VoucherDetails>(vouchers.Panel);
         Save(main, output, "13-correction-booked.png", wholePage: true);
+
+        // A made-up sale paid to the bank account, dated before the receipt, so that the dagbok shows it first.
+        dialogs.DocumentName = "faktura-it-tjanster.pdf";
+        vouchers.NewCommand.Execute(null);
+        voucher.Header.Date = "2.3.2026";
+        voucher.Header.Description = "Försäljning av IT-tjänster";
+        TypeReceipt(voucher.Receipt, "251,00", GeneralRate(voucher.Receipt, VatCode.DomesticSale), Sales, paymentAccount: Bank);
+        voucher.Documents.AttachCommand.Execute(null);
+        Book(voucher);
+
+        Choose<JournalViewModel>(books, Strings.Journal);
+        Save(main, output, "14-journal.png", wholePage: true);
+
+        // The huvudbok for March, after an end date outside the fiscal year was typed first.
+        var ledger = Choose<GeneralLedgerViewModel>(books, Strings.GeneralLedger);
+        ledger.Period.From = "1.3.2026";
+        ledger.Period.To = "31.3.2027";
+        ledger.Period.ShowCommand.Execute(null);
+        Save(main, output, "15-period-error.png");
+
+        ledger.Period.To = "31.3.2026";
+        ledger.Period.ShowCommand.Execute(null);
+        Save(main, output, "16-general-ledger.png", wholePage: true);
+
+        // Enter on the sale's first row, which is on the bank account, opens the sale on the vouchers page.
+        ledger.Selected = ledger.Rows.First(row => row.VoucherNumber == 3);
+        ledger.OpenCommand.Execute(null);
+        Save(main, output, "17-opened-voucher.png");
 
         chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
         chart.Selected = chart.Accounts.Single(row => row.Number == OfficeSupplies);
-        Save(main, output, "14-used-account.png");
+        Save(main, output, "18-used-account.png");
 
         Choose<SettingsViewModel>(books, Strings.Settings);
-        Save(main, output, "15-settings.png", wholePage: true);
+        Save(main, output, "19-settings.png", wholePage: true);
 
         // The backups: first without a folder, as in every new file, and then after a backup to a folder next to the file.
         var backup = Choose<BackupViewModel>(books, Strings.Backup);
-        Save(main, output, "16-backup-no-folder.png");
+        Save(main, output, "20-backup-no-folder.png");
 
         backup.SaveCommand.Execute(null);
-        Save(main, output, "17-backup.png");
+        Save(main, output, "21-backup.png");
 
         // The copy, chosen on the start page, and the new file that it is restored as.
         books.CloseCommand.Execute(null);
         PageOf<StartViewModel>(main).RestoreCommand.Execute(null);
         var restore = PageOf<RestoreViewModel>(main);
-        Save(main, output, "18-restore.png");
+        Save(main, output, "22-restore.png");
 
         restore.SaveCommand.Execute(null);
         PageOf<BooksViewModel>(main);
-        Save(main, output, "19-restored.png");
+        Save(main, output, "23-restored.png");
     }
 
     /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>
@@ -193,22 +228,38 @@ internal static class Program
         chart.AddCommand.Execute(null);
     }
 
-    /// <summary>Fills in the Kvitto tab the way the owner would, paid with the owner's own money.</summary>
-    private static void TypeReceipt(ReceiptFields receipt, string amount, VatChoice? vat, string? account)
+    /// <summary>
+    /// Fills in the Kvitto tab the way the owner would: paid with the owner's own money, unless the account of another
+    /// payment method is given.
+    /// </summary>
+    private static void TypeReceipt(
+        ReceiptFields receipt, string amount, VatChoice? vat, string? account, string paymentAccount = OwnerLoan)
     {
         receipt.Amount = amount;
         receipt.Vat = vat;
-        receipt.AccountNumber = account;
-        receipt.PaymentMethod = receipt.PaymentMethods.Single(method => method.AccountNumber == OwnerLoan);
+        receipt.AccountNumber = account is null ? null : ChosenAccount(receipt.Accounts, account);
+        receipt.PaymentMethod = receipt.PaymentMethods.Single(method => method.AccountNumber == paymentAccount);
     }
+
+    /// <summary>A VAT code at the general rate, as the owner would choose it in the list.</summary>
+    private static VatChoice GeneralRate(ReceiptFields receipt, VatCode code) =>
+        receipt.VatChoices.Single(choice => choice.Code == code && choice.Kind == VatRateKind.General);
 
     /// <summary>Fills in a row on the Fri tab the way the owner would.</summary>
     private static void TypeLine(FreeLineRow row, string account, string debit, string credit)
     {
-        row.AccountNumber = account;
+        row.AccountNumber = ChosenAccount(row.Accounts, account);
         row.Debit = debit;
         row.Credit = credit;
     }
+
+    /// <summary>
+    /// An account chosen the way the owner chooses it: in the list that the form offers, which has the active accounts
+    /// in the chart. An account that is not in the list stops the tool here.
+    /// </summary>
+    private static string ChosenAccount(IReadOnlyList<AccountChoice> choices, string number) =>
+        choices.SingleOrDefault(choice => choice.Number == number)?.Number
+        ?? throw new InvalidOperationException($"The form offers no account {number}.");
 
     /// <summary>Types an opening balance in the row of an account, the way the owner would.</summary>
     private static void Type(OpeningBalancesViewModel page, string account, string debit, string credit)
@@ -228,6 +279,21 @@ internal static class Program
     {
         books.SelectedSection = books.Sections.Single(section => section.Name == name);
         return Expect<TPage>(books.Section);
+    }
+
+    /// <summary>
+    /// Books what the form holds, the way the owner would. A voucher that the later steps need and that is not booked
+    /// stops the tool here, rather than at a later step that cannot find it. The message has the sentence under the
+    /// button, and the error under the receipt's lines if there is one, such as a VAT code that does not fit the
+    /// account.
+    /// </summary>
+    private static void Book(VoucherForm voucher)
+    {
+        voucher.SaveCommand.Execute(null);
+        if (voucher.Problem is { } problem)
+        {
+            throw new InvalidOperationException($"The voucher was not booked: {problem} {voucher.Receipt.LinesError}");
+        }
     }
 
     /// <summary>A page, or a panel on a page, which the step expects to be a <typeparamref name="TPage"/>.</summary>
@@ -302,11 +368,17 @@ internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
 
     public string? ChooseFileToOpen() => filePath;
 
-    /// <summary>A made-up receipt next to the bookkeeping file. Only its type and size are checked, so a few bytes do.</summary>
+    /// <summary>The name of the made-up document that <see cref="ChooseDocument"/> chooses.</summary>
+    public string DocumentName { get; set; } = "kvitto-kontorsmaterial.pdf";
+
+    /// <summary>
+    /// A made-up document next to the bookkeeping file. Only its type and size are checked, so a few bytes do. Its name
+    /// is in it too, so that each document is a document of its own.
+    /// </summary>
     public string? ChooseDocument()
     {
-        var path = Path.Combine(Folder, "kvitto-kontorsmaterial.pdf");
-        File.WriteAllText(path, "%PDF-1.4\n% Ett påhittat kvitto för skärmbilderna.\n%%EOF\n");
+        var path = Path.Combine(Folder, DocumentName);
+        File.WriteAllText(path, $"%PDF-1.4\n% Ett påhittat underlag för skärmbilderna: {DocumentName}\n%%EOF\n");
         return path;
     }
 

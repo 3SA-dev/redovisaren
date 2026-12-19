@@ -3,6 +3,7 @@ using Redovisaren.App.Resources;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Reports;
 using Redovisaren.Core.Vat;
 using Redovisaren.Storage;
 
@@ -31,14 +32,22 @@ public static class Texts
     /// <summary>An amount with the euro sign: "1 234,56 €".</summary>
     public static string Euros(Money amount) => Format(Strings.Euros, amount);
 
+    /// <summary>The days from one date to another, as "1.1.2026–31.12.2026".</summary>
+    public static string Period(DateOnly start, DateOnly end) => $"{DateText.Format(start)}–{DateText.Format(end)}";
+
     /// <summary>A fiscal year as "1.1.2026–31.12.2026".</summary>
-    public static string Period(FiscalYear year) => $"{DateText.Format(year.Start)}–{DateText.Format(year.End)}";
+    public static string Period(FiscalYear year) => Period(year.Start, year.End);
 
     /// <summary>All fiscal years in a file, oldest first.</summary>
     public static string Periods(IEnumerable<FiscalYear> years) => string.Join(", ", years.Select(Period));
 
     /// <summary>An account as the program shows it: "1910 Bankkonto".</summary>
     public static string Account(Account account) => $"{account.Number} {account.Name}";
+
+    /// <summary>An account in the books, with its name from the chart: "1910 Bankkonto".</summary>
+    /// <remarks>An account in the books is always in the chart, since an account that is used cannot be removed.</remarks>
+    public static string Account(ChartOfAccounts chart, string number) =>
+        chart.TryGet(number, out var account) ? Account(account) : number;
 
     public static string TypeName(AccountType type) => type switch
     {
@@ -63,8 +72,17 @@ public static class Texts
 
     public static string FiscalYearError(FiscalYearErrorKind kind) => kind switch
     {
-        FiscalYearErrorKind.EndsBeforeStart => Strings.FiscalYearEndsBeforeStart,
+        FiscalYearErrorKind.EndsBeforeStart => Strings.PeriodEndsBeforeStart,
         FiscalYearErrorKind.TooLong => Format(Strings.FiscalYearTooLong, FiscalYear.MaxMonths),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    /// <param name="kind">What is wrong.</param>
+    /// <param name="year">The fiscal year whose books the reports show.</param>
+    public static string ReportPeriodError(ReportPeriodErrorKind kind, FiscalYear year) => kind switch
+    {
+        ReportPeriodErrorKind.EndsBeforeStart => Strings.PeriodEndsBeforeStart,
+        ReportPeriodErrorKind.OutsideFiscalYear => Format(Strings.ReportPeriodOutsideFiscalYear, Period(year)),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 

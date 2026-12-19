@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using Redovisaren.App.Resources;
 using Redovisaren.App.ViewModels;
@@ -26,6 +27,20 @@ public partial class App : Application
         window.MinHeight = Math.Min(window.MinHeight, screen.Height);
         window.Show();
         main.OpenRecentFile();
+    }
+
+    /// <summary>
+    /// Scrolls a list to its chosen row when the list is shown and when another row is chosen, also when the program
+    /// chooses it: when a report opens a voucher in the list of vouchers, when a correction is booked, or when the
+    /// owner comes back to a report. A list in a row would send its own SelectionChanged here too, so only the list's
+    /// own events count.
+    /// </summary>
+    private void ScrollToChosenRow(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource == sender && sender is DataGrid { SelectedItem: { } row } list)
+        {
+            list.ScrollIntoView(row);
+        }
     }
 
     /// <summary>

@@ -1,5 +1,5 @@
-using System.Globalization;
 using Redovisaren.Core.Accounting;
+using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
 
@@ -22,6 +22,4 @@ public class FiscalYearTests
     {
         Assert.Throws<ArgumentException>(() => new FiscalYear(Date("2024-07-01"), Date("2026-01-01")));
     }
-
-    private static DateOnly Date(string isoDate) => DateOnly.Parse(isoDate, CultureInfo.InvariantCulture);
 }

@@ -130,7 +130,7 @@ public sealed class NewFileViewModel : ObservableObject
 
     private FiscalYear? TryBuildYear()
     {
-        if (!DateText.TryParse(YearStart, out var start) || !DateText.TryParse(YearEnd, out var end))
+        if (!DateText.TryParsePeriod(YearStart, YearEnd, out var start, out var end))
         {
             YearError = Strings.DateFormatError;
             return null;
