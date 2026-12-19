@@ -13,7 +13,7 @@ internal static class Booking
     /// <param name="accounts">The VAT accounts in the settings, or null for the usual ones.</param>
     public static VoucherDraft Build(SimpleEntry entry, VatAccounts? accounts = null)
     {
-        var result = SimpleEntryBuilder.Build(entry, accounts ?? VatBooking, VatRateTable.Finland);
+        var result = SimpleEntryBuilder.Build(entry, Chart(), accounts ?? VatBooking, VatRateTable.Finland);
         Assert.True(result.Succeeded, $"Expected a voucher but got {result.Error}.");
         return result.Draft!;
     }

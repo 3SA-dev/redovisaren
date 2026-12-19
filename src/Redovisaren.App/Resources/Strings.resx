@@ -299,7 +299,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="AmountOnBothSides" xml:space="preserve">
     <value>Skriv beloppet antingen i debet eller i kredit, inte i båda.</value>
   </data>
-  <data name="OpeningBalanceUnknownAccount" xml:space="preserve">
+  <data name="UnknownAccount" xml:space="preserve">
     <value>Kontot finns inte i kontoplanen.</value>
   </data>
   <data name="OpeningBalanceInactiveAccount" xml:space="preserve">
@@ -704,7 +704,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="ReceiptZeroAmount" xml:space="preserve">
     <value>Beloppet kan inte vara noll.</value>
   </data>
-  <data name="VatCodeDoesNotMatchAccount" xml:space="preserve">
+  <data name="VatCodeDoesNotFitAccount" xml:space="preserve">
     <value>Momskoden passar inte kontot. Försäljning bokförs på ett intäktskonto och inköp på andra konton.</value>
   </data>
   <data name="NoVatRateForDate" xml:space="preserve">

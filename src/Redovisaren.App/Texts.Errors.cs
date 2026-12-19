@@ -67,7 +67,7 @@ public static partial class Texts
     public static string OpeningBalanceError(OpeningBalanceErrorKind kind) => kind switch
     {
         OpeningBalanceErrorKind.Unbalanced => Strings.OpeningBalancesUnbalanced,
-        OpeningBalanceErrorKind.UnknownAccount => Strings.OpeningBalanceUnknownAccount,
+        OpeningBalanceErrorKind.UnknownAccount => Strings.UnknownAccount,
         OpeningBalanceErrorKind.InactiveAccount => Strings.OpeningBalanceInactiveAccount,
         OpeningBalanceErrorKind.NotABalanceSheetAccount => Strings.OpeningBalanceNotABalanceSheetAccount,
         OpeningBalanceErrorKind.FiscalYearLocked => Strings.OpeningBalancesLocked,
@@ -78,7 +78,8 @@ public static partial class Texts
     public static string EntryError(EntryErrorKind kind) => kind switch
     {
         EntryErrorKind.ZeroAmount => Strings.ReceiptZeroAmount,
-        EntryErrorKind.VatCodeDoesNotMatchDirection => Strings.VatCodeDoesNotMatchAccount,
+        EntryErrorKind.UnknownAccount => Strings.UnknownAccount,
+        EntryErrorKind.VatCodeDoesNotFitAccount => Strings.VatCodeDoesNotFitAccount,
         EntryErrorKind.NoVatRateForDate => Strings.NoVatRateForDate,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };

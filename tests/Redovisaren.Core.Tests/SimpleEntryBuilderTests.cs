@@ -11,7 +11,7 @@ public class SimpleEntryBuilderTests
     private static readonly DateOnly March2026 = new(2026, 3, 15);
 
     private static EntryErrorKind? ErrorOf(SimpleEntry entry) =>
-        SimpleEntryBuilder.Build(entry, VatBooking, VatRateTable.Finland).Error;
+        SimpleEntryBuilder.Build(entry, Chart(), VatBooking, VatRateTable.Finland).Error;
 
     private static Money AmountOn(VoucherDraft draft, string account) =>
         Money.Sum(draft.Lines.Where(l => l.AccountNumber == account).Select(l => l.Amount));
@@ -117,13 +117,20 @@ public class SimpleEntryBuilderTests
     }
 
     [Theory]
-    [InlineData(VatCode.DomesticSale, EntryDirection.Expense)]
-    [InlineData(VatCode.DomesticPurchase, EntryDirection.Income)]
-    [InlineData(VatCode.ForeignServicePurchase, EntryDirection.Income)]
-    public void RefusesAVatCodeThatDoesNotFitTheDirection(VatCode code, EntryDirection direction)
+    [InlineData(VatCode.DomesticSale, OfficeSupplies)]
+    [InlineData(VatCode.DomesticSale, Bank)]
+    [InlineData(VatCode.DomesticPurchase, Sales)]
+    [InlineData(VatCode.ForeignServicePurchase, Sales)]
+    public void RefusesAVatCodeThatDoesNotFitTheAccount(VatCode code, string account)
     {
-        var entry = new SimpleEntry(March2026, "Fel", direction, Euros(10m), OfficeSupplies, OwnerLoan, code);
-        Assert.Equal(EntryErrorKind.VatCodeDoesNotMatchDirection, ErrorOf(entry));
+        var entry = new SimpleEntry(March2026, "Fel", Euros(10m), account, OwnerLoan, code);
+        Assert.Equal(EntryErrorKind.VatCodeDoesNotFitAccount, ErrorOf(entry));
+    }
+
+    [Fact]
+    public void RefusesAnAccountThatIsNotInTheChart()
+    {
+        Assert.Equal(EntryErrorKind.UnknownAccount, ErrorOf(PurchaseEntry(10m) with { AccountNumber = "7999" }));
     }
 
     [Fact]
@@ -140,8 +147,13 @@ public class SimpleEntryBuilderTests
     [InlineData(AccountType.Equity, -1)]
     public void MoneyComesInOnARevenueAccountAndGoesOutOnAnyOther(AccountType type, int signOnPaymentAccount)
     {
-        var entry = PurchaseEntry(10m, VatCode.None) with { Direction = EntryDirections.For(type) };
-        Assert.Equal(Euros(10m * signOnPaymentAccount), AmountOn(Build(entry), OwnerLoan));
+        // Any account of the type but the one paid from.
+        var chart = new ChartOfAccounts([.. Accounts(), new Account(ShareCapital, "Aktiekapital", AccountType.Equity)]);
+        var account = chart.Accounts.First(candidate => candidate.Type == type && candidate.Number != OwnerLoan);
+        var entry = PurchaseEntry(10m, VatCode.None) with { AccountNumber = account.Number };
+
+        var result = SimpleEntryBuilder.Build(entry, chart, VatBooking, VatRateTable.Finland);
+        Assert.Equal(Euros(10m * signOnPaymentAccount), AmountOn(result.Draft!, OwnerLoan));
     }
 
     [Fact]

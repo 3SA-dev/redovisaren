@@ -219,11 +219,8 @@ public sealed class ReceiptFields : ObservableObject
             return null;
         }
 
-        // The account is one of the choices, which come from the chart. If it were missing, booking would say so.
-        var direction = _books.Chart.TryGet(accountNumber, out var account) ? EntryDirections.For(account.Type) : EntryDirection.Expense;
-
         // The description is the form's, so the entry gets none; only its lines are used.
-        var entry = new SimpleEntry(date, "", direction, amount, accountNumber, paidWith.AccountNumber, vat.Code, vat.Kind);
-        return SimpleEntryBuilder.Build(entry, _books.Settings.Vat, VatRateTable.Finland);
+        var entry = new SimpleEntry(date, "", amount, accountNumber, paidWith.AccountNumber, vat.Code, vat.Kind);
+        return SimpleEntryBuilder.Build(entry, _books.Chart, _books.Settings.Vat, VatRateTable.Finland);
     }
 }

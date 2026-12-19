@@ -44,7 +44,7 @@ internal static class TestFiles
 
     /// <summary>12,55 € of office supplies with VAT, paid privately.</summary>
     public static VoucherDraft PurchaseWithVat() =>
-        SimpleEntryBuilder.Build(PurchaseEntry(12.55m), VatBooking, VatRateTable.Finland).Draft!;
+        SimpleEntryBuilder.Build(PurchaseEntry(12.55m), Chart(), VatBooking, VatRateTable.Finland).Draft!;
 
     /// <summary>
     /// Books a voucher in 2026 with a made-up receipt, for a test about something else than the documents. Every call

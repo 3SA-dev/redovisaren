@@ -92,11 +92,11 @@ internal static class TestBooks
         VatCode code = VatCode.DomesticPurchase,
         VatRateKind kind = VatRateKind.General,
         DateOnly? date = null) =>
-        new(date ?? new DateOnly(2026, 3, 15), "Kontorsmaterial", EntryDirection.Expense, Euros(euros), OfficeSupplies, OwnerLoan, code, kind);
+        new(date ?? new DateOnly(2026, 3, 15), "Kontorsmaterial", Euros(euros), OfficeSupplies, OwnerLoan, code, kind);
 
     /// <summary>A sale paid to the bank account, as the owner describes it, with VAT included in the amount.</summary>
     public static SimpleEntry SaleEntry(decimal euros, VatRateKind kind = VatRateKind.General, DateOnly? date = null) =>
-        new(date ?? new DateOnly(2026, 3, 15), "Försäljning", EntryDirection.Income, Euros(euros), Sales, Bank, VatCode.DomesticSale, kind);
+        new(date ?? new DateOnly(2026, 3, 15), "Försäljning", Euros(euros), Sales, Bank, VatCode.DomesticSale, kind);
 
     /// <summary>
     /// A template for a made-up service that comes back every month: bought from abroad and paid with the owner's own

@@ -3,7 +3,7 @@ using Redovisaren.Core.Vat;
 
 namespace Redovisaren.Core.Entries;
 
-public enum EntryDirection
+internal enum EntryDirection
 {
     /// <summary>Money goes out: a cost, or something the company buys.</summary>
     Expense,
@@ -13,7 +13,7 @@ public enum EntryDirection
 }
 
 /// <summary>Which way the money of an entry moves, decided by the account the entry is booked on.</summary>
-public static class EntryDirections
+internal static class EntryDirections
 {
     /// <summary>
     /// Money comes in on a revenue account and goes out on any other, such as a cost or a software licence
@@ -26,10 +26,10 @@ public static class EntryDirections
 /// <summary>
 /// One everyday event with one VAT rate, as a person describes it: "I paid 12,55 € for office
 /// supplies with my own card". <see cref="SimpleEntryBuilder"/> turns it into voucher lines.
+/// Whether money goes out or comes in follows from the type of the account (see <see cref="EntryDirections.For"/>).
 /// </summary>
 /// <param name="Date">The date of the event, which also decides the VAT rate.</param>
 /// <param name="Description">What the event was.</param>
-/// <param name="Direction">Whether money goes out or comes in.</param>
 /// <param name="Amount">
 /// The amount paid or received. For <see cref="VatCode.DomesticPurchase"/> and
 /// <see cref="VatCode.DomesticSale"/> this includes VAT. For
@@ -46,7 +46,6 @@ public static class EntryDirections
 public sealed record SimpleEntry(
     DateOnly Date,
     string Description,
-    EntryDirection Direction,
     Money Amount,
     string AccountNumber,
     string CounterAccountNumber,
