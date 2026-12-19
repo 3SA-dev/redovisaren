@@ -10,27 +10,33 @@ using Redovisaren.App.ViewModels;
 
 namespace Redovisaren.Screenshots;
 
-// Drawing the program's window to PNG files.
-internal static partial class Program
+/// <summary>
+/// The screenshots of a run: the program's window, on the page it shows now, drawn to PNG files. They are numbered in
+/// the order they are taken, so that a new step does not mean numbering the later ones again by hand.
+/// </summary>
+/// <param name="main">The program, which the window shows.</param>
+/// <param name="output">The folder of the files.</param>
+internal sealed class Shots(MainViewModel main, string output)
 {
-    /// <summary>
-    /// The screenshots of a run, numbered in the order they are taken, so that a new step does not mean numbering the
-    /// later ones again by hand.
-    /// </summary>
-    private sealed class Shots(MainViewModel main, string output)
-    {
-        private int _taken;
+    private int _taken;
 
-        /// <summary>Draws the window as <see cref="Save"/> does, to a file with the next number and the name.</summary>
-        public void Take(string name, bool wholePage = false) =>
-            Save(main, output, string.Create(CultureInfo.InvariantCulture, $"{++_taken:00}-{name}.png"), wholePage);
+    /// <summary>
+    /// Draws the window to a file with the next number and the name. With <paramref name="wholePage"/>, the window is
+    /// drawn as tall as the page, so that a form that scrolls shows all of its fields.
+    /// </summary>
+    public void Take(string name, bool wholePage = false)
+    {
+        var path = Path.Combine(output, string.Create(CultureInfo.InvariantCulture, $"{++_taken:00}-{name}.png"));
+        var bitmap = Draw(wholePage);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(path);
+        encoder.Save(file);
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Wrote {path} ({bitmap.PixelWidth}x{bitmap.PixelHeight})"));
     }
 
-    /// <summary>
-    /// Draws the program's window, on the page it shows now, to a PNG file. With <paramref name="wholePage"/>,
-    /// the window is drawn as tall as the page, so that a form that scrolls shows all of its fields.
-    /// </summary>
-    private static void Save(MainViewModel main, string output, string name, bool wholePage = false)
+    /// <summary>Draws the program's window, on the page it shows now.</summary>
+    private RenderTargetBitmap Draw(bool wholePage)
     {
         var window = new MainWindow();
 
@@ -63,13 +69,7 @@ internal static partial class Program
             dpi,
             PixelFormats.Pbgra32);
         bitmap.Render(page);
-
-        var path = Path.Combine(output, name);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var file = File.Create(path);
-        encoder.Save(file);
-        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Wrote {path} ({bitmap.PixelWidth}x{bitmap.PixelHeight})"));
+        return bitmap;
     }
 
     /// <summary>Lays out the page at a size, and lets WPF finish what it does after a layout, such as filling lists.</summary>
