@@ -81,6 +81,8 @@ Ordningen för resten av fas 1, godkänd 18.12.2026. Steg 1–3 kom från planen
 
 Efter steg 9 går jag igenom hela koden och fönstrens layout: upprepad kod, kod som bör delas eller brytas ut till egna filer, hur filerna är ordnade och hur fönstren ser ut. Det som hittas rättas.
 
+Efter genomgången frågar programmet innan ändringar som inte sparats försvinner: när en annan del väljs, när filen stängs och när programmet stängs. Ägaren valde det 19.12.2026, som ett eget steg.
+
 **Reservplan:** om fas 1 inte är klar och provad i god tid före 1.3.2027 räknar vi ut momsen för 2026 i Briox eller för hand, så att datumet hålls. Vi bestämmer oss senast 15.2.2027.
 
 ### Fas 2: Bokslut och skatt (behövs före 30.4.2027)
