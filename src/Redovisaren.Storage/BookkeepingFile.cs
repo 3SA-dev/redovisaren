@@ -180,10 +180,22 @@ public sealed class BookkeepingFile : IDisposable
             ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no company settings.");
     }
 
-    /// <summary>The company's accounts.</summary>
-    public ChartOfAccounts Chart() => new(Query(
-        "SELECT number, name, type, is_active FROM account",
-        row => new Account(row.GetString(0), row.GetString(1), ParseEnum<AccountType>(row.GetString(2)), row.GetBoolean(3))));
+    /// <summary>
+    /// The company's accounts. In a copy from before the lines of the bokslut, which is read without being upgraded, no
+    /// account has a line.
+    /// </summary>
+    public ChartOfAccounts Chart()
+    {
+        var line = FileVersion() < Schema.FirstVersionWithStatementLines ? "NULL" : "statement_line";
+        return new(Query(
+            $"SELECT number, name, type, is_active, {line} FROM account",
+            row => new Account(
+                row.GetString(0),
+                row.GetString(1),
+                ParseEnum<AccountType>(row.GetString(2)),
+                row.GetBoolean(3),
+                row.IsDBNull(4) ? null : ParseEnum<StatementLine>(row.GetString(4)))));
+    }
 
     /// <summary>
     /// A value that changes with every change to the file. A copy with the same revision as the file holds
@@ -349,8 +361,8 @@ public sealed class BookkeepingFile : IDisposable
     }
 
     /// <summary>
-    /// Changes an account: its name and whether it is active, and while it is unused also its number
-    /// and type. Settings that use the account follow it to its new number. On errors nothing is written.
+    /// Changes an account: its name, whether it is active and its line of the bokslut, and while it is unused also its
+    /// number and type. Settings that use the account follow it to its new number. On errors nothing is written.
     /// </summary>
     /// <param name="number">The account's number before the change.</param>
     /// <param name="changed">The account as it should be.</param>
@@ -369,15 +381,19 @@ public sealed class BookkeepingFile : IDisposable
 
         // The file moves the settings to a new number by itself (see Schema), so a new number cannot
         // break them. They are checked against the changed account under its present number.
-        var asChanged = new Account(number, changed.Name, changed.Type, changed.IsActive);
+        var asChanged = new Account(number, changed.Name, changed.Type, changed.IsActive, changed.Line);
         var chartAfterChange = new ChartOfAccounts(chart.Accounts.Select(a => a.Number == number ? asChanged : a));
         return WriteIfSettingsHold(Settings(), chartAfterChange, transaction => Execute(
             transaction,
-            "UPDATE account SET number = $new_number, name = $name, type = $type, is_active = $active WHERE number = $number",
+            """
+            UPDATE account SET number = $new_number, name = $name, type = $type, is_active = $active, statement_line = $line
+            WHERE number = $number
+            """,
             ("$new_number", changed.Number),
             ("$name", changed.Name),
             ("$type", changed.Type.ToString()),
             ("$active", changed.IsActive),
+            ("$line", changed.Line?.ToString()),
             ("$number", number)));
     }
 
@@ -951,11 +967,12 @@ public sealed class BookkeepingFile : IDisposable
 
     private void InsertAccount(SqliteTransaction transaction, Account account) => Execute(
         transaction,
-        "INSERT INTO account (number, name, type, is_active) VALUES ($number, $name, $type, $active)",
+        "INSERT INTO account (number, name, type, is_active, statement_line) VALUES ($number, $name, $type, $active, $line)",
         ("$number", account.Number),
         ("$name", account.Name),
         ("$type", account.Type.ToString()),
-        ("$active", account.IsActive));
+        ("$active", account.IsActive),
+        ("$line", account.Line?.ToString()));
 
     private void ReplaceSettings(SqliteTransaction transaction, CompanySettings settings)
     {

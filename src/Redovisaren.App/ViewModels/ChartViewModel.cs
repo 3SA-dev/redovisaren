@@ -6,7 +6,7 @@ using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
-/// <summary>One account in the list, with its type and state in Swedish.</summary>
+/// <summary>One account in the list, with its type, its line of the bokslut and its state in Swedish.</summary>
 public sealed class AccountRow(Account account)
 {
     public Account Account { get; } = account;
@@ -16,6 +16,8 @@ public sealed class AccountRow(Account account)
     public string Name => Account.Name;
 
     public string TypeName => Texts.TypeName(Account.Type);
+
+    public string LineName => Account.Line is { } line ? Texts.LineName(line) : Strings.NoStatementLine;
 
     public string State => Account.IsActive ? Strings.AccountActive : Strings.AccountInactive;
 }

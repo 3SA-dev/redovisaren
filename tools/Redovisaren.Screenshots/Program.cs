@@ -10,6 +10,7 @@ using Redovisaren.App.Resources;
 using Redovisaren.App.ViewModels;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Reports;
 using Redovisaren.Core.Vat;
 using Redovisaren.Storage;
 using static Redovisaren.Tests.TestBooks;
@@ -23,9 +24,6 @@ namespace Redovisaren.Screenshots;
 /// </summary>
 internal static class Program
 {
-    /// <summary>A made-up account that the screenshots add, for the result of earlier fiscal years.</summary>
-    private const string RetainedEarnings = "2250";
-
     [STAThread]
     private static int Main(string[] args)
     {
@@ -79,9 +77,14 @@ internal static class Program
         }
 
         // Made-up long names. The first fits on its row. The second has to wrap, both in the list and in the
-        // form for the chosen account, since the account added last is the chosen one.
-        Add(chart, new(RetainedEarnings, "Vinst/förlust från tidigare perioder", AccountType.Equity));
-        Add(chart, new("2620", "Utgående moms på tjänster köpta från länder utanför EU (omvänd skatteskyldighet)", AccountType.Liability));
+        // form for the chosen account, since the account added last is the chosen one. The line of the retained
+        // earnings has a long name too. The debt to the owner has no line yet, as in every new file.
+        Add(chart, new(RetainedEarnings, "Vinst/förlust från tidigare perioder", AccountType.Equity, line: StatementLine.RetainedEarnings));
+        Add(chart, new(
+            "2620",
+            "Utgående moms på tjänster köpta från länder utanför EU (omvänd skatteskyldighet)",
+            AccountType.Liability,
+            line: StatementLine.ShortTermLiabilities));
         Save(main, output, "04-chart-of-accounts.png");
 
         // Made-up opening balances: first with a mistake of each kind, then with two digits swapped, and then right.
@@ -215,12 +218,44 @@ internal static class Program
         vatReport.Selected = vatRows.Single(row => row.AccountNumber == OutputVat);
         Save(main, output, "22-vat-report-difference.png", wholePage: true);
 
+        // The income statement of the whole fiscal year, with the turnover chosen. The days are those of the huvudbok,
+        // March, until Hela räkenskapsperioden is chosen.
+        var incomeStatement = Choose<IncomeStatementViewModel>(books, Strings.IncomeStatement);
+        incomeStatement.Period.WholeYearCommand.Execute(null);
+        incomeStatement.Selected = StatementRowOf(incomeStatement, row => row.Entry.Line == StatementLine.NetTurnover);
+        Save(main, output, "23-income-statement.png", wholePage: true);
+
+        // The balance sheet, where the debt to the owner has no line yet, with the row of the accounts without a line chosen.
+        var balanceSheet = Choose<BalanceSheetViewModel>(books, Strings.BalanceSheet);
+        var unassigned = StatementRowOf(balanceSheet, row => row.Entry.Kind == StatementEntryKind.Unassigned);
+        balanceSheet.Selected = unassigned;
+        Save(main, output, "24-balance-sheet-unassigned.png", wholePage: true);
+
+        // Enter on the account in the panel shows it in the huvudbok. The list gives the command its chosen row.
+        balanceSheet.OpenCommand.Execute(unassigned.Accounts.Single(account => account.Number == OwnerLoan));
+        var shownAccount = Expect<GeneralLedgerViewModel>(books.Section).Selected as LedgerRow;
+        if (shownAccount?.AccountNumber != OwnerLoan)
+        {
+            throw new InvalidOperationException("The huvudbok does not show the account that the balance sheet opened.");
+        }
+
+        Save(main, output, "25-account-in-general-ledger.png", wholePage: true);
+
+        // The debt to the owner gets its line in the chart of accounts. Something is booked on it, so its number and type
+        // stay as they are, but its line can be changed.
         chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
-        chart.Selected = chart.Accounts.Single(row => row.Number == OfficeSupplies);
-        Save(main, output, "23-used-account.png");
+        chart.Selected = chart.Accounts.Single(row => row.Number == OwnerLoan);
+        chart.Edit!.Line = StatementLine.ShortTermLiabilities;
+        chart.SaveCommand.Execute(null);
+        Save(main, output, "26-used-account.png");
+
+        // The balance sheet with every account on its line, and the period's profit in the equity chosen.
+        balanceSheet = Choose<BalanceSheetViewModel>(books, Strings.BalanceSheet);
+        balanceSheet.Selected = StatementRowOf(balanceSheet, row => row.Entry.Kind == StatementEntryKind.Profit);
+        Save(main, output, "27-balance-sheet.png", wholePage: true);
 
         Choose<SettingsViewModel>(books, Strings.Settings);
-        Save(main, output, "24-settings.png", wholePage: true);
+        Save(main, output, "28-settings.png", wholePage: true);
 
         // Files dropped on another page than the inbox, here on the settings, go to the inbox while the page stays: two
         // made-up receipts, a file that the program does not take, and the office supplies' receipt, which voucher 1 has
@@ -233,36 +268,36 @@ internal static class Program
             dialogs.MadeUpDocument("kvitto-kontorsmaterial.pdf"),
         ]);
         Expect<SettingsViewModel>(books.Section);
-        Save(main, output, "25-dropped.png");
+        Save(main, output, "29-dropped.png");
 
         // The inbox, after one more made-up receipt was added with Lägg till filer….
         var inbox = Choose<InboxViewModel>(books, Strings.Inbox);
         dialogs.DocumentName = "kvitto-taxi.pdf";
         inbox.AddCommand.Execute(null);
-        Save(main, output, "26-inbox.png");
+        Save(main, output, "30-inbox.png");
 
         // Bokför… on the first receipt opens the form for a new voucher with the receipt attached.
         inbox.Rows[0].BookCommand!.Execute(null);
         voucher = Expect<VoucherForm>(Expect<VouchersViewModel>(books.Section).Panel);
         voucher.Header.Date = "20.4.2026";
-        Save(main, output, "27-from-inbox.png", wholePage: true);
+        Save(main, output, "31-from-inbox.png", wholePage: true);
 
         // The backups: first without a folder, as in every new file, and then after a backup to a folder next to the file.
         var backup = Choose<BackupViewModel>(books, Strings.Backup);
-        Save(main, output, "28-backup-no-folder.png");
+        Save(main, output, "32-backup-no-folder.png");
 
         backup.SaveCommand.Execute(null);
-        Save(main, output, "29-backup.png");
+        Save(main, output, "33-backup.png");
 
         // The copy, chosen on the start page, and the new file that it is restored as.
         books.CloseCommand.Execute(null);
         PageOf<StartViewModel>(main).RestoreCommand.Execute(null);
         var restore = PageOf<RestoreViewModel>(main);
-        Save(main, output, "30-restore.png");
+        Save(main, output, "34-restore.png");
 
         restore.SaveCommand.Execute(null);
         PageOf<BooksViewModel>(main);
-        Save(main, output, "31-restored.png");
+        Save(main, output, "35-restored.png");
     }
 
     /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>
@@ -296,6 +331,7 @@ internal static class Program
         chart.NewAccount.Number = account.Number;
         chart.NewAccount.Name = account.Name;
         chart.NewAccount.Type = account.Type;
+        chart.NewAccount.Line = account.Line;
         chart.AddCommand.Execute(null);
     }
 
@@ -331,6 +367,11 @@ internal static class Program
     private static string ChosenAccount(IReadOnlyList<AccountChoice> choices, string number) =>
         choices.SingleOrDefault(choice => choice.Number == number)?.Number
         ?? throw new InvalidOperationException($"The form offers no account {number}.");
+
+    /// <summary>The row of a statement that the step chooses, the way the owner would choose it in the list.</summary>
+    private static StatementRow StatementRowOf(StatementViewModel statement, Func<StatementRow, bool> isWanted) =>
+        statement.Rows.OfType<StatementRow>().SingleOrDefault(isWanted)
+        ?? throw new InvalidOperationException($"{statement.Title} has no such row.");
 
     /// <summary>Types an opening balance in the row of an account, the way the owner would.</summary>
     private static void Type(OpeningBalancesViewModel page, string account, string debit, string credit)

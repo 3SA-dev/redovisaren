@@ -27,6 +27,7 @@ public sealed class BooksViewModel : ObservableObject
     private readonly BookkeepingFile _file;
     private readonly BooksSection _vouchers;
     private readonly BooksSection _inbox;
+    private readonly BooksSection _generalLedger;
     private BooksSection _selectedSection;
     private ObservableObject _section;
 
@@ -36,14 +37,17 @@ public sealed class BooksViewModel : ObservableObject
         _file = file;
         Backup = backup;
 
-        // The reports show the fiscal year that vouchers are booked in. The dagbok and the huvudbok share the days they
-        // show. The VAT report has days of its own, the whole fiscal year to begin with, so that days chosen to compare
-        // a bank statement are never declared by mistake. Only the report on the screen is read again when its days
-        // change: another is read when it is chosen.
+        // The reports show the fiscal year that vouchers are booked in. The dagbok, the huvudbok, the income statement
+        // and the balance sheet share the days they show, so that an account that a statement shows in the huvudbok has
+        // the same amounts there. The VAT report has days of its own, the whole fiscal year to begin with, so that days
+        // chosen to compare a bank statement are never declared by mistake. Only the report on the screen is read again
+        // when its days change: another is read when it is chosen.
         var year = file.CurrentFiscalYear();
         var period = new ReportPeriodForm(year);
         var journal = new JournalViewModel(file, period, ShowVoucher);
         var generalLedger = new GeneralLedgerViewModel(file, period, ShowVoucher);
+        var incomeStatement = new IncomeStatementViewModel(file, period, ShowAccount);
+        var balanceSheet = new BalanceSheetViewModel(file, period, ShowAccount);
         var vatPeriod = new ReportPeriodForm(year);
         var vatReport = new VatReportViewModel(file, vatPeriod, ShowVoucher);
         period.Changed += RefreshShownReport;
@@ -51,12 +55,15 @@ public sealed class BooksViewModel : ObservableObject
 
         _vouchers = new BooksSection(Strings.Vouchers, () => new VouchersViewModel(file, dialogs));
         _inbox = new BooksSection(Strings.Inbox, () => new InboxViewModel(file, dialogs, BookFromInbox));
+        _generalLedger = BooksSection.Kept(Strings.GeneralLedger, generalLedger, generalLedger.Refresh);
         Sections =
         [
             _vouchers,
             _inbox,
             BooksSection.Kept(Strings.Journal, journal, journal.Refresh),
-            BooksSection.Kept(Strings.GeneralLedger, generalLedger, generalLedger.Refresh),
+            _generalLedger,
+            BooksSection.Kept(Strings.IncomeStatement, incomeStatement, incomeStatement.Refresh),
+            BooksSection.Kept(Strings.BalanceSheet, balanceSheet, balanceSheet.Refresh),
             BooksSection.Kept(Strings.VatReport, vatReport, vatReport.Refresh),
             new BooksSection(Strings.OpeningBalances, () => new OpeningBalancesViewModel(file)),
             new BooksSection(Strings.ChartOfAccounts, () => new ChartViewModel(file)),
@@ -96,9 +103,9 @@ public sealed class BooksViewModel : ObservableObject
 
     /// <summary>
     /// The page of the chosen part: a <see cref="VouchersViewModel"/>, an <see cref="InboxViewModel"/>, the
-    /// <see cref="JournalViewModel"/>, the <see cref="GeneralLedgerViewModel"/>, the <see cref="VatReportViewModel"/>, an
-    /// <see cref="OpeningBalancesViewModel"/>, a <see cref="ChartViewModel"/>, a <see cref="SettingsViewModel"/> or the
-    /// <see cref="BackupViewModel"/>.
+    /// <see cref="JournalViewModel"/>, the <see cref="GeneralLedgerViewModel"/>, the <see cref="IncomeStatementViewModel"/>,
+    /// the <see cref="BalanceSheetViewModel"/>, the <see cref="VatReportViewModel"/>, an <see cref="OpeningBalancesViewModel"/>,
+    /// a <see cref="ChartViewModel"/>, a <see cref="SettingsViewModel"/> or the <see cref="BackupViewModel"/>.
     /// </summary>
     public ObservableObject Section
     {
@@ -163,18 +170,22 @@ public sealed class BooksViewModel : ObservableObject
     private void RefreshShownReport(object? sender, EventArgs e) => (Section as ReportViewModel)?.Refresh();
 
     /// <summary>Shows a voucher that a report opens: on the vouchers page, chosen in the list, with its documents.</summary>
-    private void ShowVoucher(int number) => OpenVouchers(vouchers => vouchers.Show(number));
+    private void ShowVoucher(int number) => Open<VouchersViewModel>(_vouchers, vouchers => vouchers.Show(number));
+
+    /// <summary>Shows an account that a statement opens: in the huvudbok, for the same days, with the account chosen.</summary>
+    private void ShowAccount(string number) => Open<GeneralLedgerViewModel>(_generalLedger, ledger => ledger.ShowAccount(number));
 
     /// <summary>Opens the form for a new voucher on the vouchers page, with a document from the inbox attached.</summary>
-    private void BookFromInbox(AttachmentInfo document) => OpenVouchers(vouchers => vouchers.NewWith(document));
+    private void BookFromInbox(AttachmentInfo document) => Open<VouchersViewModel>(_vouchers, vouchers => vouchers.NewWith(document));
 
-    /// <summary>Chooses the vouchers page, and does something on it.</summary>
-    private void OpenVouchers(Action<VouchersViewModel> use)
+    /// <summary>Chooses a part of the books, and does something on its page.</summary>
+    /// <typeparam name="TPage">The view model of the part's page.</typeparam>
+    private void Open<TPage>(BooksSection section, Action<TPage> use)
     {
-        SelectedSection = _vouchers;
-        if (Section is VouchersViewModel vouchers)
+        SelectedSection = section;
+        if (Section is TPage page)
         {
-            use(vouchers);
+            use(page);
         }
     }
 }

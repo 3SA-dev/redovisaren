@@ -60,6 +60,93 @@ public static class Texts
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 
+    /// <summary>A line of the bokslut, as the formula of a micro-enterprise's bokslut names it.</summary>
+    public static string LineName(StatementLine line) => line switch
+    {
+        StatementLine.NetTurnover => Strings.StatementLineNetTurnover,
+        StatementLine.ChangeInInventories => Strings.StatementLineChangeInInventories,
+        StatementLine.WorkForOwnUse => Strings.StatementLineWorkForOwnUse,
+        StatementLine.OtherOperatingIncome => Strings.StatementLineOtherOperatingIncome,
+        StatementLine.MaterialsAndServices => Strings.StatementLineMaterialsAndServices,
+        StatementLine.PersonnelExpenses => Strings.StatementLinePersonnelExpenses,
+        StatementLine.DepreciationAndImpairment => Strings.StatementLineDepreciationAndImpairment,
+        StatementLine.OtherOperatingExpenses => Strings.StatementLineOtherOperatingExpenses,
+        StatementLine.FinancialIncomeAndExpenses => Strings.StatementLineFinancialIncomeAndExpenses,
+        StatementLine.Appropriations => Strings.StatementLineAppropriations,
+        StatementLine.IncomeTax => Strings.StatementLineIncomeTax,
+        StatementLine.OtherDirectTaxes => Strings.StatementLineOtherDirectTaxes,
+        StatementLine.IntangibleAssets => Strings.StatementLineIntangibleAssets,
+        StatementLine.TangibleAssets => Strings.StatementLineTangibleAssets,
+        StatementLine.Investments => Strings.StatementLineInvestments,
+        StatementLine.Inventories => Strings.StatementLineInventories,
+        StatementLine.Receivables => Strings.StatementLineReceivables,
+        StatementLine.Securities => Strings.StatementLineSecurities,
+        StatementLine.CashAndBank => Strings.StatementLineCashAndBank,
+        StatementLine.ShareCapital => Strings.StatementLineShareCapital,
+        StatementLine.SharePremiumFund => Strings.StatementLineSharePremiumFund,
+        StatementLine.RevaluationFund => Strings.StatementLineRevaluationFund,
+        StatementLine.OtherFunds => Strings.StatementLineOtherFunds,
+        StatementLine.RetainedEarnings => Strings.StatementLineRetainedEarnings,
+        StatementLine.AccumulatedAppropriations => Strings.StatementLineAccumulatedAppropriations,
+        StatementLine.Provisions => Strings.StatementLineProvisions,
+        StatementLine.LongTermLiabilities => Strings.StatementLineLongTermLiabilities,
+        StatementLine.ShortTermLiabilities => Strings.StatementLineShortTermLiabilities,
+        _ => throw new ArgumentOutOfRangeException(nameof(line)),
+    };
+
+    /// <summary>A result of the income statement or a heading of the balance sheet, as the formula names it.</summary>
+    public static string CaptionName(StatementCaption caption) => caption switch
+    {
+        StatementCaption.OperatingProfit => Strings.StatementCaptionOperatingProfit,
+        StatementCaption.ProfitBeforeAppropriationsAndTaxes => Strings.StatementCaptionProfitBeforeAppropriationsAndTaxes,
+        StatementCaption.ProfitForThePeriod => Strings.StatementCaptionProfitForThePeriod,
+        StatementCaption.Assets => Strings.StatementCaptionAssets,
+        StatementCaption.NonCurrentAssets => Strings.StatementCaptionNonCurrentAssets,
+        StatementCaption.CurrentAssets => Strings.StatementCaptionCurrentAssets,
+        StatementCaption.EquityAndLiabilities => Strings.StatementCaptionEquityAndLiabilities,
+        StatementCaption.Equity => Strings.StatementCaptionEquity,
+        StatementCaption.Liabilities => Strings.StatementCaptionLiabilities,
+        _ => throw new ArgumentOutOfRangeException(nameof(caption)),
+    };
+
+    /// <summary>
+    /// The name of a row of the income statement or the balance sheet: its line, result or heading, a sum as in "Aktiva
+    /// sammanlagt", or the row of the accounts without a line.
+    /// </summary>
+    public static string StatementEntryName(StatementEntry entry) => entry switch
+    {
+        { Kind: StatementEntryKind.Line, Line: { } line } => LineName(line),
+        { Kind: StatementEntryKind.Heading or StatementEntryKind.Result or StatementEntryKind.Profit, Caption: { } caption } => CaptionName(caption),
+        { Kind: StatementEntryKind.Sum, Caption: { } heading } => Format(Strings.StatementSum, CaptionName(heading)),
+        { Kind: StatementEntryKind.Unassigned } => Strings.StatementUnassignedRow,
+        _ => throw new ArgumentOutOfRangeException(nameof(entry)),
+    };
+
+    /// <summary>What a row of the income statement holds.</summary>
+    public static string IncomeStatementExplanation(StatementEntry entry) => entry.Kind switch
+    {
+        StatementEntryKind.Line => Strings.IncomeStatementLineExplanation,
+        StatementEntryKind.Unassigned => Strings.StatementUnassignedExplanation,
+        StatementEntryKind.Result => Strings.IncomeStatementResultExplanation,
+        _ => throw new ArgumentOutOfRangeException(nameof(entry)),
+    };
+
+    /// <summary>What a row of the balance sheet holds.</summary>
+    /// <param name="entry">The row.</param>
+    /// <param name="sheet">The balance sheet, whose days of the period's profit the row of the profit names.</param>
+    public static string BalanceSheetExplanation(StatementEntry entry, BalanceSheet sheet) => entry switch
+    {
+        { Kind: StatementEntryKind.Heading } => Strings.BalanceSheetHeadingExplanation,
+        { Kind: StatementEntryKind.Line } => Strings.BalanceSheetLineExplanation,
+        { Kind: StatementEntryKind.Profit } => Format(Strings.BalanceSheetProfitExplanation, Period(sheet.ProfitFrom, sheet.Date)),
+        { Kind: StatementEntryKind.Unassigned } => Strings.StatementUnassignedExplanation,
+        { Kind: StatementEntryKind.Sum, Caption: { } heading } => Format(Strings.BalanceSheetSumExplanation, CaptionName(heading)),
+        _ => throw new ArgumentOutOfRangeException(nameof(entry)),
+    };
+
+    /// <summary>Which accounts have no line of the bokslut, by their numbers, or null when every account has one.</summary>
+    public static string? StatementUnassigned(IEnumerable<string> numbers) => NumberSentence(Strings.StatementUnassignedNote, numbers);
+
     /// <param name="kind">What is wrong.</param>
     /// <param name="number">The account number as typed.</param>
     public static string AccountError(AccountErrorKind kind, string number) => kind switch
@@ -225,8 +312,8 @@ public static class Texts
             check.Difference.IsZero
                 ? Format(Strings.VatAccountChangedAsVatCodes, Euros(check.OnAccount))
                 : Format(Strings.VatAccountDiffers, Euros(check.OnAccount), Euros(check.ByVatCodes), Euros(check.Difference)),
-            VoucherSentence(Strings.VatAccountCorrectedVouchers, check.PairedInThePeriod.Select(entry => entry.Voucher.Number)),
-            VoucherSentence(Strings.VatAccountPairedOutsideThePeriod, check.PairedOutsideThePeriod.Select(entry => entry.Voucher.Number)),
+            NumberSentence(Strings.VatAccountCorrectedVouchers, check.PairedInThePeriod.Select(entry => entry.Voucher.Number)),
+            NumberSentence(Strings.VatAccountPairedOutsideThePeriod, check.PairedOutsideThePeriod.Select(entry => entry.Voucher.Number)),
             check.LeftToCheck.Count > 0 ? Strings.VatAccountDifferenceAdvice : null,
         ];
         return string.Join(' ', sentences.OfType<string>());
@@ -234,7 +321,7 @@ public static class Texts
 
     /// <summary>Which vouchers have VAT that the VAT report cannot put in any field, or null when there are none.</summary>
     public static string? VatUnplaced(IReadOnlyList<Voucher> vouchers) =>
-        VoucherSentence(Strings.VatUnplacedNote, vouchers.Select(voucher => voucher.Number));
+        NumberSentence(Strings.VatUnplacedNote, vouchers.Select(voucher => voucher.Number));
 
     /// <summary>A VAT rate: "25,5 %".</summary>
     private static string Percent(decimal percent) => Format(Strings.Percent, NumberText.Format(percent, "0.##"));
@@ -311,7 +398,7 @@ public static class Texts
     /// <param name="year">The fiscal year on the page.</param>
     /// <param name="except">The voucher on the page, which is not mentioned.</param>
     public static string? AlsoBelongsTo(IEnumerable<VoucherReference> vouchers, FiscalYear year, int? except = null) =>
-        VoucherSentence(Strings.DocumentAlsoBelongsTo, NumbersIn(vouchers, year).Where(number => number != except));
+        NumberSentence(Strings.DocumentAlsoBelongsTo, NumbersIn(vouchers, year).Where(number => number != except));
 
     /// <summary>
     /// Why a file was not added to the inbox although the bookkeeping file has exactly the same document: it waits in the
@@ -322,7 +409,7 @@ public static class Texts
     public static string AlreadyStored(AttachmentInfo document, FiscalYear year) =>
         document.IsInInbox
             ? Strings.InboxAlreadyThere
-            : VoucherSentence(Strings.InboxAlreadyBooked, NumbersIn(document.Vouchers, year)) ?? Strings.InboxBookedInAnotherYear;
+            : NumberSentence(Strings.InboxAlreadyBooked, NumbersIn(document.Vouchers, year)) ?? Strings.InboxBookedInAnotherYear;
 
     /// <summary>A sentence about a file with the file's name in front, as in "kvitto.pdf: Filen är tom.".</summary>
     public static string WithFileName(string path, string sentence) => Format(Strings.WithFileName, Path.GetFileName(path), sentence);
@@ -330,10 +417,10 @@ public static class Texts
     /// <summary>Sentences on lines of their own, such as why each of several files was not taken, or null when there are none.</summary>
     public static string? Lines(IReadOnlyCollection<string> sentences) => sentences.Count == 0 ? null : string.Join(Environment.NewLine, sentences);
 
-    /// <summary>A sentence that names vouchers by their numbers, as in "3, 7", or null when there are none.</summary>
+    /// <summary>A sentence that names vouchers or accounts by their numbers, as in "3, 7", or null when there are none.</summary>
     /// <param name="format">The sentence, with {0} where the numbers go.</param>
-    /// <param name="numbers">The numbers of the vouchers.</param>
-    private static string? VoucherSentence(string format, IEnumerable<int> numbers)
+    /// <param name="numbers">The numbers.</param>
+    private static string? NumberSentence<T>(string format, IEnumerable<T> numbers)
     {
         var list = numbers.ToList();
         return list.Count > 0 ? Format(format, string.Join(", ", list)) : null;

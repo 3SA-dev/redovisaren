@@ -7,6 +7,7 @@ using Redovisaren.Storage;
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>A row of the huvudbok: the balance of an account at the start, a line of a voucher, the sums or the balance at the end.</summary>
+/// <param name="AccountNumber">The account's number.</param>
 /// <param name="Account">The account, as in "1910 Bankkonto". The page shows it as a heading above the account's rows.</param>
 /// <param name="VoucherNumber">The voucher of the line, or null for the other rows.</param>
 /// <param name="Date">The voucher's date, or null.</param>
@@ -15,6 +16,7 @@ namespace Redovisaren.App.ViewModels;
 /// <param name="Credit">The amount of the line or the sum of the credits, or empty.</param>
 /// <param name="Balance">The balance after the line, at the start or at the end, or empty.</param>
 public sealed record LedgerRow(
+    string AccountNumber,
     string Account,
     int? VoucherNumber,
     string? Date,
@@ -30,17 +32,17 @@ public sealed record LedgerRow(
     /// <param name="name">The account as the program shows it.</param>
     public static IEnumerable<LedgerRow> For(LedgerAccount account, string name) =>
     [
-        new(name, VoucherNumber: null, Date: null, Strings.OpeningBalanceRow, "", "", account.OpeningBalance.ToString()),
-        .. account.Entries.Select(entry => Entry(name, entry)),
-        new(name, VoucherNumber: null, Date: null, Strings.TotalRow, account.Sums.Debit.ToString(), account.Sums.Credit.ToString(), "", IsTotal: true),
-        new(name, VoucherNumber: null, Date: null, Strings.ClosingBalanceRow, "", "", account.ClosingBalance.ToString(), IsTotal: true),
+        new(account.Number, name, VoucherNumber: null, Date: null, Strings.OpeningBalanceRow, "", "", account.OpeningBalance.ToString()),
+        .. account.Entries.Select(entry => Entry(account.Number, name, entry)),
+        new(account.Number, name, VoucherNumber: null, Date: null, Strings.TotalRow, account.Sums.Debit.ToString(), account.Sums.Credit.ToString(), "", IsTotal: true),
+        new(account.Number, name, VoucherNumber: null, Date: null, Strings.ClosingBalanceRow, "", "", account.ClosingBalance.ToString(), IsTotal: true),
     ];
 
-    private static LedgerRow Entry(string name, LedgerEntry entry)
+    private static LedgerRow Entry(string number, string name, LedgerEntry entry)
     {
         var voucher = entry.Voucher;
         var (debit, credit) = DebitCredit.Write(entry.Line.Amount);
-        return new LedgerRow(name, voucher.Number, DateText.Format(voucher.Date), voucher.Description, debit, credit, entry.Balance.ToString());
+        return new LedgerRow(number, name, voucher.Number, DateText.Format(voucher.Date), voucher.Description, debit, credit, entry.Balance.ToString());
     }
 }
 
@@ -50,8 +52,15 @@ public sealed record LedgerRow(
 /// bank statement, and the account of the debt to the owner shows how much the company owes.
 /// </summary>
 public sealed class GeneralLedgerViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
-    : ReportViewModel(file, period, showVoucher, Strings.NoAccountsInPeriod)
+    : VoucherReportViewModel(file, period, showVoucher, Strings.NoAccountsInPeriod, panelHint: null)
 {
+    /// <summary>
+    /// Chooses the first row of an account, its balance at the start, so that the list scrolls to the account, as when
+    /// a statement shows an account. Nothing is chosen when the account has no rows on the days of the huvudbok.
+    /// </summary>
+    public void ShowAccount(string number) =>
+        Selected = Rows.OfType<LedgerRow>().FirstOrDefault(row => row.AccountNumber == number);
+
     protected override IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period)
     {
         var generalLedger = new GeneralLedger(books, period);
