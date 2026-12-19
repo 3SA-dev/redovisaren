@@ -12,10 +12,10 @@ namespace Redovisaren.App.ViewModels;
 public sealed class InboxViewModel : ObservableObject
 {
     private readonly BookkeepingFile _file;
-    private readonly Action<AttachmentInfo> _book;
+    private readonly Action<DocumentInfo> _book;
 
     /// <param name="book">Opens the form for a new voucher with a document attached.</param>
-    public InboxViewModel(BookkeepingFile file, IFileDialogs dialogs, Action<AttachmentInfo> book)
+    public InboxViewModel(BookkeepingFile file, IFileDialogs dialogs, Action<DocumentInfo> book)
     {
         _file = file;
         _book = book;
@@ -78,7 +78,7 @@ public sealed class InboxViewModel : ObservableObject
 
     private List<DocumentRow> ReadRows() => [.. _file.Inbox().Select(RowFor)];
 
-    private DocumentRow RowFor(AttachmentInfo document) => new(
+    private DocumentRow RowFor(DocumentInfo document) => new(
         document,
         Texts.Format(Strings.InboxAddedAt, Texts.DateAndTime(document.AddedAt.LocalDateTime)),
         open: () => Error = DocumentViewer.Open(_file, document),

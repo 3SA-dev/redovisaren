@@ -72,7 +72,7 @@ public sealed class BackupTests : IDisposable
         using var restored = BookkeepingFile.Restore(copy, _folder.File("återställd" + BookkeepingFile.Extension));
 
         Assert.Equivalent(file.Ledger(Year2026()).Vouchers, restored.Ledger(Year2026()).Vouchers, strict: true);
-        Assert.Equal(file.ReadAttachment(file.AttachmentsOf(Year2026(), 1)[0].Id), restored.ReadAttachment(restored.AttachmentsOf(Year2026(), 1)[0].Id));
+        Assert.Equal(file.ReadDocument(file.DocumentsOf(Year2026(), 1)[0].Id), restored.ReadDocument(restored.DocumentsOf(Year2026(), 1)[0].Id));
         Assert.NotEqual(file.Id(), restored.Id());
         Assert.Equal(before, File.ReadAllBytes(copy));
     }

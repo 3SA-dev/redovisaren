@@ -88,7 +88,7 @@ public sealed class VouchersViewModel : ObservableObject
     public void Show(int number) => Selected = Rows.FirstOrDefault(row => row.Number == number);
 
     /// <summary>Shows the form for a new voucher with a document attached, such as one from the inbox.</summary>
-    public void NewWith(AttachmentInfo document)
+    public void NewWith(DocumentInfo document)
     {
         ShowForm();
         _form.Documents.AttachStored(document);

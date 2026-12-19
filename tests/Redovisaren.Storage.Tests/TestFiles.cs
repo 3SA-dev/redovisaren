@@ -51,7 +51,7 @@ internal static class TestFiles
     /// links the same document.
     /// </summary>
     public static BookingResult BookWithReceipt(this BookkeepingFile file, VoucherDraft draft) =>
-        file.Book(Year2026(), draft, [file.AddAttachment("underlag.pdf", [42]).Attachment.Id]);
+        file.Book(Year2026(), draft, [file.AddDocument("underlag.pdf", [42]).Document.Id]);
 
     /// <summary>
     /// Opens the file directly with SQLite, past all the program's checks. Like most SQLite tools it

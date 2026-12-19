@@ -176,7 +176,7 @@ public sealed class BooksViewModel : ObservableObject
     private void ShowAccount(string number) => Open<GeneralLedgerViewModel>(_generalLedger, ledger => ledger.ShowAccount(number));
 
     /// <summary>Opens the form for a new voucher on the vouchers page, with a document from the inbox attached.</summary>
-    private void BookFromInbox(AttachmentInfo document) => Open<VouchersViewModel>(_vouchers, vouchers => vouchers.NewWith(document));
+    private void BookFromInbox(DocumentInfo document) => Open<VouchersViewModel>(_vouchers, vouchers => vouchers.NewWith(document));
 
     /// <summary>Chooses a part of the books, and does something on its page.</summary>
     /// <typeparam name="TPage">The view model of the part's page.</typeparam>

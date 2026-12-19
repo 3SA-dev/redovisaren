@@ -30,7 +30,7 @@ public sealed class DraftDocuments : DocumentList
     public void AttachFiles(IReadOnlyList<string> paths) => Error = Texts.Lines(DocumentIntake.StoreEach(Books.File, paths, Accept));
 
     /// <summary>Attaches a document that the file already has, such as one from the inbox.</summary>
-    public void AttachStored(AttachmentInfo document) => Error = Add(document);
+    public void AttachStored(DocumentInfo document) => Error = Add(document);
 
     /// <summary>Empties the list when the voucher is booked. The documents stay with the voucher.</summary>
     public void Clear()
@@ -39,10 +39,10 @@ public sealed class DraftDocuments : DocumentList
         Error = null;
     }
 
-    protected override string? Accept(AddAttachmentResult added) => Add(added.Attachment);
+    protected override string? Accept(AddDocumentResult added) => Add(added.Document);
 
     /// <summary>Takes a document into the list. Returns why it was not taken, or null.</summary>
-    private string? Add(AttachmentInfo document)
+    private string? Add(DocumentInfo document)
     {
         if (Rows.Any(row => row.Document.Id == document.Id))
         {

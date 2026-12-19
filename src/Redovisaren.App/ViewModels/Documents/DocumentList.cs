@@ -37,13 +37,13 @@ public abstract class DocumentList : ObservableObject
     protected VoucherBooks Books { get; }
 
     /// <summary>Takes a document that the file has stored into the list. Returns why it was not taken, or null.</summary>
-    protected abstract string? Accept(AddAttachmentResult added);
+    protected abstract string? Accept(AddDocumentResult added);
 
     /// <summary>Why no file can be attached now, or null when one can.</summary>
     protected virtual string? RefusalBeforeChoosing() => null;
 
     /// <summary>A row whose button opens the document, and shows next to the list why it could not be opened.</summary>
-    protected DocumentRow RowFor(AttachmentInfo document, string? note, Action<DocumentRow>? remove) =>
+    protected DocumentRow RowFor(DocumentInfo document, string? note, Action<DocumentRow>? remove) =>
         new(document, note, () => Error = DocumentViewer.Open(Books.File, document), remove);
 
     private void Attach()

@@ -12,7 +12,7 @@ public sealed partial class BookkeepingFile
     /// </summary>
     /// <exception cref="ArgumentException">The voucher or the document is unknown, or the document already belongs to the voucher.</exception>
     /// <exception cref="InvalidOperationException">The fiscal year is locked.</exception>
-    public void AttachToVoucher(FiscalYear year, int voucherNumber, long attachmentId)
+    public void AttachToVoucher(FiscalYear year, int voucherNumber, long documentId)
     {
         var (yearId, ledger) = ReadBooks(year);
         if (ledger.FiscalYear.IsLocked)
@@ -25,12 +25,12 @@ public sealed partial class BookkeepingFile
             throw new ArgumentException($"There is no voucher {voucherNumber}.", nameof(voucherNumber));
         }
 
-        if (RequireDocument(attachmentId, nameof(attachmentId)).BelongsTo(ledger.FiscalYear, voucherNumber))
+        if (RequireDocument(documentId, nameof(documentId)).BelongsTo(ledger.FiscalYear, voucherNumber))
         {
-            throw new ArgumentException($"Document {attachmentId} already belongs to voucher {voucherNumber}.", nameof(attachmentId));
+            throw new ArgumentException($"Document {documentId} already belongs to voucher {voucherNumber}.", nameof(documentId));
         }
 
-        Write(transaction => LinkDocument(transaction, yearId, voucherNumber, attachmentId));
+        Write(transaction => LinkDocument(transaction, yearId, voucherNumber, documentId));
     }
 
     /// <summary>
@@ -41,7 +41,7 @@ public sealed partial class BookkeepingFile
     /// <param name="fileName">The name of the file the document comes from, whose extension gives its type.</param>
     /// <param name="data">The document's content.</param>
     /// <exception cref="DocumentFileException">The document cannot be attached.</exception>
-    public AddAttachmentResult AddAttachment(string fileName, byte[] data)
+    public AddDocumentResult AddDocument(string fileName, byte[] data)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(data);
@@ -50,7 +50,7 @@ public sealed partial class BookkeepingFile
         var existing = DocumentWithHash(sha256);
         if (existing is not null)
         {
-            return new AddAttachmentResult(existing, AlreadyExisted: true);
+            return new AddDocumentResult(existing, AlreadyExisted: true);
         }
 
         Write(transaction => Execute(
@@ -61,31 +61,31 @@ public sealed partial class BookkeepingFile
             ("$sha", sha256),
             ("$now", DateTimeOffset.UtcNow),
             ("$data", data)));
-        return new AddAttachmentResult(DocumentWithHash(sha256)!, AlreadyExisted: false);
+        return new AddDocumentResult(DocumentWithHash(sha256)!, AlreadyExisted: false);
     }
 
-    /// <summary>Stores a file on the computer in the inbox, as <see cref="AddAttachment"/> does.</summary>
+    /// <summary>Stores a file on the computer in the inbox, as <see cref="AddDocument"/> does.</summary>
     /// <exception cref="DocumentFileException">The file cannot be read or attached.</exception>
-    public AddAttachmentResult AddAttachmentFrom(string path)
+    public AddDocumentResult AddDocumentFrom(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return AddAttachment(path, DocumentFiles.Read(path));
+        return AddDocument(path, DocumentFiles.Read(path));
     }
 
     /// <summary>Documents that do not belong to any voucher yet, oldest first.</summary>
-    public IReadOnlyList<AttachmentInfo> Inbox() => QueryAttachments("a.id NOT IN (SELECT attachment_id FROM voucher_attachment)");
+    public IReadOnlyList<DocumentInfo> Inbox() => QueryDocuments("a.id NOT IN (SELECT attachment_id FROM voucher_attachment)");
 
     /// <summary>The documents of a booked voucher.</summary>
-    public IReadOnlyList<AttachmentInfo> AttachmentsOf(FiscalYear year, int voucherNumber) =>
-        QueryAttachments(
+    public IReadOnlyList<DocumentInfo> DocumentsOf(FiscalYear year, int voucherNumber) =>
+        QueryDocuments(
             "a.id IN (SELECT attachment_id FROM voucher_attachment WHERE fiscal_year_id = $year AND voucher_number = $number)",
             ("$year", StoredYear(year).Id),
             ("$number", voucherNumber));
 
-    public AttachmentInfo? FindAttachment(long id) => QueryAttachments("a.id = $id", ("$id", id)).SingleOrDefault();
+    public DocumentInfo? FindDocument(long id) => QueryDocuments("a.id = $id", ("$id", id)).SingleOrDefault();
 
     /// <summary>The content of a stored document.</summary>
-    public byte[] ReadAttachment(long id) =>
+    public byte[] ReadDocument(long id) =>
         Query("SELECT data FROM attachment WHERE id = $id", row => row.GetFieldValue<byte[]>(0), ("$id", id)).SingleOrDefault()
         ?? throw new ArgumentException($"There is no document {id}.", nameof(id));
 
@@ -101,12 +101,12 @@ public sealed partial class BookkeepingFile
         Write(transaction => Execute(transaction, "DELETE FROM attachment WHERE id = $id", ("$id", id)));
     }
 
-    private AttachmentInfo? DocumentWithHash(string sha256) =>
-        QueryAttachments("a.sha256 = $sha", ("$sha", sha256)).SingleOrDefault();
+    private DocumentInfo? DocumentWithHash(string sha256) =>
+        QueryDocuments("a.sha256 = $sha", ("$sha", sha256)).SingleOrDefault();
 
     /// <summary>The documents that meet a condition, oldest first, each with the vouchers it belongs to.</summary>
     /// <param name="condition">A condition on the documents, which the queries call <c>a</c>.</param>
-    private List<AttachmentInfo> QueryAttachments(string condition, params (string Name, object? Value)[] parameters)
+    private List<DocumentInfo> QueryDocuments(string condition, params (string Name, object? Value)[] parameters)
     {
         var vouchers = Query(
             $"""
@@ -127,7 +127,7 @@ public sealed partial class BookkeepingFile
             WHERE {condition}
             ORDER BY a.id
             """,
-            row => new AttachmentInfo(
+            row => new DocumentInfo(
                 row.GetInt64(0),
                 row.GetString(1),
                 row.GetString(2),
@@ -138,13 +138,13 @@ public sealed partial class BookkeepingFile
             parameters);
     }
 
-    private AttachmentInfo RequireDocument(long id, string parameterName) =>
-        FindAttachment(id) ?? throw new ArgumentException($"There is no document {id}.", parameterName);
+    private DocumentInfo RequireDocument(long id, string parameterName) =>
+        FindDocument(id) ?? throw new ArgumentException($"There is no document {id}.", parameterName);
 
-    private void LinkDocument(SqliteTransaction transaction, long yearId, int voucherNumber, long attachmentId) => Execute(
+    private void LinkDocument(SqliteTransaction transaction, long yearId, int voucherNumber, long documentId) => Execute(
         transaction,
         "INSERT INTO voucher_attachment (fiscal_year_id, voucher_number, attachment_id) VALUES ($year, $number, $id)",
         ("$year", yearId),
         ("$number", voucherNumber),
-        ("$id", attachmentId));
+        ("$id", documentId));
 }

@@ -16,11 +16,11 @@ internal static class DocumentViewer
     private static string Folder => Path.Combine(Path.GetTempPath(), "Redovisaren");
 
     /// <summary>Opens a document. Returns why it could not be opened, or null when it was.</summary>
-    public static string? Open(BookkeepingFile file, AttachmentInfo document)
+    public static string? Open(BookkeepingFile file, DocumentInfo document)
     {
         try
         {
-            var path = DocumentFiles.WriteForViewing(document.FileName, file.ReadAttachment(document.Id), Folder);
+            var path = DocumentFiles.WriteForViewing(document.FileName, file.ReadDocument(document.Id), Folder);
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
             return null;
         }

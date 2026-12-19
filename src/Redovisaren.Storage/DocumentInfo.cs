@@ -13,7 +13,7 @@ public sealed record VoucherReference(DateOnly FiscalYearStart, int Number);
 /// <param name="Size">Size in bytes.</param>
 /// <param name="AddedAt">When it was added.</param>
 /// <param name="Vouchers">The vouchers it belongs to, oldest first. Empty while it waits in the inbox.</param>
-public sealed record AttachmentInfo(
+public sealed record DocumentInfo(
     long Id,
     string FileName,
     string ContentType,
@@ -29,6 +29,6 @@ public sealed record AttachmentInfo(
     public bool BelongsTo(FiscalYear year, int voucherNumber) => Vouchers.Contains(new VoucherReference(year.Start, voucherNumber));
 }
 
-/// <param name="Attachment">The stored document.</param>
+/// <param name="Document">The stored document.</param>
 /// <param name="AlreadyExisted">True when exactly the same document was already in the file; nothing new was stored.</param>
-public sealed record AddAttachmentResult(AttachmentInfo Attachment, bool AlreadyExisted);
+public sealed record AddDocumentResult(DocumentInfo Document, bool AlreadyExisted);

@@ -78,8 +78,8 @@ public sealed class BookkeepingFileTests : IDisposable
         var path = CreateAndClose(_folder, file =>
         {
             Assert.Empty(file.SetOpeningBalances(Year2026(), Balances((Bank, 100m), (OwnerLoan, -100m))));
-            var receipt = file.AddAttachment("kvitto.jpg", [1, 2, 3]);
-            Assert.True(file.Book(Year2026(), PurchaseWithVat(), [receipt.Attachment.Id]).Succeeded);
+            var receipt = file.AddDocument("kvitto.jpg", [1, 2, 3]);
+            Assert.True(file.Book(Year2026(), PurchaseWithVat(), [receipt.Document.Id]).Succeeded);
         });
 
         using var raw = RawConnection(path);
@@ -95,7 +95,7 @@ public sealed class BookkeepingFileTests : IDisposable
         {
             file.BookWithReceipt(PurchaseWithVat());
             file.LockFiscalYear(Year2026());
-            receiptId = file.AddAttachment("kvitto.pdf", [7]).Attachment.Id;
+            receiptId = file.AddDocument("kvitto.pdf", [7]).Document.Id;
 
             Assert.Contains(file.Book(Year2026(), PurchaseWithVat(), [receiptId]).Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
             Assert.Throws<InvalidOperationException>(() => file.AttachToVoucher(Year2026(), 1, receiptId));

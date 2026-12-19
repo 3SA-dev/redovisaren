@@ -43,7 +43,7 @@ public static partial class Texts
     /// </summary>
     /// <param name="document">The document that the bookkeeping file has, maybe under another name.</param>
     /// <param name="year">The fiscal year that vouchers are booked in.</param>
-    public static string AlreadyStored(AttachmentInfo document, FiscalYear year) =>
+    public static string AlreadyStored(DocumentInfo document, FiscalYear year) =>
         document.IsInInbox
             ? Strings.InboxAlreadyThere
             : NumberSentence(Strings.InboxAlreadyBooked, NumbersIn(document.Vouchers, year)) ?? Strings.InboxBookedInAnotherYear;

@@ -22,14 +22,14 @@ public sealed class BookedDocuments : DocumentList
 
     protected override string? RefusalBeforeChoosing() => Books.Year.IsLocked ? Strings.VoucherFiscalYearLocked : null;
 
-    protected override string? Accept(AddAttachmentResult added)
+    protected override string? Accept(AddDocumentResult added)
     {
-        if (added.Attachment.BelongsTo(Books.Year, _number))
+        if (added.Document.BelongsTo(Books.Year, _number))
         {
             return Strings.DocumentAlreadyAttached;
         }
 
-        Books.File.AttachToVoucher(Books.Year, _number, added.Attachment.Id);
+        Books.File.AttachToVoucher(Books.Year, _number, added.Document.Id);
         ShowRows();
         return null;
     }
@@ -37,7 +37,7 @@ public sealed class BookedDocuments : DocumentList
     private void ShowRows()
     {
         Rows.Clear();
-        foreach (var document in Books.File.AttachmentsOf(Books.Year, _number))
+        foreach (var document in Books.File.DocumentsOf(Books.Year, _number))
         {
             Rows.Add(RowFor(document, Texts.AlsoBelongsTo(document.Vouchers, Books.Year, except: _number), remove: null));
         }

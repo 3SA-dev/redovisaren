@@ -13,11 +13,11 @@ internal static class DocumentIntake
     /// <param name="file">The bookkeeping file.</param>
     /// <param name="path">The file to store.</param>
     /// <param name="accept">Takes the stored document, and returns why it did not, or null.</param>
-    public static string? Store(BookkeepingFile file, string path, Func<AddAttachmentResult, string?> accept)
+    public static string? Store(BookkeepingFile file, string path, Func<AddDocumentResult, string?> accept)
     {
         try
         {
-            return accept(file.AddAttachmentFrom(path));
+            return accept(file.AddDocumentFrom(path));
         }
         catch (DocumentFileException e)
         {
@@ -32,7 +32,7 @@ internal static class DocumentIntake
     /// <param name="file">The bookkeeping file.</param>
     /// <param name="paths">The files to store.</param>
     /// <param name="accept">Takes each stored document, and returns why it did not, or null.</param>
-    public static List<string> StoreEach(BookkeepingFile file, IReadOnlyList<string> paths, Func<AddAttachmentResult, string?> accept)
+    public static List<string> StoreEach(BookkeepingFile file, IReadOnlyList<string> paths, Func<AddDocumentResult, string?> accept)
     {
         var refusals = new List<string>();
         foreach (var path in paths)
@@ -56,7 +56,7 @@ internal static class DocumentIntake
     {
         // A file whose exact content the bookkeeping file has already is not added again, and the sentence says where it is.
         var year = file.CurrentFiscalYear();
-        var refusals = StoreEach(file, paths, stored => stored.AlreadyExisted ? Texts.AlreadyStored(stored.Attachment, year) : null);
+        var refusals = StoreEach(file, paths, stored => stored.AlreadyExisted ? Texts.AlreadyStored(stored.Document, year) : null);
         var added = paths.Count - refusals.Count;
         return (added > 0 ? Texts.SavedNow(Strings.InboxFilesAdded, added) : null, Texts.Lines(refusals));
     }

@@ -14,7 +14,7 @@ public sealed class DocumentRow
     /// <param name="open">Opens the document.</param>
     /// <param name="remove">Takes the row away, or null when the document stays.</param>
     /// <param name="book">Opens the form for a new voucher with the document attached, or null outside the inbox.</param>
-    public DocumentRow(AttachmentInfo document, string? note, Action open, Action<DocumentRow>? remove, Action? book = null)
+    public DocumentRow(DocumentInfo document, string? note, Action open, Action<DocumentRow>? remove, Action? book = null)
     {
         Document = document;
         Note = note;
@@ -23,7 +23,7 @@ public sealed class DocumentRow
         BookCommand = book is null ? null : new RelayCommand(book);
     }
 
-    public AttachmentInfo Document { get; }
+    public DocumentInfo Document { get; }
 
     public string FileName => Document.FileName;
 

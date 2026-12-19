@@ -25,24 +25,24 @@ public sealed partial class BookkeepingFile
     /// Books a voucher and links its documents to it, from the inbox or ones that already belong to
     /// other vouchers. On refusal nothing is written.
     /// </summary>
-    /// <param name="attachmentIds">The voucher's underlag: at least one document (CLAUDE.md rule 8).</param>
+    /// <param name="documentIds">The voucher's underlag: at least one document (CLAUDE.md rule 8).</param>
     /// <exception cref="ArgumentException">No document is given, or a document is unknown.</exception>
-    public BookingResult Book(FiscalYear year, VoucherDraft draft, IEnumerable<long> attachmentIds)
+    public BookingResult Book(FiscalYear year, VoucherDraft draft, IEnumerable<long> documentIds)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        ArgumentNullException.ThrowIfNull(attachmentIds);
-        List<long> documents = [.. attachmentIds.Distinct()];
+        ArgumentNullException.ThrowIfNull(documentIds);
+        List<long> documents = [.. documentIds.Distinct()];
 
         // Checked here rather than by a trigger, since the links are written after the voucher. They can never be
         // removed, so a voucher booked with a document keeps one.
         if (documents.Count == 0)
         {
-            throw new ArgumentException("A voucher is booked with at least one document as its underlag.", nameof(attachmentIds));
+            throw new ArgumentException("A voucher is booked with at least one document as its underlag.", nameof(documentIds));
         }
 
         foreach (var id in documents)
         {
-            RequireDocument(id, nameof(attachmentIds));
+            RequireDocument(id, nameof(documentIds));
         }
 
         var (yearId, ledger) = ReadBooks(year);
