@@ -24,7 +24,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Redovisaren sparar bolagets bokföring i en enda bokföringsfil. Skapa en ny fil för bolaget, eller öppna en fil som du redan har.</value>
   </data>
   <data name="ThisVersionCan" xml:space="preserve">
-    <value>I den här versionen kan du skapa filen, lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt och ingående balanser, bokföra verifikat med kvitton som PDF eller bild och ta backup av filen.</value>
+    <value>I den här versionen kan du skapa filen, lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt, mallar och ingående balanser, samla kvitton i inkorgen, bokföra verifikat med kvitton som PDF eller bild, se dagbok, huvudbok, resultaträkning, balansräkning och momsrapport och ta backup av filen.</value>
   </data>
   <data name="NewFileButton" xml:space="preserve">
     <value>_Ny bokföringsfil…</value>
