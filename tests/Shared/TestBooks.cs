@@ -2,6 +2,7 @@ using System.Globalization;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Reports;
 using Redovisaren.Core.Vat;
 
 namespace Redovisaren.Tests;
@@ -20,6 +21,10 @@ internal static class TestBooks
     public const string ItServices = "6800";
     public const string OfficeSupplies = "7600";
     public const string RetiredAccount = "9990";
+
+    // Accounts of the equity, which only the tests of the bokslut and the screenshots add to the chart.
+    public const string ShareCapital = "2000";
+    public const string RetainedEarnings = "2250";
 
     public static readonly VatAccounts VatBooking = new(InputVat, OutputVat);
 
@@ -50,6 +55,9 @@ internal static class TestBooks
 
     public static FiscalYear Year2026(bool locked = false) => new(new(2026, 1, 1), new(2026, 12, 31), locked);
 
+    /// <summary>The days of a report in 2026, from one date to another, written as in ISO 8601.</summary>
+    public static ReportPeriod Period(string start, string end) => new(Year2026(), Date(start), Date(end));
+
     public static Ledger NewLedger() => new(Year2026(), Chart());
 
     public static Money Euros(decimal euros) => Money.FromEuros(euros);
@@ -61,11 +69,21 @@ internal static class TestBooks
         lines.ToDictionary(l => l.Account, l => Euros(l.Euros));
 
     /// <summary>A balanced voucher without VAT: something bought for the given amount with the owner's money.</summary>
-    public static VoucherDraft Purchase(decimal euros, DateOnly? date = null, string description = "Kontorsmaterial") =>
+    /// <param name="account">The account of the cost: office supplies unless another is given.</param>
+    public static VoucherDraft Purchase(
+        decimal euros, DateOnly? date = null, string description = "Kontorsmaterial", string account = OfficeSupplies) =>
         new(date ?? new DateOnly(2026, 3, 15), description,
         [
-            Line(OfficeSupplies, euros),
+            Line(account, euros),
             Line(OwnerLoan, -euros),
+        ]);
+
+    /// <summary>A balanced voucher without VAT: a sale for the given amount, paid to the bank account.</summary>
+    public static VoucherDraft Sale(decimal euros, DateOnly? date = null) =>
+        new(date ?? new DateOnly(2026, 3, 15), "Försäljning",
+        [
+            Line(Bank, euros),
+            Line(Sales, -euros),
         ]);
 
     /// <summary>Office supplies bought with the owner's own money, as the owner describes it.</summary>

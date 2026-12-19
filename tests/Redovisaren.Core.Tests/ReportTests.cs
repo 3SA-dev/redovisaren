@@ -117,6 +117,4 @@ public class ReportTests
 
     private static Voucher Restored(int number, VoucherDraft draft, int? corrects = null) =>
         Voucher.Restore(number, draft.Date, draft.Description, draft.Lines, corrects);
-
-    private static ReportPeriod Period(string start, string end) => new(Year2026(), Date(start), Date(end));
 }

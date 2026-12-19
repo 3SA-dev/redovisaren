@@ -7,16 +7,13 @@ namespace Redovisaren.Core.Tests;
 
 public class StatementTests
 {
-    private const string ShareCapital = "2000";
-    private const string RetainedEarnings = "2250";
-
     [Fact]
     public void TheIncomeStatementShowsTheIncomeMinusTheCostsOfEachLineAndTheResultsOfTheFormula()
     {
         var books = Books();
-        BookOrFail(books, Sale(1000m, "2026-02-10"));
-        BookOrFail(books, Bought(ItServices, 300m, "2026-03-05"));
-        BookOrFail(books, Bought(OfficeSupplies, 100m, "2026-03-15"));
+        BookOrFail(books, Sale(1000m, Date("2026-02-10")));
+        BookOrFail(books, Purchase(300m, Date("2026-03-05"), "IT-tjänster", ItServices));
+        BookOrFail(books, Purchase(100m, Date("2026-03-15")));
 
         var statement = new IncomeStatement(books, ReportPeriod.WholeYear(books.FiscalYear));
 
@@ -38,8 +35,8 @@ public class StatementTests
     public void TheIncomeStatementOfAPeriodHasOnlyTheVouchersDatedInIt()
     {
         var books = Books();
-        BookOrFail(books, Sale(1000m, "2026-02-10"));
-        BookOrFail(books, Bought(OfficeSupplies, 100m, "2026-03-15"));
+        BookOrFail(books, Sale(1000m, Date("2026-02-10")));
+        BookOrFail(books, Purchase(100m, Date("2026-03-15")));
 
         var march = new IncomeStatement(books, Period("2026-03-01", "2026-03-31"));
 
@@ -51,8 +48,8 @@ public class StatementTests
     public void ACorrectionTakesAwayWhatItCorrectsFromTheStatements()
     {
         var books = Books();
-        BookOrFail(books, Sale(1000m, "2026-02-10"));
-        var mistake = BookOrFail(books, Bought(ItServices, 300m, "2026-03-05"));
+        BookOrFail(books, Sale(1000m, Date("2026-02-10")));
+        var mistake = BookOrFail(books, Purchase(300m, Date("2026-03-05"), "IT-tjänster", ItServices));
         CorrectOrFail(books, mistake.Number, Date("2026-03-06"));
 
         var year = ReportPeriod.WholeYear(books.FiscalYear);
@@ -68,8 +65,8 @@ public class StatementTests
     public void AnAccountWithoutALineIsShownBeforeTheProfitAndIsPartOfIt()
     {
         var books = Books(WithoutLine(OfficeSupplies));
-        BookOrFail(books, Sale(1000m, "2026-02-10"));
-        BookOrFail(books, Bought(OfficeSupplies, 100m, "2026-03-15"));
+        BookOrFail(books, Sale(1000m, Date("2026-02-10")));
+        BookOrFail(books, Purchase(100m, Date("2026-03-15")));
 
         var statement = new IncomeStatement(books, ReportPeriod.WholeYear(books.FiscalYear));
 
@@ -89,8 +86,8 @@ public class StatementTests
     public void TheBalanceSheetBalancesWithThePeriodsProfitInTheEquity()
     {
         var books = Books();
-        BookOrFail(books, Sale(1000m, "2026-02-10"));
-        BookOrFail(books, Bought(OfficeSupplies, 100m, "2026-03-15"));
+        BookOrFail(books, Sale(1000m, Date("2026-02-10")));
+        BookOrFail(books, Purchase(100m, Date("2026-03-15")));
 
         var sheet = new BalanceSheet(books, ReportPeriod.WholeYear(books.FiscalYear));
 
@@ -120,7 +117,7 @@ public class StatementTests
     public void ALossFromEarlierYearsIsCarriedOnFromTheOpeningBalancesTogetherWithTheLossOfThePeriod()
     {
         var books = Books(openingBalances: Balances((Bank, 1000m), (RetainedEarnings, 1500m), (ShareCapital, -2500m)));
-        BookOrFail(books, Bought(OfficeSupplies, 200m, "2026-03-15"));
+        BookOrFail(books, Purchase(200m, Date("2026-03-15")));
 
         var sheet = new BalanceSheet(books, ReportPeriod.WholeYear(books.FiscalYear));
 
@@ -141,9 +138,9 @@ public class StatementTests
     public void TheBalanceSheetOfAPeriodShowsTheBalancesAtItsEndWithTheProfitSinceTheStartOfTheFiscalYear()
     {
         var books = Books();
-        BookOrFail(books, Sale(1000m, "2026-02-10"));
-        BookOrFail(books, Bought(OfficeSupplies, 100m, "2026-03-15"));
-        BookOrFail(books, Sale(500m, "2026-04-02"));
+        BookOrFail(books, Sale(1000m, Date("2026-02-10")));
+        BookOrFail(books, Purchase(100m, Date("2026-03-15")));
+        BookOrFail(books, Sale(500m, Date("2026-04-02")));
 
         var sheet = new BalanceSheet(books, Period("2026-03-01", "2026-03-31"));
 
@@ -158,7 +155,7 @@ public class StatementTests
     public void AnAccountWithoutALineIsShownOnItsSideOfTheBalanceSheetWhichStillBalances()
     {
         var books = Books(WithoutLine(Bank));
-        BookOrFail(books, Sale(1000m, "2026-02-10"));
+        BookOrFail(books, Sale(1000m, Date("2026-02-10")));
 
         var sheet = new BalanceSheet(books, ReportPeriod.WholeYear(books.FiscalYear));
 
@@ -210,15 +207,6 @@ public class StatementTests
     /// <summary>The chart of <see cref="StatementChart"/>, where one account has no line.</summary>
     private static ChartOfAccounts WithoutLine(string number) => new(StatementChart().Accounts.Select(account =>
         account.Number == number ? new Account(account.Number, account.Name, account.Type, account.IsActive) : account));
-
-    private static VoucherDraft Sale(decimal euros, string date) =>
-        new(Date(date), "Försäljning", [Line(Bank, euros), Line(Sales, -euros)]);
-
-    /// <summary>Something bought with the owner's own money.</summary>
-    private static VoucherDraft Bought(string account, decimal euros, string date) =>
-        new(Date(date), "Inköp", [Line(account, euros), Line(OwnerLoan, -euros)]);
-
-    private static ReportPeriod Period(string start, string end) => new(Year2026(), Date(start), Date(end));
 
     private static IEnumerable<Row> Rows(IEnumerable<StatementEntry> entries) =>
         entries.Select(entry => new Row(entry.Kind, entry.Line, entry.Caption, entry.Amount));

@@ -24,9 +24,6 @@ namespace Redovisaren.Screenshots;
 /// </summary>
 internal static class Program
 {
-    /// <summary>A made-up account that the screenshots add, for the result of earlier fiscal years.</summary>
-    private const string RetainedEarnings = "2250";
-
     [STAThread]
     private static int Main(string[] args)
     {
