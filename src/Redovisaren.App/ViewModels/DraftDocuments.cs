@@ -4,9 +4,9 @@ using Redovisaren.Storage;
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>
-/// The documents of the voucher that the form makes. A chosen file is stored in the bookkeeping file at once, and
-/// it is linked to the voucher when the voucher is booked. If the voucher is never booked, the file keeps the
-/// document anyway, until the program can show the documents that wait for a voucher.
+/// The documents of the voucher that the form makes. A chosen or dropped file is stored in the bookkeeping file at
+/// once, and it is linked to the voucher when the voucher is booked. Until then the document waits in the inbox, also
+/// when its row is taken away or the voucher is never booked, and only the inbox removes it from the file.
 /// </summary>
 public sealed class DraftDocuments : DocumentList
 {
@@ -26,6 +26,12 @@ public sealed class DraftDocuments : DocumentList
         return Error is null;
     }
 
+    /// <summary>Attaches files that the owner drops on the page, and says under the list why any of them was not attached.</summary>
+    public void AttachFiles(IReadOnlyList<string> paths) => Error = Texts.Lines(DocumentIntake.StoreEach(Books.File, paths, Accept));
+
+    /// <summary>Attaches a document that the file already has, such as one from the inbox.</summary>
+    public void AttachStored(AttachmentInfo document) => Error = Add(document);
+
     /// <summary>Empties the list when the voucher is booked. The documents stay with the voucher.</summary>
     public void Clear()
     {
@@ -33,29 +39,28 @@ public sealed class DraftDocuments : DocumentList
         Error = null;
     }
 
-    protected override string? Accept(AddAttachmentResult added)
+    protected override string? Accept(AddAttachmentResult added) => Add(added.Attachment);
+
+    /// <summary>Takes a document into the list. Returns why it was not taken, or null.</summary>
+    private string? Add(AttachmentInfo document)
     {
-        var document = added.Attachment;
         if (Rows.Any(row => row.Document.Id == document.Id))
         {
             return Strings.DocumentAlreadyAttached;
         }
 
-        Rows.Add(RowFor(document, Texts.AlsoBelongsTo(document.Vouchers, Books.Year), row => Remove(row, added.AlreadyExisted)));
+        Rows.Add(RowFor(document, Texts.AlsoBelongsTo(document.Vouchers, Books.Year), Remove));
         return null;
     }
 
-    private void Remove(DocumentRow row, bool alreadyExisted)
+    /// <summary>
+    /// Takes a document off the voucher. It stays in the bookkeeping file and waits in the inbox, since the program
+    /// cannot know whether something else needs it: the owner may have dropped the same file elsewhere and been told
+    /// that it is in the inbox.
+    /// </summary>
+    private void Remove(DocumentRow row)
     {
         Rows.Remove(row);
         Error = null;
-
-        // A document that this form stored, and that no voucher uses, goes away with its row. One that was in the
-        // file before stays, because something else may need it.
-        var id = row.Document.Id;
-        if (!alreadyExisted && Books.File.FindAttachment(id) is { IsInInbox: true })
-        {
-            Books.File.RemoveFromInbox(id);
-        }
     }
 }

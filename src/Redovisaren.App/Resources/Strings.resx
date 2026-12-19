@@ -461,6 +461,9 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="Vouchers" xml:space="preserve">
     <value>Verifikat</value>
   </data>
+  <data name="Inbox" xml:space="preserve">
+    <value>Inkorg</value>
+  </data>
   <data name="NewVoucherButton" xml:space="preserve">
     <value>_Nytt verifikat (Ctrl+N)</value>
   </data>
@@ -678,7 +681,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Underlag</value>
   </data>
   <data name="DocumentsHint" xml:space="preserve">
-    <value>Bifoga kvittot, fakturan eller kontoutdraget som PDF eller bild.</value>
+    <value>Bifoga kvittot, fakturan eller kontoutdraget som PDF eller bild, eller dra filen hit.</value>
   </data>
   <data name="NoDocuments" xml:space="preserve">
     <value>Inget underlag är bifogat.</value>
@@ -706,6 +709,48 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="AttachDocumentDialogTitle" xml:space="preserve">
     <value>Bifoga underlag</value>
+  </data>
+  <data name="WithFileName" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="InboxIntro" xml:space="preserve">
+    <value>Här väntar underlag som inte hör till något verifikat än, också underlag som bifogades till ett verifikat som aldrig bokfördes. Tryck Bokför… för att göra ett verifikat av ett underlag.</value>
+  </data>
+  <data name="InboxDropHint" xml:space="preserve">
+    <value>Dra PDF-filer eller bilder till fönstret, så hamnar de här. Släpper du dem medan formuläret för ett nytt verifikat visas, bifogas de till verifikatet i stället.</value>
+  </data>
+  <data name="InboxPhotoHint" xml:space="preserve">
+    <value>Ett foto av ett papperskvitto ska visa hela kvittot, så att allt på det går att läsa.</value>
+  </data>
+  <data name="InboxEmpty" xml:space="preserve">
+    <value>Inkorgen är tom.</value>
+  </data>
+  <data name="AddToInboxButton" xml:space="preserve">
+    <value>_Lägg till filer…</value>
+  </data>
+  <data name="AddToInboxDialogTitle" xml:space="preserve">
+    <value>Lägg till underlag i inkorgen</value>
+  </data>
+  <data name="BookDocumentButton" xml:space="preserve">
+    <value>Bokför…</value>
+  </data>
+  <data name="InboxAddedAt" xml:space="preserve">
+    <value>Lades till {0}.</value>
+  </data>
+  <data name="InboxFilesAdded" xml:space="preserve">
+    <value>{1} underlag lades till i inkorgen kl. {0}.</value>
+  </data>
+  <data name="InboxAlreadyThere" xml:space="preserve">
+    <value>Filen finns redan i inkorgen.</value>
+  </data>
+  <data name="InboxAlreadyBooked" xml:space="preserve">
+    <value>Filen är redan underlag till verifikat {0}.</value>
+  </data>
+  <data name="InboxBookedInAnotherYear" xml:space="preserve">
+    <value>Filen är redan underlag till ett verifikat i en annan räkenskapsperiod.</value>
+  </data>
+  <data name="InboxDocumentRemoved" xml:space="preserve">
+    <value>{0} togs bort ur inkorgen.</value>
   </data>
   <data name="DocumentUnsupportedType" xml:space="preserve">
     <value>Programmet hanterar bara PDF-filer och bilder i formaten JPEG och PNG.</value>

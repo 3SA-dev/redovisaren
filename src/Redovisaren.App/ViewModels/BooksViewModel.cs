@@ -26,6 +26,7 @@ public sealed class BooksViewModel : ObservableObject
 {
     private readonly BookkeepingFile _file;
     private readonly BooksSection _vouchers;
+    private readonly BooksSection _inbox;
     private BooksSection _selectedSection;
     private ObservableObject _section;
 
@@ -49,9 +50,11 @@ public sealed class BooksViewModel : ObservableObject
         vatPeriod.Changed += RefreshShownReport;
 
         _vouchers = new BooksSection(Strings.Vouchers, () => new VouchersViewModel(file, dialogs));
+        _inbox = new BooksSection(Strings.Inbox, () => new InboxViewModel(file, dialogs, BookFromInbox));
         Sections =
         [
             _vouchers,
+            _inbox,
             BooksSection.Kept(Strings.Journal, journal, journal.Refresh),
             BooksSection.Kept(Strings.GeneralLedger, generalLedger, generalLedger.Refresh),
             BooksSection.Kept(Strings.VatReport, vatReport, vatReport.Refresh),
@@ -84,15 +87,18 @@ public sealed class BooksViewModel : ObservableObject
             // The list can lose its selection, for example with Ctrl and a click; the page stays then.
             if (value is not null && SetProperty(ref _selectedSection, value))
             {
+                DropStatus = null;
+                DropError = null;
                 Section = value.Open();
             }
         }
     }
 
     /// <summary>
-    /// The page of the chosen part: a <see cref="VouchersViewModel"/>, the <see cref="JournalViewModel"/>, the
-    /// <see cref="GeneralLedgerViewModel"/>, the <see cref="VatReportViewModel"/>, an <see cref="OpeningBalancesViewModel"/>,
-    /// a <see cref="ChartViewModel"/>, a <see cref="SettingsViewModel"/> or the <see cref="BackupViewModel"/>.
+    /// The page of the chosen part: a <see cref="VouchersViewModel"/>, an <see cref="InboxViewModel"/>, the
+    /// <see cref="JournalViewModel"/>, the <see cref="GeneralLedgerViewModel"/>, the <see cref="VatReportViewModel"/>, an
+    /// <see cref="OpeningBalancesViewModel"/>, a <see cref="ChartViewModel"/>, a <see cref="SettingsViewModel"/> or the
+    /// <see cref="BackupViewModel"/>.
     /// </summary>
     public ObservableObject Section
     {
@@ -102,13 +108,73 @@ public sealed class BooksViewModel : ObservableObject
 
     public ICommand CloseCommand { get; }
 
+    /// <summary>How many files that were dropped on another page than the inbox were added to it, or null.</summary>
+    public string? DropStatus
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasDropNotice));
+            }
+        }
+    }
+
+    /// <summary>Why files that were dropped on another page than the inbox were not added to it, a line for each, or null.</summary>
+    public string? DropError
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasDropNotice));
+            }
+        }
+    }
+
+    /// <summary>Whether the notice about dropped files shows. It goes away when another part is chosen.</summary>
+    public bool HasDropNotice => DropStatus is not null || DropError is not null;
+
+    /// <summary>
+    /// Takes files that the owner drops on the window. While the vouchers page shows the form for a new voucher, they are
+    /// attached to the voucher, and on the inbox they are added there. On any other page they go to the inbox while the
+    /// page stays, since leaving it would lose what the owner has typed on it and not saved, and the notice under the
+    /// heading says what became of them.
+    /// </summary>
+    public void DropFiles(IReadOnlyList<string> paths)
+    {
+        if (Section is VouchersViewModel vouchers && vouchers.TryAttachDropped(paths))
+        {
+            return;
+        }
+
+        if (Section is InboxViewModel inbox)
+        {
+            inbox.Add(paths);
+            return;
+        }
+
+        (DropStatus, DropError) = DocumentIntake.AddToInbox(_file, paths);
+    }
+
     /// <summary>Reads the report on the screen again, when the days it shows have changed.</summary>
     private void RefreshShownReport(object? sender, EventArgs e) => (Section as ReportViewModel)?.Refresh();
 
     /// <summary>Shows a voucher that a report opens: on the vouchers page, chosen in the list, with its documents.</summary>
-    private void ShowVoucher(int number)
+    private void ShowVoucher(int number) => OpenVouchers(vouchers => vouchers.Show(number));
+
+    /// <summary>Opens the form for a new voucher on the vouchers page, with a document from the inbox attached.</summary>
+    private void BookFromInbox(AttachmentInfo document) => OpenVouchers(vouchers => vouchers.NewWith(document));
+
+    /// <summary>Chooses the vouchers page, and does something on it.</summary>
+    private void OpenVouchers(Action<VouchersViewModel> use)
     {
         SelectedSection = _vouchers;
-        (Section as VouchersViewModel)?.Show(number);
+        if (Section is VouchersViewModel vouchers)
+        {
+            use(vouchers);
+        }
     }
 }
