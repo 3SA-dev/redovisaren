@@ -1,6 +1,6 @@
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Reports;
-using static Redovisaren.Core.Tests.Booking;
+using static Redovisaren.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;

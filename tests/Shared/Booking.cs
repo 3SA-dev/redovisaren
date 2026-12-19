@@ -3,7 +3,7 @@ using Redovisaren.Core.Entries;
 using Redovisaren.Core.Vat;
 using static Redovisaren.Tests.TestBooks;
 
-namespace Redovisaren.Core.Tests;
+namespace Redovisaren.Tests;
 
 /// <summary>Builds and books vouchers for a test, and fails the test with the reason when the program refuses one.</summary>
 internal static class Booking

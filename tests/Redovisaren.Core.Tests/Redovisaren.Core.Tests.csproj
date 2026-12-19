@@ -22,8 +22,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The made-up accounts and events that both test projects use. -->
+    <!-- The made-up accounts and events that both test projects use, and the helpers that book them. -->
     <Compile Include="..\Shared\TestBooks.cs" Link="TestBooks.cs" />
+    <Compile Include="..\Shared\Booking.cs" Link="Booking.cs" />
   </ItemGroup>
 
 </Project>
