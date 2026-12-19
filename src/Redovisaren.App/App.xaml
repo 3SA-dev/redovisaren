@@ -32,6 +32,19 @@
         <!-- The space between a list and the panel next to it. -->
         <GridLength x:Key="PanelGap">24</GridLength>
 
+        <!-- The column of a form or a page of text in the books, with the page's margin and width. -->
+        <Style x:Key="FormColumn" TargetType="StackPanel">
+            <Setter Property="Margin" Value="{StaticResource PageMargin}" />
+            <Setter Property="MaxWidth" Value="{StaticResource FormWidth}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <!-- The same for the pages before a file is open. -->
+        <Style x:Key="WelcomeColumn" TargetType="StackPanel">
+            <Setter Property="Margin" Value="{StaticResource WelcomeMargin}" />
+            <Setter Property="MaxWidth" Value="{StaticResource WelcomeWidth}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+
         <Style x:Key="PageHeading" TargetType="TextBlock">
             <Setter Property="FontSize" Value="24" />
             <Setter Property="FontWeight" Value="SemiBold" />

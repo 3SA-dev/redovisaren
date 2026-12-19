@@ -8,7 +8,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="{StaticResource WelcomeMargin}" MaxWidth="{StaticResource WelcomeWidth}" HorizontalAlignment="Left">
+            <StackPanel Style="{StaticResource WelcomeColumn}">
                 <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.RestoreHeading}" />
                 <TextBlock Style="{StaticResource Paragraph}" Margin="0,0,0,16" Text="{x:Static res:Strings.RestoreIntro}" />
                 <Grid>

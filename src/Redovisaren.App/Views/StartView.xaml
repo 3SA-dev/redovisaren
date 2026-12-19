@@ -6,7 +6,7 @@
         The page starts where the form for a new file and the restore page start. It is only text and buttons, so its
         lines end sooner than theirs, where they are easier to read.
     -->
-    <StackPanel Margin="{StaticResource WelcomeMargin}" MaxWidth="640" HorizontalAlignment="Left">
+    <StackPanel Style="{StaticResource WelcomeColumn}" MaxWidth="640">
         <TextBlock Style="{StaticResource PageHeading}" FontSize="28" Text="{x:Static res:Strings.AppTitle}" />
         <TextBlock Style="{StaticResource Paragraph}" Text="{x:Static res:Strings.StartIntro}" />
         <TextBlock Style="{StaticResource Hint}">
