@@ -99,6 +99,11 @@
         <Style TargetType="TextBox">
             <Setter Property="Padding" Value="4,3" />
         </Style>
+        <!-- A field for a date, as in "31.12.2026", which is as wide on every page. -->
+        <Style x:Key="DateField" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="110" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
         <!-- An amount field in a column of amounts. The space on its left keeps it apart from the column before it. -->
         <Style x:Key="AmountField" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Margin" Value="10,0,0,0" />
@@ -372,9 +377,9 @@
                         <KeyBinding Key="Return" Command="{Binding ShowCommand}" />
                     </StackPanel.InputBindings>
                     <Label Padding="0,0,8,0" VerticalAlignment="Center" Content="{x:Static res:Strings.PeriodFromLabel}" Target="{Binding ElementName=From}" />
-                    <TextBox x:Name="From" Width="110" VerticalAlignment="Center" Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox x:Name="From" Style="{StaticResource DateField}" VerticalAlignment="Center" Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" />
                     <Label Margin="16,0,0,0" Padding="0,0,8,0" VerticalAlignment="Center" Content="{x:Static res:Strings.PeriodToLabel}" Target="{Binding ElementName=To}" />
-                    <TextBox x:Name="To" Width="110" VerticalAlignment="Center" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox x:Name="To" Style="{StaticResource DateField}" VerticalAlignment="Center" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Margin="16,0,0,0" Content="{x:Static res:Strings.ShowPeriodButton}" Command="{Binding ShowCommand}" />
                     <Button Margin="10,0,0,0" Content="{x:Static res:Strings.WholeFiscalYearButton}" Command="{Binding WholeYearCommand}" />
                 </StackPanel>

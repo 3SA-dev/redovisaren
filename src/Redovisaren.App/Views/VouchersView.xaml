@@ -21,7 +21,7 @@
         <DataTemplate DataType="{x:Type vm:DateAndDescription}">
             <StackPanel>
                 <Label Content="{x:Static res:Strings.VoucherDateLabel}" Target="{Binding ElementName=Date}" />
-                <TextBox x:Name="Date" Width="120" HorizontalAlignment="Left" Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox x:Name="Date" Style="{StaticResource DateField}" Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding DateError}" />
                 <Label Margin="0,12,0,0" Content="{x:Static res:Strings.VoucherDescriptionLabel}" Target="{Binding ElementName=Description}" />
                 <TextBox x:Name="Description" TextWrapping="Wrap" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
