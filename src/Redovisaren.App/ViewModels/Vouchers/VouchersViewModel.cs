@@ -7,7 +7,7 @@ using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
-/// <summary>A voucher in the list, with its date and amount as the program shows them.</summary>
+/// <summary>A voucher in the list, with its date and amount as the program shows them. The amount has no euro sign, as in the reports.</summary>
 public sealed class VoucherRow(Voucher voucher)
 {
     public Voucher Voucher { get; } = voucher;
@@ -18,7 +18,7 @@ public sealed class VoucherRow(Voucher voucher)
 
     public string Description => Voucher.Description;
 
-    public string Amount => Texts.Euros(Voucher.Total);
+    public string Amount => Voucher.Total.ToString();
 }
 
 /// <summary>

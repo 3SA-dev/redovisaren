@@ -315,7 +315,11 @@
 
         <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.Vouchers}" />
 
-        <!-- The description gets the rest of the width, and a long one wraps onto another line instead of being cut off. -->
+        <!--
+            The description gets the rest of the width, and a long one wraps onto another line instead of being cut off.
+            The amount column is narrower than in the reports, since the list shares the page with the panel: a
+            voucher's sum, up to 9 999 999,99, is never in bold and never below zero.
+        -->
         <DataGrid x:Name="List" Grid.Row="1" Margin="0,0,0,20" CanUserSortColumns="False"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.Vouchers}">
@@ -324,7 +328,7 @@
                 <views:DateColumn Binding="{Binding Date}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                     ElementStyle="{StaticResource WrappingCell}" />
-                <views:AmountColumn Width="Auto" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}" />
+                <views:AmountColumn Width="90" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}" />
             </DataGrid.Columns>
         </DataGrid>
 
