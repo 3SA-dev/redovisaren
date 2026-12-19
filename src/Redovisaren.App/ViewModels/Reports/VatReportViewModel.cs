@@ -8,8 +8,10 @@ using Redovisaren.Storage;
 namespace Redovisaren.App.ViewModels;
 
 /// <summary>A voucher behind an amount of the VAT report, with its part of the amount. It opens the voucher.</summary>
-public sealed record VatEntryRow(int? VoucherNumber, string Date, string Description, string Amount) : ReportRow(VoucherNumber, IsTotal: false)
+public sealed record VatEntryRow(int VoucherNumber, string Date, string Description, string Amount) : IOpenableRow
 {
+    public RowTarget? Target => new VoucherTarget(VoucherNumber);
+
     public static VatEntryRow For(VatReportEntry entry) =>
         new(entry.Voucher.Number, DateText.Format(entry.Voucher.Date), entry.Voucher.Description, entry.Amount.ToString());
 }
@@ -28,7 +30,7 @@ public sealed record VatEntryRow(int? VoucherNumber, string Date, string Descrip
 /// <param name="Entries">The vouchers behind the amount.</param>
 /// <param name="IsTotal">Whether the row holds the tax to pay, which is in bold.</param>
 public sealed record VatReportRow(string Section, string Name, string Amount, string Explanation, IReadOnlyList<VatEntryRow> Entries, bool IsTotal = false)
-    : ReportRow(VoucherNumber: null, IsTotal)
+    : ReportRow(IsTotal)
 {
     /// <summary>The field of the return that the row is, or null for a VAT account.</summary>
     public VatReturnField? Field { get; init; }
@@ -40,7 +42,6 @@ public sealed record VatReportRow(string Section, string Name, string Amount, st
     public bool HasDetails => Entries.Count > 0;
 
     /// <param name="field">The field and its amount.</param>
-    /// <param name="period">The days of the report, which name the rates of the tax on domestic sales.</param>
     public static VatReportRow For(VatReportField field) => new(
         Texts.VatSection(field.Info.Section),
         Texts.VatField(field),
@@ -75,8 +76,8 @@ public sealed record VatReportRow(string Section, string Name, string Amount, st
 /// the list, and Enter or a double-click on one opens it on the vouchers page. The owner types the amounts into
 /// MinSkatt; the program sends nothing.
 /// </summary>
-public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
-    : VoucherReportViewModel(file, period, showVoucher, emptyNote: null, Strings.ChooseVatField)
+public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<RowTarget> open)
+    : ReportViewModel(file, period, open, emptyNote: null, Strings.ChooseVatField)
 {
     /// <summary>That the days of the report are not a whole tax period, or null when they are.</summary>
     public string? PeriodNote

@@ -15,8 +15,11 @@ namespace Redovisaren.App.ViewModels;
 /// <param name="Description">The voucher's description, on its first line only.</param>
 /// <param name="Line">The account and the amount, or "Summa" and the sums.</param>
 public sealed record JournalRow(int? VoucherNumber, bool IsFirstLine, string? Date, string? Description, LineRow Line)
-    : ReportRow(VoucherNumber, IsTotal: VoucherNumber is null)
+    : ReportRow(IsTotal: VoucherNumber is null), IOpenableRow
 {
+    /// <summary>The voucher that the line is on.</summary>
+    public RowTarget? Target => VoucherNumber is { } number ? new VoucherTarget(number) : null;
+
     /// <summary>The voucher's number, on its first line only.</summary>
     public int? Number => IsFirstLine ? VoucherNumber : null;
 
@@ -35,8 +38,8 @@ public sealed record JournalRow(int? VoucherNumber, bool IsFirstLine, string? Da
 /// The dagbok: the vouchers of the chosen days in the order of their dates, each line of a voucher on a row of its
 /// own, and the sums of the debits and the credits at the end.
 /// </summary>
-public sealed class JournalViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
-    : VoucherReportViewModel(file, period, showVoucher, Strings.NoVouchersInPeriod, panelHint: null)
+public sealed class JournalViewModel(BookkeepingFile file, ReportPeriodForm period, Action<RowTarget> open)
+    : ReportViewModel(file, period, open, Strings.NoVouchersInPeriod, panelHint: null)
 {
     protected override IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period)
     {

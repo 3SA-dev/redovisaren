@@ -47,12 +47,12 @@ public sealed class BooksViewModel : ObservableObject
         // when its days change: another is read when it is chosen.
         var year = file.CurrentFiscalYear();
         var period = new ReportPeriodForm(year);
-        var journal = new JournalViewModel(file, period, ShowVoucher);
-        var generalLedger = new GeneralLedgerViewModel(file, period, ShowVoucher);
-        var incomeStatement = new IncomeStatementViewModel(file, period, ShowAccount);
-        var balanceSheet = new BalanceSheetViewModel(file, period, ShowAccount);
+        var journal = new JournalViewModel(file, period, OpenFromReport);
+        var generalLedger = new GeneralLedgerViewModel(file, period, OpenFromReport);
+        var incomeStatement = new IncomeStatementViewModel(file, period, OpenFromReport);
+        var balanceSheet = new BalanceSheetViewModel(file, period, OpenFromReport);
         var vatPeriod = new ReportPeriodForm(year);
-        var vatReport = new VatReportViewModel(file, vatPeriod, ShowVoucher);
+        var vatReport = new VatReportViewModel(file, vatPeriod, OpenFromReport);
         period.Changed += RefreshShownReport;
         vatPeriod.Changed += RefreshShownReport;
 
@@ -172,11 +172,22 @@ public sealed class BooksViewModel : ObservableObject
     /// <summary>Reads the report on the screen again, when the days it shows have changed.</summary>
     private void RefreshShownReport(object? sender, EventArgs e) => (Section as ReportViewModel)?.Refresh();
 
-    /// <summary>Shows a voucher that a report opens: on the vouchers page, chosen in the list, with its documents.</summary>
-    private void ShowVoucher(int number) => Open<VouchersViewModel>(_vouchers, vouchers => vouchers.Show(number));
-
-    /// <summary>Shows an account that a statement opens: in the huvudbok, for the same days, with the account chosen.</summary>
-    private void ShowAccount(string number) => Open<GeneralLedgerViewModel>(_generalLedger, ledger => ledger.ShowAccount(number));
+    /// <summary>
+    /// Shows what a row of a report opens: a voucher on the vouchers page, chosen in the list with its documents, or an
+    /// account in the huvudbok, for the same days, with the account chosen.
+    /// </summary>
+    private void OpenFromReport(RowTarget target)
+    {
+        switch (target)
+        {
+            case VoucherTarget voucher:
+                Open<VouchersViewModel>(_vouchers, vouchers => vouchers.Show(voucher.Number));
+                break;
+            case AccountTarget account:
+                Open<GeneralLedgerViewModel>(_generalLedger, ledger => ledger.ShowAccount(account.Number));
+                break;
+        }
+    }
 
     /// <summary>Opens the form for a new voucher on the vouchers page, with a document from the inbox attached.</summary>
     private void BookFromInbox(DocumentInfo document) => Open<VouchersViewModel>(_vouchers, vouchers => vouchers.NewWith(document));

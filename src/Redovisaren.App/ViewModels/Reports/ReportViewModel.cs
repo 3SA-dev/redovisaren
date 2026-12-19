@@ -7,9 +7,9 @@ namespace Redovisaren.App.ViewModels;
 
 /// <summary>
 /// A report page, such as the dagbok: the rows of the books for the days in its period form. Enter or a double-click on
-/// a row opens what the row leads to, such as its voucher. The page is kept while another part of the books is shown, so
-/// that the chosen row is still there when the owner comes back, and it is read again from the file each time it is
-/// shown.
+/// a row opens what the row leads to, such as its voucher (see <see cref="IOpenableRow"/>). The page is kept while another
+/// part of the books is shown, so that the chosen row is still there when the owner comes back, and it is read again
+/// from the file each time it is shown.
 /// </summary>
 public abstract class ReportViewModel : ObservableObject
 {
@@ -17,17 +17,18 @@ public abstract class ReportViewModel : ObservableObject
     private readonly string? _panelHint;
 
     /// <param name="period">The days that the report shows.</param>
+    /// <param name="open">Opens what a row leads to: a voucher on the vouchers page or an account in the huvudbok.</param>
     /// <param name="emptyNote">What the page says when the report has no rows, or null for a report that always has rows.</param>
     /// <param name="panelHint">
     /// What the panel next to the list says while no row is chosen, or null for a report without a panel.
     /// </param>
-    protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, string? emptyNote, string? panelHint)
+    protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<RowTarget> open, string? emptyNote, string? panelHint)
     {
         File = file;
         Period = period;
         _emptyNote = emptyNote;
         _panelHint = panelHint;
-        OpenCommand = new RelayCommand(row => Open((ReportRow)row!), row => row is ReportRow reportRow && CanOpen(reportRow));
+        OpenCommand = new RelayCommand(row => open(TargetOf(row)!), row => TargetOf(row) is not null);
     }
 
     public ReportPeriodForm Period { get; }
@@ -65,7 +66,7 @@ public abstract class ReportViewModel : ObservableObject
     /// <summary>What the panel next to the list says while no row is chosen, or null.</summary>
     public string? PanelHint => Selected is null ? _panelHint : null;
 
-    /// <summary>Opens what the row that it is given leads to, such as the chosen row of a list.</summary>
+    /// <summary>Opens what the row that it is given leads to, such as the chosen row of a list or of the panel.</summary>
     public ICommand OpenCommand { get; }
 
     /// <summary>
@@ -84,26 +85,6 @@ public abstract class ReportViewModel : ObservableObject
     /// <param name="period">The days to show.</param>
     protected abstract IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period);
 
-    /// <summary>Whether a row leads somewhere. A row of sums leads nowhere.</summary>
-    protected abstract bool CanOpen(ReportRow row);
-
-    /// <summary>Opens what a row leads to. Called only for a row that <see cref="CanOpen"/> lets through.</summary>
-    protected abstract void Open(ReportRow row);
-}
-
-/// <summary>A report whose rows open their vouchers on the vouchers page: the dagbok, the huvudbok and the VAT report.</summary>
-/// <param name="showVoucher">Opens a voucher, by its number, on the vouchers page.</param>
-public abstract class VoucherReportViewModel(
-    BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string? emptyNote, string? panelHint)
-    : ReportViewModel(file, period, emptyNote, panelHint)
-{
-    protected override bool CanOpen(ReportRow row) => row.VoucherNumber is not null;
-
-    protected override void Open(ReportRow row)
-    {
-        if (row.VoucherNumber is { } number)
-        {
-            showVoucher(number);
-        }
-    }
+    /// <summary>What a row leads to, or null for a row that leads nowhere, such as the sums.</summary>
+    private static RowTarget? TargetOf(object? row) => (row as IOpenableRow)?.Target;
 }

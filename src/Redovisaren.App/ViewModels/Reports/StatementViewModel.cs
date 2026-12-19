@@ -9,8 +9,10 @@ namespace Redovisaren.App.ViewModels;
 /// <param name="Number">The account number.</param>
 /// <param name="Account">The account as the program shows it, as in "1910 Bankkonto".</param>
 /// <param name="Amount">The account's amount, with the statement's sign.</param>
-public sealed record StatementAccountRow(string Number, string Account, string Amount) : ReportRow(VoucherNumber: null, IsTotal: false)
+public sealed record StatementAccountRow(string Number, string Account, string Amount) : IOpenableRow
 {
+    public RowTarget? Target => new AccountTarget(Number);
+
     public static StatementAccountRow For(StatementAccount account, ChartOfAccounts chart) =>
         new(account.Number, Texts.Account(chart, account.Number), account.Amount.ToString());
 }
@@ -24,7 +26,7 @@ public sealed record StatementAccountRow(string Number, string Account, string A
 /// <param name="Explanation">What the amount is made of.</param>
 /// <param name="Accounts">The accounts behind the amount.</param>
 public sealed record StatementRow(StatementEntry Entry, string Explanation, IReadOnlyList<StatementAccountRow> Accounts)
-    : ReportRow(VoucherNumber: null, IsTotal: Entry.Kind is StatementEntryKind.Heading or StatementEntryKind.Result or StatementEntryKind.Sum)
+    : ReportRow(IsTotal: Entry.Kind is StatementEntryKind.Heading or StatementEntryKind.Result or StatementEntryKind.Sum)
 {
     /// <summary>The row as the bokslut names it, as in "Kassa och bank" or "Aktiva sammanlagt".</summary>
     public string Name => Texts.StatementEntryName(Entry);
@@ -52,11 +54,11 @@ public sealed record StatementRow(StatementEntry Entry, string Explanation, IRea
 /// <summary>
 /// The income statement or the balance sheet for the days of the dagbok and the huvudbok, with the lines of a
 /// micro-enterprise's bokslut. Choosing a row shows the accounts behind its amount in the panel next to the list, and
-/// Enter or a double-click on one shows the account in the huvudbok, where each line opens its voucher.
+/// Enter or a double-click on one shows the account in the huvudbok, where each line opens its voucher. The rows of the
+/// statement itself open nothing.
 /// </summary>
-/// <param name="showAccount">Shows an account, by its number, in the huvudbok.</param>
-public abstract class StatementViewModel(BookkeepingFile file, ReportPeriodForm period, Action<string> showAccount)
-    : ReportViewModel(file, period, emptyNote: null, Strings.ChooseStatementRow)
+public abstract class StatementViewModel(BookkeepingFile file, ReportPeriodForm period, Action<RowTarget> open)
+    : ReportViewModel(file, period, open, emptyNote: null, Strings.ChooseStatementRow)
 {
     /// <summary>The page's heading, which also names the list.</summary>
     public abstract string Title { get; }
@@ -90,16 +92,5 @@ public abstract class StatementViewModel(BookkeepingFile file, ReportPeriodForm 
             .Select(account => account.Number)
             .Order(ChartOfAccounts.NumberOrder));
         return [.. entries.Select(entry => StatementRow.For(entry, chart, explain(entry)))];
-    }
-
-    /// <summary>An account in the panel leads to the huvudbok. The rows of the statement itself lead nowhere.</summary>
-    protected override bool CanOpen(ReportRow row) => row is StatementAccountRow;
-
-    protected override void Open(ReportRow row)
-    {
-        if (row is StatementAccountRow account)
-        {
-            showAccount(account.Number);
-        }
     }
 }

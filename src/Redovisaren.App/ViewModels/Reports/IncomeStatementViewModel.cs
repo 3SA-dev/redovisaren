@@ -9,8 +9,8 @@ namespace Redovisaren.App.ViewModels;
 /// The income statement: each line of a micro-enterprise's income statement with the income minus the costs of its
 /// accounts on the chosen days, and the results of the formula, the last of which is the period's profit or loss.
 /// </summary>
-public sealed class IncomeStatementViewModel(BookkeepingFile file, ReportPeriodForm period, Action<string> showAccount)
-    : StatementViewModel(file, period, showAccount)
+public sealed class IncomeStatementViewModel(BookkeepingFile file, ReportPeriodForm period, Action<RowTarget> open)
+    : StatementViewModel(file, period, open)
 {
     public override string Title => Strings.IncomeStatement;
 

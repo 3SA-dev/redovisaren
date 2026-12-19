@@ -162,7 +162,7 @@ internal static partial class Program
 
         // Enter on the sale's first row, which is on the bank account, opens the sale on the vouchers page. The list
         // gives the command its chosen row.
-        ledger.Selected = ledger.Rows.First(row => row.VoucherNumber == 3);
+        ledger.Selected = ledger.Rows.OfType<LedgerRow>().First(row => row.VoucherNumber == 3);
         ledger.OpenCommand.Execute(ledger.Selected);
         Save(main, output, "17-opened-voucher.png");
 

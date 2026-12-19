@@ -10,8 +10,8 @@ namespace Redovisaren.App.ViewModels;
 /// The balance sheet: each line of a micro-enterprise's balance sheet with the balances of its accounts at the end of the
 /// chosen days, the period's profit or loss in the equity, and the sums of the parts and of Aktiva and Passiva.
 /// </summary>
-public sealed class BalanceSheetViewModel(BookkeepingFile file, ReportPeriodForm period, Action<string> showAccount)
-    : StatementViewModel(file, period, showAccount)
+public sealed class BalanceSheetViewModel(BookkeepingFile file, ReportPeriodForm period, Action<RowTarget> open)
+    : StatementViewModel(file, period, open)
 {
     public override string Title => Strings.BalanceSheet;
 
