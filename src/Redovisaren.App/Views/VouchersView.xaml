@@ -11,7 +11,6 @@
         <Style x:Key="PanelFrame" TargetType="Border">
             <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Margin" Value="0,0,0,20" />
         </Style>
 
         <!-- The date and the description, in the form for a new voucher and in the form for a correction. -->
@@ -299,7 +298,7 @@
         The list gets the width that the panel leaves. The panel gets a little more than the list, up to a width
         where the form's fields have room, so that both still fit when the window is made narrow.
     -->
-    <Grid Margin="24,20,24,0">
+    <Grid Margin="{StaticResource PageMargin}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MinWidth="240" />
             <ColumnDefinition Width="{StaticResource PanelGap}" />
@@ -317,7 +316,7 @@
             The amount column is narrower than in the reports, since the list shares the page with the panel: a
             voucher's sum, up to 9 999 999,99, is never in bold and never below zero.
         -->
-        <DataGrid x:Name="List" Grid.Row="1" Margin="0,0,0,20" CanUserSortColumns="False"
+        <DataGrid x:Name="List" Grid.Row="1" CanUserSortColumns="False"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.Vouchers}">
             <DataGrid.Columns>

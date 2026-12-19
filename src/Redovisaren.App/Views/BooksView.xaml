@@ -24,7 +24,7 @@
         </Style>
     </UserControl.Resources>
     <DockPanel>
-        <Border Padding="24,12" DockPanel.Dock="Top" Background="{StaticResource PanelBrush}"
+        <Border Padding="{StaticResource PageBarPadding}" DockPanel.Dock="Top" Background="{StaticResource PanelBrush}"
                 BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1">
             <DockPanel>
                 <Button VerticalAlignment="Center" DockPanel.Dock="Right"

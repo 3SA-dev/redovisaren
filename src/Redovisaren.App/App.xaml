@@ -20,7 +20,7 @@
 
         <!--
             The space around a page of the books, and the widest that a form or a page of text gets, so that its lines
-            stay easy to read in a wide window. The bar under a page lines up with the page's margin.
+            stay easy to read in a wide window. A bar above or under a page lines up with the page's margin.
         -->
         <Thickness x:Key="PageMargin">24,20</Thickness>
         <Thickness x:Key="PageBarPadding">24,12</Thickness>
