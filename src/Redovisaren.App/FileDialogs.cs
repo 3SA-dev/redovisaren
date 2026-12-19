@@ -18,11 +18,9 @@ public interface IFileDialogs
     /// <summary>Asks which bookkeeping file to open. Null when the user cancels.</summary>
     string? ChooseFileToOpen();
 
-    /// <summary>Asks which file to attach to a voucher, such as a receipt. Null when the user cancels.</summary>
-    string? ChooseDocument();
-
-    /// <summary>Asks which files to put in the inbox, one or more. None when the user cancels.</summary>
-    IReadOnlyList<string> ChooseDocuments();
+    /// <summary>Asks which files to take as documents (underlag), such as receipts, one or more. None when the user cancels.</summary>
+    /// <param name="title">The window's title, which says where the files go, such as to a voucher or to the inbox.</param>
+    IReadOnlyList<string> ChooseDocuments(string title);
 
     /// <summary>Asks which folder the backups go in. Null when the user cancels.</summary>
     /// <param name="current">The folder that was chosen before, or null.</param>
@@ -60,16 +58,11 @@ public sealed class FileDialogs : IFileDialogs
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
-    public string? ChooseDocument()
+    /// <summary>A window that shows the files that can be documents: PDF files and images.</summary>
+    public IReadOnlyList<string> ChooseDocuments(string title)
     {
-        var dialog = DocumentDialog(Strings.AttachDocumentDialogTitle);
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
-    }
-
-    public IReadOnlyList<string> ChooseDocuments()
-    {
-        var dialog = DocumentDialog(Strings.AddToInboxDialogTitle);
-        dialog.Multiselect = true;
+        var patterns = string.Join(";", DocumentFiles.Extensions.Select(extension => "*" + extension));
+        var dialog = new OpenFileDialog { Title = title, Filter = FilterFor(Strings.DocumentFiles, patterns), Multiselect = true };
         return dialog.ShowDialog() == true ? dialog.FileNames : [];
     }
 
@@ -88,13 +81,6 @@ public sealed class FileDialogs : IFileDialogs
             InitialDirectory = ExistingFolder(folder),
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
-    }
-
-    /// <summary>A window that shows the files that can be attached: PDF files and images.</summary>
-    private static OpenFileDialog DocumentDialog(string title)
-    {
-        var patterns = string.Join(";", DocumentFiles.Extensions.Select(extension => "*" + extension));
-        return new OpenFileDialog { Title = title, Filter = FilterFor(Strings.DocumentFiles, patterns) };
     }
 
     /// <summary>A file window's filter: the name of a kind of file, and the patterns of the files that it shows.</summary>

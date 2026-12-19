@@ -4,16 +4,22 @@ namespace Redovisaren.Core.Tests;
 
 public class VatRateTableTests
 {
-    [Theory]
-    [InlineData(VatRateKind.General, 2024, 8, 31, 24)]
-    [InlineData(VatRateKind.General, 2024, 9, 1, 25.5)]
-    [InlineData(VatRateKind.General, 2026, 12, 9, 25.5)]
-    [InlineData(VatRateKind.Reduced, 2025, 12, 31, 14)]
-    [InlineData(VatRateKind.Reduced, 2026, 1, 1, 13.5)]
-    public void TheRateFollowsTheDateOfTheEntry(VatRateKind kind, int year, int month, int day, double expected)
+    /// <summary>The days on both sides of the two changes of rate, and a day long after the change.</summary>
+    public static TheoryData<VatRateKind, DateOnly, decimal> RatesOnDays() => new()
     {
-        Assert.True(VatRateTable.Finland.TryGetPercent(kind, new DateOnly(year, month, day), out var percent));
-        Assert.Equal((decimal)expected, percent);
+        { VatRateKind.General, new(2024, 8, 31), 24m },
+        { VatRateKind.General, new(2024, 9, 1), 25.5m },
+        { VatRateKind.General, new(2026, 12, 9), 25.5m },
+        { VatRateKind.Reduced, new(2025, 12, 31), 14m },
+        { VatRateKind.Reduced, new(2026, 1, 1), 13.5m },
+    };
+
+    [Theory]
+    [MemberData(nameof(RatesOnDays))]
+    public void TheRateFollowsTheDateOfTheEntry(VatRateKind kind, DateOnly day, decimal expected)
+    {
+        Assert.True(VatRateTable.Finland.TryGetPercent(kind, day, out var percent));
+        Assert.Equal(expected, percent);
     }
 
     [Fact]
@@ -22,15 +28,21 @@ public class VatRateTableTests
         Assert.False(VatRateTable.Finland.TryGetPercent(VatRateKind.General, new DateOnly(2023, 12, 31), out _));
     }
 
-    [Theory]
-    [InlineData(24, VatRateKind.General)]
-    [InlineData(25.5, VatRateKind.General)]
-    [InlineData(14, VatRateKind.Reduced)]
-    [InlineData(13.5, VatRateKind.Reduced)]
-    [InlineData(10, VatRateKind.Lowest)]
-    public void TheKindOfARateIsFoundFromItsPercentageAlsoAfterTheRateHasChanged(double percent, VatRateKind expected)
+    /// <summary>Every percentage that a rate in the table has had, old and current.</summary>
+    public static TheoryData<decimal, VatRateKind> KindsOfPercentages() => new()
     {
-        Assert.True(VatRateTable.Finland.TryGetKind((decimal)percent, out var kind));
+        { 24m, VatRateKind.General },
+        { 25.5m, VatRateKind.General },
+        { 14m, VatRateKind.Reduced },
+        { 13.5m, VatRateKind.Reduced },
+        { 10m, VatRateKind.Lowest },
+    };
+
+    [Theory]
+    [MemberData(nameof(KindsOfPercentages))]
+    public void TheKindOfARateIsFoundFromItsPercentageAlsoAfterTheRateHasChanged(decimal percent, VatRateKind expected)
+    {
+        Assert.True(VatRateTable.Finland.TryGetKind(percent, out var kind));
         Assert.Equal(expected, kind);
     }
 
@@ -41,15 +53,14 @@ public class VatRateTableTests
     }
 
     [Fact]
-    public void NoKindIsFoundForAPercentageThatTwoKindsHaveHad()
+    public void RefusesTwoKindsOfRateWithTheSamePercentage()
     {
-        var table = new VatRateTable(
+        // A booked line keeps only its percentage, so the VAT report could not tell which field its VAT belongs in.
+        Assert.Throws<ArgumentException>(() => new VatRateTable(
         [
             new VatRate(VatRateKind.Reduced, 10m, new(2020, 1, 1), new(2020, 12, 31)),
             new VatRate(VatRateKind.Lowest, 10m, new(2021, 1, 1), null),
-        ]);
-
-        Assert.False(table.TryGetKind(10m, out _));
+        ]));
     }
 
     [Fact]

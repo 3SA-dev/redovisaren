@@ -90,7 +90,7 @@ public static class DocumentFiles
 
             return path;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (Files.IsAccessError(e))
         {
             throw new DocumentFileException(DocumentFileErrorKind.CannotWrite, $"{path} could not be written.", e);
         }
@@ -123,7 +123,7 @@ public static class DocumentFiles
             Check(path, new FileInfo(path).Length);
             return File.ReadAllBytes(path);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (Files.IsAccessError(e))
         {
             throw new DocumentFileException(DocumentFileErrorKind.CannotRead, $"{path} could not be read.", e);
         }

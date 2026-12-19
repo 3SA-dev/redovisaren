@@ -9,10 +9,10 @@
         <!-- The name of a row, moved in under its heading. A long name wraps. -->
         <Style x:Key="StatementName" TargetType="TextBlock" BasedOn="{StaticResource WrappingCell}">
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Level}" Value="1">
+                <DataTrigger Binding="{Binding Level}" Value="Part">
                     <Setter Property="Margin" Value="18,0,2,0" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Level}" Value="2">
+                <DataTrigger Binding="{Binding Level}" Value="Line">
                     <Setter Property="Margin" Value="34,0,2,0" />
                 </DataTrigger>
             </Style.Triggers>
@@ -30,8 +30,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Width="*" Header="{x:Static res:Strings.AccountColumn}" Binding="{Binding Account}"
                                             ElementStyle="{StaticResource WrappingCell}" />
-                        <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}"
-                                            HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                        <views:AmountColumn Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}" />
                     </DataGrid.Columns>
                 </DataGrid>
             </HeaderedContentControl>
@@ -42,10 +41,10 @@
         The list gets the width that the panel leaves, and the panel as much as the list, up to a width where an
         account's name has room.
     -->
-    <Grid Margin="24,20">
+    <Grid Margin="{StaticResource PageMargin}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MinWidth="300" />
-            <ColumnDefinition Width="24" />
+            <ColumnDefinition Width="{StaticResource PanelGap}" />
             <ColumnDefinition Width="*" MinWidth="300" MaxWidth="480" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -74,8 +73,7 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.StatementItemColumn}" Binding="{Binding Name}"
                                     ElementStyle="{StaticResource StatementName}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                <views:AmountColumn Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}" />
             </DataGrid.Columns>
         </DataGrid>
 

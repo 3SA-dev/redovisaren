@@ -3,11 +3,11 @@ namespace Redovisaren.Core.Tests;
 public class MoneyTests
 {
     [Theory]
-    [InlineData(123456, "1 234,56")]
-    [InlineData(-123456789, "-1 234 567,89")]
+    [InlineData(123456, "1\u00A0234,56")]
+    [InlineData(-123456789, "-1\u00A0234\u00A0567,89")]
     [InlineData(0, "0,00")]
     [InlineData(-5, "-0,05")]
-    [InlineData(100000, "1 000,00")]
+    [InlineData(100000, "1\u00A0000,00")]
     public void FormatsWithDecimalCommaAndNoBreakSpaceBetweenThousands(long cents, string expected)
     {
         Assert.Equal(expected, new Money(cents).ToString());
@@ -15,12 +15,12 @@ public class MoneyTests
 
     [Theory]
     [InlineData("1 234,56", 123456)]
-    [InlineData("1 234,56", 123456)]
+    [InlineData("1\u00A0234,56", 123456)]
     [InlineData("1234.56", 123456)]
     [InlineData("1234,5", 123450)]
     [InlineData("12", 1200)]
     [InlineData(" -12,00 € ", -1200)]
-    [InlineData("−5,10", -510)]
+    [InlineData("\u2212" + "5,10", -510)]
     public void ReadsAmountsAsPeopleTypeThem(string text, long expectedCents)
     {
         Assert.True(Money.TryParse(text, out var amount));

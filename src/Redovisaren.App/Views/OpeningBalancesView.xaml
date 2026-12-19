@@ -17,7 +17,7 @@
                 is as wide as the widest number in any of them, and the name gets what the amounts leave.
                 Enter in any of the fields saves the balances.
             -->
-            <StackPanel Margin="24,20" MaxWidth="760" HorizontalAlignment="Left" Grid.IsSharedSizeScope="True">
+            <StackPanel Style="{StaticResource FormColumn}" Grid.IsSharedSizeScope="True">
                 <StackPanel.InputBindings>
                     <KeyBinding Key="Return" Command="{Binding SaveCommand}" />
                 </StackPanel.InputBindings>

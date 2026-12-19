@@ -26,25 +26,24 @@ public sealed class BalanceSheet
         ProfitFrom = ledger.FiscalYear.Start;
         Profit = new IncomeStatement(ledger, new ReportPeriod(ledger.FiscalYear, ProfitFrom, Date)).Profit;
 
-        // An asset is a debit balance, and equity and a liability a credit balance, which a balance sheet shows above zero.
         var assets = new StatementAccounts(accounts
             .Where(entry => entry.Account.Type == AccountType.Asset)
             .Select(entry => (entry.Account, entry.Ledger.ClosingBalance)));
         var equityAndLiabilities = new StatementAccounts(accounts
             .Where(entry => entry.Account.Type is AccountType.Equity or AccountType.Liability)
-            .Select(entry => (entry.Account, -entry.Ledger.ClosingBalance)));
+            .Select(entry => (entry.Account, entry.Ledger.ClosingBalance)));
 
-        var entries = new List<StatementEntry> { StatementEntry.Heading(StatementCaption.Assets, level: 0) };
+        var entries = new List<StatementEntry> { StatementEntry.Heading(StatementCaption.Assets, StatementLevel.Top) };
         var assetSum = Money.Zero;
         foreach (var part in StatementLayout.Assets)
         {
             assetSum += AddPart(entries, part.Caption, LinesOf(part, assets));
         }
 
-        assetSum += AddPart(entries, caption: null, assets.UnassignedRows(StatementCaption.Assets, level: 1));
-        entries.Add(StatementEntry.OfSum(StatementCaption.Assets, assetSum, level: 0));
+        assetSum += AddPart(entries, caption: null, assets.UnassignedRows(StatementCaption.Assets, StatementLevel.Part));
+        entries.Add(StatementEntry.OfSum(StatementCaption.Assets, assetSum, StatementLevel.Top));
 
-        entries.Add(StatementEntry.Heading(StatementCaption.EquityAndLiabilities, level: 0));
+        entries.Add(StatementEntry.Heading(StatementCaption.EquityAndLiabilities, StatementLevel.Top));
         var equity = StatementLayout.Equity;
         var equityAndLiabilitySum = AddPart(
             entries, equity.Caption, [.. LinesOf(equity, equityAndLiabilities), StatementEntry.OfProfit(Profit)]);
@@ -54,8 +53,10 @@ public sealed class BalanceSheet
         }
 
         equityAndLiabilitySum += AddPart(
-            entries, caption: null, equityAndLiabilities.UnassignedRows(StatementCaption.EquityAndLiabilities, level: 1));
-        entries.Add(StatementEntry.OfSum(StatementCaption.EquityAndLiabilities, equityAndLiabilitySum, level: 0));
+            entries,
+            caption: null,
+            equityAndLiabilities.UnassignedRows(StatementCaption.EquityAndLiabilities, StatementLevel.Part));
+        entries.Add(StatementEntry.OfSum(StatementCaption.EquityAndLiabilities, equityAndLiabilitySum, StatementLevel.Top));
 
         Entries = entries;
         TotalAssets = assetSum;
@@ -85,7 +86,7 @@ public sealed class BalanceSheet
 
     /// <summary>The rows of a part's lines that have accounts: under the part's heading, or on their own in a part without one.</summary>
     private static IReadOnlyList<StatementEntry> LinesOf(BalanceSheetPart part, StatementAccounts accounts) =>
-        accounts.RowsOn(part.Lines, level: part.Caption is null ? 1 : 2);
+        accounts.RowsOn(part.Lines, part.Caption is null ? StatementLevel.Part : StatementLevel.Line);
 
     /// <summary>
     /// Adds the rows of a part, if it has any: under its heading and summed up after them, or on their own in a part
@@ -97,9 +98,9 @@ public sealed class BalanceSheet
         var sum = StatementEntry.Total(rows);
         if (rows.Count > 0 && caption is { } heading)
         {
-            entries.Add(StatementEntry.Heading(heading, level: 1));
+            entries.Add(StatementEntry.Heading(heading, StatementLevel.Part));
             entries.AddRange(rows);
-            entries.Add(StatementEntry.OfSum(heading, sum, level: 1));
+            entries.Add(StatementEntry.OfSum(heading, sum, StatementLevel.Part));
         }
         else
         {

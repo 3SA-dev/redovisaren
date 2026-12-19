@@ -34,6 +34,13 @@ public interface IReadOnlyLedger
     /// <summary>Ingående balanser, ordered by account number. Accounts without a balance are left out.</summary>
     IReadOnlyDictionary<string, Money> OpeningBalances { get; }
 
+    /// <summary>
+    /// The accounts that the opening balances are typed for: every active balance sheet account, and an inactive one
+    /// while it keeps a balance. Saving opening balances replaces them all, so a form that leaves out an account with a
+    /// balance would drop the balance without showing it.
+    /// </summary>
+    IReadOnlyList<Account> OpeningBalanceAccounts();
+
     /// <summary>The voucher with a number, or null if there is none.</summary>
     Voucher? FindVoucher(int number);
 
@@ -106,6 +113,11 @@ public sealed class Ledger : IReadOnlyLedger
     public IReadOnlyList<Voucher> Vouchers => _vouchers;
 
     public IReadOnlyDictionary<string, Money> OpeningBalances => _openingBalances;
+
+    public IReadOnlyList<Account> OpeningBalanceAccounts() =>
+    [
+        .. Chart.Accounts.Where(account => account.IsBalanceSheetAccount && (account.IsActive || _openingBalances.ContainsKey(account.Number))),
+    ];
 
     private int NextNumber => _vouchers.Count + 1;
 
@@ -186,7 +198,7 @@ public sealed class Ledger : IReadOnlyLedger
     /// <summary>The opening balance of each account plus the lines of some vouchers, ordered by account number.</summary>
     private SortedDictionary<string, Money> AddUp(IEnumerable<Voucher> vouchers)
     {
-        var balances = new SortedDictionary<string, Money>(_openingBalances, StringComparer.Ordinal);
+        var balances = new SortedDictionary<string, Money>(_openingBalances, ChartOfAccounts.NumberOrder);
         foreach (var line in vouchers.SelectMany(v => v.Lines))
         {
             balances[line.AccountNumber] = balances.GetValueOrDefault(line.AccountNumber) + line.Amount;
@@ -196,7 +208,7 @@ public sealed class Ledger : IReadOnlyLedger
     }
 
     private static SortedDictionary<string, Money> WithoutZeros(IReadOnlyDictionary<string, Money> balances) =>
-        new(balances.Where(b => !b.Value.IsZero).ToDictionary(), StringComparer.Ordinal);
+        new(balances.Where(b => !b.Value.IsZero).ToDictionary(), ChartOfAccounts.NumberOrder);
 
     /// <summary>How many corrections lead to a voucher from the first voucher of its chain: 0 for one that corrects nothing.</summary>
     private int PositionInChain(Voucher voucher)

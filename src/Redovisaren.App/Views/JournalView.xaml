@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:Redovisaren.App.Resources"
              xmlns:views="clr-namespace:Redovisaren.App.Views">
-    <Grid Margin="24,20">
+    <Grid Margin="{StaticResource PageMargin}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -36,16 +36,14 @@
                 </Style>
             </DataGrid.RowStyle>
             <DataGrid.Columns>
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.VoucherNumberColumn}" Binding="{Binding Number}" />
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />
+                <views:VoucherNumberColumn Binding="{Binding Number}" />
+                <views:DateColumn Binding="{Binding Date}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                     ElementStyle="{StaticResource WrappingCell}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.AccountColumn}" Binding="{Binding Line.Account}"
                                     ElementStyle="{StaticResource WrappingCell}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.DebitColumn}" Binding="{Binding Line.Debit}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.CreditColumn}" Binding="{Binding Line.Credit}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                <views:AmountColumn Header="{x:Static res:Strings.DebitColumn}" Binding="{Binding Line.Debit}" />
+                <views:AmountColumn Header="{x:Static res:Strings.CreditColumn}" Binding="{Binding Line.Credit}" />
             </DataGrid.Columns>
         </DataGrid>
 

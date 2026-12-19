@@ -1,6 +1,6 @@
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Reports;
-using static Redovisaren.Core.Tests.Booking;
+using static Redovisaren.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
@@ -167,6 +167,26 @@ public class StatementTests
             ],
             Rows(sheet.Entries).Take(3));
         Assert.Equal([new StatementAccount(Bank, Euros(3500m))], sheet.Entries[1].Accounts);
+        Assert.Equal(sheet.TotalAssets, sheet.TotalEquityAndLiabilities);
+    }
+
+    [Fact]
+    public void ALiabilityWithoutALineIsShownAsAPositiveAmountOnTheSideOfTheLiabilities()
+    {
+        var books = Books(WithoutLine(OwnerLoan));
+        BookOrFail(books, Purchase(100m, Date("2026-03-15")));
+
+        var sheet = new BalanceSheet(books, ReportPeriod.WholeYear(books.FiscalYear));
+
+        Assert.Equal(
+            [
+                Sum(StatementCaption.Equity, 2400m),
+                Unassigned(StatementCaption.EquityAndLiabilities, 100m),
+                Sum(StatementCaption.EquityAndLiabilities, 2500m),
+            ],
+            Rows(sheet.Entries).TakeLast(3));
+        Assert.Equal([new StatementAccount(OwnerLoan, Euros(100m))], sheet.Entries[^2].Accounts);
+        Assert.Equal(Euros(2500m), sheet.TotalAssets);
         Assert.Equal(sheet.TotalAssets, sheet.TotalEquityAndLiabilities);
     }
 

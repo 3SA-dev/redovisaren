@@ -12,7 +12,7 @@ public static class NumberText
     private static readonly NumberFormatInfo FinnishSwedish = new()
     {
         NumberDecimalSeparator = ",",
-        NumberGroupSeparator = " ",
+        NumberGroupSeparator = "\u00A0",
     };
 
     /// <summary>Writes a number with a .NET format string, such as "N2" for 1 234,56 or "0.##" for 25,5.</summary>

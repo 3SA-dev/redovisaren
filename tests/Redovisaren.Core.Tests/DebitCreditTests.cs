@@ -32,8 +32,8 @@ public class DebitCreditTests
     [Fact]
     public void WritesAnAmountInTheColumnOfItsSideAndZeroAsEmptyColumns()
     {
-        Assert.Equal(("1 234,56", ""), DebitCredit.Write(new Money(123456)));
-        Assert.Equal(("", "1 234,56"), DebitCredit.Write(new Money(-123456)));
+        Assert.Equal(("1\u00A0234,56", ""), DebitCredit.Write(new Money(123456)));
+        Assert.Equal(("", "1\u00A0234,56"), DebitCredit.Write(new Money(-123456)));
         Assert.Equal(("", ""), DebitCredit.Write(Money.Zero));
     }
 

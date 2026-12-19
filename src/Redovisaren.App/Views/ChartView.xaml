@@ -30,11 +30,11 @@
                 <ComboBox x:Name="Type" Width="200" HorizontalAlignment="Left"
                           IsEnabled="{Binding CanChangeNumberAndType}"
                           ItemsSource="{x:Static vm:AccountForm.TypeChoices}" DisplayMemberPath="Name"
-                          SelectedValuePath="Type" SelectedValue="{Binding Type}" />
+                          SelectedValuePath="Value" SelectedValue="{Binding Type}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding TypeError}" />
                 <Label Margin="0,10,0,0" Content="{x:Static res:Strings.StatementLineLabel}" Target="{Binding ElementName=Line}" />
                 <ComboBox x:Name="Line" IsEnabled="{Binding CanChooseLine}" TextSearch.TextPath="Name"
-                          ItemsSource="{Binding LineChoices}" SelectedValuePath="Line" SelectedValue="{Binding Line}">
+                          ItemsSource="{Binding LineChoices}" SelectedValuePath="Value" SelectedValue="{Binding Line}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock TextWrapping="Wrap" Text="{Binding Name}" />
@@ -45,10 +45,14 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid Margin="24,20">
+    <!--
+        The panel next to the list shows the form for a new account, or the account chosen in the list, as the vouchers
+        page does, so that each form has the panel's whole height.
+    -->
+    <Grid Margin="{StaticResource PageMargin}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="28" />
+            <ColumnDefinition Width="{StaticResource PanelGap}" />
             <ColumnDefinition Width="320" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -57,15 +61,20 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.ColumnSpan="3" Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.ChartOfAccounts}" />
+        <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.ChartOfAccounts}" />
+        <Button Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Top"
+                Content="{x:Static res:Strings.NewAccountButton}" Command="{Binding NewCommand}" />
         <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
 
         <!--
             The other columns are as wide as their text, so the name and the line of the bokslut share the rest of
             the width. A name or a line that still does not fit wraps onto another line, and the row grows, instead
-            of being cut off.
+            of being cut off. Unlike the longer lists, this one makes all its rows at once, so that a column gets the
+            width of its longest text, such as "Eget kapital" or "Inaktivt", at once and does not grow while the rows
+            scroll (see DateColumn). The chart of one company is short enough for that.
         -->
-        <DataGrid Grid.Row="2" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}"
+        <DataGrid x:Name="List" Grid.Row="2" EnableRowVirtualization="False"
+                  ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.ChartOfAccounts}">
             <DataGrid.Columns>
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.NumberColumn}" Binding="{Binding Number}" />
@@ -80,26 +89,27 @@
 
         <ScrollViewer Grid.Row="2" Grid.Column="2" Focusable="False" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{x:Static res:Strings.NewAccountHeading}" />
                 <!-- Enter in any of the fields adds the account. -->
-                <StackPanel x:Name="NewAccountFields">
+                <StackPanel x:Name="NewAccountFields" Visibility="{Binding ShowsNewAccount, Converter={StaticResource VisibleWhenTrue}}">
                     <StackPanel.InputBindings>
                         <KeyBinding Key="Return" Command="{Binding AddCommand}" />
                     </StackPanel.InputBindings>
+                    <TextBlock Style="{StaticResource PanelHeading}" Text="{x:Static res:Strings.NewAccountHeading}" />
                     <ContentControl Content="{Binding NewAccount}" Focusable="False" />
                     <Button Margin="0,12,0,0" HorizontalAlignment="Left" Content="{x:Static res:Strings.AddAccountButton}" Command="{Binding AddCommand}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,24,0,0" Text="{x:Static res:Strings.SelectAccountHint}" />
                 </StackPanel>
 
-                <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.SelectedAccountHeading}" />
-                <TextBlock Style="{StaticResource Hint}" Text="{Binding SelectionHint}" />
                 <!-- Enter in any of the fields saves the change. -->
                 <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource VisibleWhenTrue}}">
                     <StackPanel.InputBindings>
                         <KeyBinding Key="Return" Command="{Binding SaveCommand}" />
                     </StackPanel.InputBindings>
-                    <ContentControl Content="{Binding Edit}" Focusable="False" />
+                    <TextBlock Style="{StaticResource PanelHeading}" Text="{x:Static res:Strings.SelectedAccountHeading}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{Binding SelectionHint}" />
+                    <ContentControl Content="{Binding ChosenAccount}" Focusable="False" />
                     <!-- The text wraps in a narrow panel. The content stays a string, so that a screen reader gets its name. -->
-                    <CheckBox Margin="0,12,0,0" Content="{x:Static res:Strings.ActiveCheckBox}" IsChecked="{Binding Edit.IsActive}">
+                    <CheckBox Margin="0,12,0,0" Content="{x:Static res:Strings.ActiveCheckBox}" IsChecked="{Binding ChosenAccount.IsActive}">
                         <CheckBox.ContentTemplate>
                             <DataTemplate>
                                 <AccessText TextWrapping="Wrap" Text="{Binding}" />

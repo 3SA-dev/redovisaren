@@ -67,7 +67,7 @@ public sealed class GeneralLedger
         Accounts =
         [
             .. openingBalances.Keys.Union(lines.Select(account => account.Key))
-                .Order(StringComparer.Ordinal)
+                .Order(ChartOfAccounts.NumberOrder)
                 .Select(number => new LedgerAccount(number, openingBalances.GetValueOrDefault(number), lines[number]))
                 .Where(account => !account.OpeningBalance.IsZero || account.Entries.Count > 0),
         ];

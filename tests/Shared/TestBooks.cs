@@ -22,11 +22,14 @@ internal static class TestBooks
     public const string OfficeSupplies = "7600";
     public const string RetiredAccount = "9990";
 
-    // Accounts of the equity, which only the tests of the bokslut and the screenshots add to the chart.
+    // Accounts of the equity, which only the tests that need them and the screenshots add to the chart.
     public const string ShareCapital = "2000";
     public const string RetainedEarnings = "2250";
 
     public static readonly VatAccounts VatBooking = new(InputVat, OutputVat);
+
+    /// <summary>The day of the made-up events unless a test gives another: a day in the middle of 2026.</summary>
+    public static readonly DateOnly EventDay = new(2026, 3, 15);
 
     /// <summary>The accounts, each on a line of the bokslut except the old account, which never got one.</summary>
     public static IReadOnlyList<Account> Accounts() =>
@@ -42,6 +45,9 @@ internal static class TestBooks
     ];
 
     public static ChartOfAccounts Chart() => new(Accounts());
+
+    /// <summary>The chart with one account changed, for example made inactive or given another type.</summary>
+    public static ChartOfAccounts ChartWith(Account changed) => new(Accounts().Select(a => a.Number == changed.Number ? changed : a));
 
     public static CompanySettings Settings() => new(
         "Exempelbolaget Ab",
@@ -72,15 +78,18 @@ internal static class TestBooks
     /// <param name="account">The account of the cost: office supplies unless another is given.</param>
     public static VoucherDraft Purchase(
         decimal euros, DateOnly? date = null, string description = "Kontorsmaterial", string account = OfficeSupplies) =>
-        new(date ?? new DateOnly(2026, 3, 15), description,
+        new(date ?? EventDay, description,
         [
             Line(account, euros),
             Line(OwnerLoan, -euros),
         ]);
 
+    /// <summary>A voucher that does not balance: 1,00 € in debit and 0,99 € in credit.</summary>
+    public static VoucherDraft Unbalanced() => new(new(2026, 3, 1), "Obalans", [Line(OfficeSupplies, 1.00m), Line(OwnerLoan, -0.99m)]);
+
     /// <summary>A balanced voucher without VAT: a sale for the given amount, paid to the bank account.</summary>
     public static VoucherDraft Sale(decimal euros, DateOnly? date = null) =>
-        new(date ?? new DateOnly(2026, 3, 15), "Försäljning",
+        new(date ?? EventDay, "Försäljning",
         [
             Line(Bank, euros),
             Line(Sales, -euros),
@@ -92,11 +101,17 @@ internal static class TestBooks
         VatCode code = VatCode.DomesticPurchase,
         VatRateKind kind = VatRateKind.General,
         DateOnly? date = null) =>
-        new(date ?? new DateOnly(2026, 3, 15), "Kontorsmaterial", EntryDirection.Expense, Euros(euros), OfficeSupplies, OwnerLoan, code, kind);
+        new(date ?? EventDay, "Kontorsmaterial", Euros(euros), OfficeSupplies, OwnerLoan, code, kind);
+
+    /// <summary>
+    /// An IT service bought from abroad with the owner's own money, as the owner describes it: the buyer owes the VAT and
+    /// may deduct it.
+    /// </summary>
+    public static SimpleEntry ServiceEntry(decimal euros) => PurchaseEntry(euros, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices };
 
     /// <summary>A sale paid to the bank account, as the owner describes it, with VAT included in the amount.</summary>
     public static SimpleEntry SaleEntry(decimal euros, VatRateKind kind = VatRateKind.General, DateOnly? date = null) =>
-        new(date ?? new DateOnly(2026, 3, 15), "Försäljning", EntryDirection.Income, Euros(euros), Sales, Bank, VatCode.DomesticSale, kind);
+        new(date ?? EventDay, "Försäljning", Euros(euros), Sales, Bank, VatCode.DomesticSale, kind);
 
     /// <summary>
     /// A template for a made-up service that comes back every month: bought from abroad and paid with the owner's own

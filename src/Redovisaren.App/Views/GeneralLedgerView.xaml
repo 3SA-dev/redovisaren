@@ -12,7 +12,7 @@
         </CollectionViewSource>
     </UserControl.Resources>
 
-    <Grid Margin="24,20">
+    <Grid Margin="{StaticResource PageMargin}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -28,11 +28,9 @@
         <!--
             Each account has a heading across the list, then its balance at the start, its lines, the sums and the
             balance at the end. The sums and the balance at the end are in bold. The description gets the width that
-            the other columns leave, and a long one wraps. When rows are grouped, WPF makes all of them at once unless
-            it is told to make only those in sight, and a year of lines would then make the list slow.
+            the other columns leave, and a long one wraps.
         -->
         <DataGrid Grid.Row="3" CanUserSortColumns="False" RowStyle="{StaticResource ReportRow}"
-                  VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
                   ItemsSource="{Binding Source={StaticResource RowsByAccount}}" SelectedItem="{Binding Selected}"
                   views:RowOpening.Command="{Binding OpenCommand}"
                   AutomationProperties.Name="{x:Static res:Strings.GeneralLedger}">
@@ -40,16 +38,13 @@
                 <GroupStyle HeaderTemplate="{StaticResource GroupHeading}" />
             </DataGrid.GroupStyle>
             <DataGrid.Columns>
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.VoucherNumberColumn}" Binding="{Binding VoucherNumber}" />
+                <views:DateColumn Binding="{Binding Date}" />
+                <views:VoucherNumberColumn Binding="{Binding VoucherNumber}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                     ElementStyle="{StaticResource WrappingCell}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.DebitColumn}" Binding="{Binding Debit}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.CreditColumn}" Binding="{Binding Credit}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
-                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.BalanceColumn}" Binding="{Binding Balance}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                <views:AmountColumn Header="{x:Static res:Strings.DebitColumn}" Binding="{Binding Debit}" />
+                <views:AmountColumn Header="{x:Static res:Strings.CreditColumn}" Binding="{Binding Credit}" />
+                <views:AmountColumn Header="{x:Static res:Strings.BalanceColumn}" Binding="{Binding Balance}" />
             </DataGrid.Columns>
         </DataGrid>
 

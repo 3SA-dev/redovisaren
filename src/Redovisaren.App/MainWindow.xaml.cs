@@ -28,7 +28,8 @@ public partial class MainWindow : Window
         }
 
         // The window stays open during the backup, since it says "Tar backup…" meanwhile. The backup cannot run while
-        // the window is closing, so this close is cancelled and the window is closed again after the backup.
+        // the window is closing, so this close is cancelled and the window is closed again after the backup. BeginInvoke,
+        // unlike InvokeAsync, lets an unexpected error reach the program's error message instead of keeping it unseen.
         e.Cancel = true;
         if (_backingUp || main.Busy.IsBusy)
         {
@@ -36,7 +37,7 @@ public partial class MainWindow : Window
         }
 
         _backingUp = true;
-        Dispatcher.InvokeAsync(() => BackUpAndClose(main));
+        Dispatcher.BeginInvoke(() => BackUpAndClose(main));
     }
 
     private void BackUpAndClose(MainViewModel main)

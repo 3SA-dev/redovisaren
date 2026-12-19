@@ -2,10 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:Redovisaren.App.Resources"
-             xmlns:vm="clr-namespace:Redovisaren.App.ViewModels">
-    <UserControl.InputBindings>
-        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
-    </UserControl.InputBindings>
+             xmlns:vm="clr-namespace:Redovisaren.App.ViewModels"
+             xmlns:views="clr-namespace:Redovisaren.App.Views">
     <UserControl.Resources>
         <!-- The width of the debit and the credit column in the panel. -->
         <GridLength x:Key="AmountWidth">96</GridLength>
@@ -13,14 +11,13 @@
         <Style x:Key="PanelFrame" TargetType="Border">
             <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Margin" Value="0,0,0,20" />
         </Style>
 
         <!-- The date and the description, in the form for a new voucher and in the form for a correction. -->
         <DataTemplate DataType="{x:Type vm:DateAndDescription}">
             <StackPanel>
                 <Label Content="{x:Static res:Strings.VoucherDateLabel}" Target="{Binding ElementName=Date}" />
-                <TextBox x:Name="Date" Width="120" HorizontalAlignment="Left" Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox x:Name="Date" Style="{StaticResource DateField}" Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding DateError}" />
                 <Label Margin="0,12,0,0" Content="{x:Static res:Strings.VoucherDescriptionLabel}" Target="{Binding ElementName=Description}" />
                 <TextBox x:Name="Description" TextWrapping="Wrap" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
@@ -72,11 +69,12 @@
                 <ComboBox x:Name="Vat" ItemsSource="{Binding VatChoices}" DisplayMemberPath="Text" SelectedItem="{Binding Vat}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding VatError}" />
                 <Label Margin="0,12,0,0" Content="{x:Static res:Strings.VoucherAccountLabel}" Target="{Binding ElementName=Account}" />
-                <ComboBox x:Name="Account" ItemsSource="{Binding Accounts}" DisplayMemberPath="Text"
-                          SelectedValuePath="Number" SelectedValue="{Binding AccountNumber}" />
+                <ComboBox x:Name="Account" ItemsSource="{Binding Accounts}" DisplayMemberPath="Name"
+                          SelectedValuePath="Value" SelectedValue="{Binding AccountNumber}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding AccountError}" />
                 <Label Margin="0,12,0,0" Content="{x:Static res:Strings.PaymentMethodLabel}" Target="{Binding ElementName=PaymentMethod}" />
-                <ComboBox x:Name="PaymentMethod" ItemsSource="{Binding PaymentMethods}" DisplayMemberPath="Name" SelectedItem="{Binding PaymentMethod}" />
+                <ComboBox x:Name="PaymentMethod" ItemsSource="{Binding PaymentMethods}" DisplayMemberPath="Name" SelectedItem="{Binding PaymentMethod}"
+                          ItemContainerStyle="{StaticResource NamedItem}" />
                 <TextBlock Style="{StaticResource Error}" Text="{Binding PaymentMethodError}" />
 
                 <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.LinesHeading}" />
@@ -97,7 +95,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <ComboBox x:Name="Template" ItemsSource="{Binding Templates}" DisplayMemberPath="Name" SelectedItem="{Binding Chosen}"
-                              IsEnabled="{Binding HasTemplates}" />
+                              IsEnabled="{Binding HasTemplates}" ItemContainerStyle="{StaticResource NamedItem}" />
                     <Button Grid.Column="1" Margin="8,0,0,0" Content="{x:Static res:Strings.FillFromTemplateButton}" Command="{Binding FillCommand}" />
                 </Grid>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding ChoiceHint}" />
@@ -147,8 +145,8 @@
                                         <ColumnDefinition Width="{StaticResource AmountWidth}" />
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="Remove" />
                                     </Grid.ColumnDefinitions>
-                                    <ComboBox ItemsSource="{Binding Accounts}" DisplayMemberPath="Text"
-                                              SelectedValuePath="Number" SelectedValue="{Binding AccountNumber}"
+                                    <ComboBox ItemsSource="{Binding Accounts}" DisplayMemberPath="Name"
+                                              SelectedValuePath="Value" SelectedValue="{Binding AccountNumber}"
                                               AutomationProperties.Name="{x:Static res:Strings.AccountColumn}" />
                                     <TextBox Grid.Column="1" Style="{StaticResource AmountField}"
                                              Text="{Binding Debit, UpdateSourceTrigger=PropertyChanged}"
@@ -198,12 +196,9 @@
             </StackPanel>
         </DataTemplate>
 
-        <!-- The form for a new voucher, which Ctrl+Enter books (see RunShortcutOnButton). -->
+        <!-- The form for a new voucher, which Ctrl+Enter books. -->
         <DataTemplate DataType="{x:Type vm:VoucherForm}">
-            <Border Style="{StaticResource PanelFrame}" PreviewKeyDown="RunShortcutOnButton">
-                <Border.InputBindings>
-                    <KeyBinding Key="Return" Modifiers="Control" Command="{Binding SaveCommand}" />
-                </Border.InputBindings>
+            <Border Style="{StaticResource PanelFrame}" views:SaveShortcut.Command="{Binding SaveCommand}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
@@ -211,7 +206,7 @@
                     </Grid.RowDefinitions>
                     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="16">
-                            <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{x:Static res:Strings.NewVoucherHeading}" />
+                            <TextBlock Style="{StaticResource PanelHeading}" Text="{x:Static res:Strings.NewVoucherHeading}" />
                             <ContentControl Focusable="False" Content="{Binding Header}" />
                             <TabControl Margin="0,16,0,0">
                                 <TabItem Header="{x:Static res:Strings.ReceiptTab}">
@@ -235,15 +230,15 @@
 
         <!--
             A booked voucher, chosen in the list. When the panel gets the cursor, the scrolling area takes it, where the
-            arrow keys scroll and Enter does nothing, instead of the first button, such as "Bifoga fil…".
+            arrow keys scroll and Enter does nothing, instead of the first button, such as "Bifoga filer…".
         -->
         <DataTemplate DataType="{x:Type vm:VoucherDetails}">
             <Border Style="{StaticResource PanelFrame}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{Binding Heading}">
                     <StackPanel Margin="16">
-                        <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{Binding Heading}" />
+                        <TextBlock Style="{StaticResource PanelHeading}" Text="{Binding Heading}" />
                         <TextBlock Style="{StaticResource Status}" Margin="0,0,0,10" Text="{Binding Status}" />
-                        <Grid Margin="0,0,0,8">
+                        <Grid Margin="0,0,0,2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -252,10 +247,10 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Margin="0,0,12,4" FontWeight="SemiBold" Text="{x:Static res:Strings.DateColumn}" />
-                            <TextBlock Grid.Column="1" Text="{Binding Date}" />
-                            <TextBlock Grid.Row="1" Margin="0,0,12,0" FontWeight="SemiBold" Text="{x:Static res:Strings.DescriptionColumn}" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Description}" />
+                            <TextBlock Style="{StaticResource FactLabel}" Text="{x:Static res:Strings.DateColumn}" />
+                            <TextBlock Style="{StaticResource Fact}" Grid.Column="1" Text="{Binding Date}" />
+                            <TextBlock Style="{StaticResource FactLabel}" Grid.Row="1" Text="{x:Static res:Strings.DescriptionColumn}" />
+                            <TextBlock Style="{StaticResource Fact}" Grid.Row="1" Grid.Column="1" Text="{Binding Description}" />
                         </Grid>
                         <TextBlock Style="{StaticResource Note}" Text="{Binding CorrectsNote}" />
                         <TextBlock Style="{StaticResource Note}" Text="{Binding CorrectedNote}" />
@@ -268,12 +263,9 @@
             </Border>
         </DataTemplate>
 
-        <!-- The form that corrects a voucher, which Ctrl+Enter books (see RunShortcutOnButton) and Esc closes. -->
+        <!-- The form that corrects a voucher, which Ctrl+Enter books and Esc closes. -->
         <DataTemplate DataType="{x:Type vm:CorrectionForm}">
-            <Border Style="{StaticResource PanelFrame}" PreviewKeyDown="RunShortcutOnButton">
-                <Border.InputBindings>
-                    <KeyBinding Key="Return" Modifiers="Control" Command="{Binding SaveCommand}" />
-                </Border.InputBindings>
+            <Border Style="{StaticResource PanelFrame}" views:SaveShortcut.Command="{Binding SaveCommand}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
@@ -281,7 +273,7 @@
                     </Grid.RowDefinitions>
                     <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="16">
-                            <TextBlock Style="{StaticResource SectionHeading}" Margin="0,0,0,6" Text="{Binding Heading}" />
+                            <TextBlock Style="{StaticResource PanelHeading}" Text="{Binding Heading}" />
                             <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12" Text="{Binding Hint}" />
                             <ContentControl Focusable="False" Content="{Binding Header}" />
                             <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.LinesHeading}" />
@@ -306,10 +298,10 @@
         The list gets the width that the panel leaves. The panel gets a little more than the list, up to a width
         where the form's fields have room, so that both still fit when the window is made narrow.
     -->
-    <Grid Margin="24,20,24,0">
+    <Grid Margin="{StaticResource PageMargin}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MinWidth="240" />
-            <ColumnDefinition Width="24" />
+            <ColumnDefinition Width="{StaticResource PanelGap}" />
             <ColumnDefinition Width="1.25*" MinWidth="360" MaxWidth="480" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -319,17 +311,20 @@
 
         <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.Vouchers}" />
 
-        <!-- The description gets the rest of the width, and a long one wraps onto another line instead of being cut off. -->
-        <DataGrid x:Name="List" Grid.Row="1" Margin="0,0,0,20" CanUserSortColumns="False"
+        <!--
+            The description gets the rest of the width, and a long one wraps onto another line instead of being cut off.
+            The amount column is narrower than in the reports, since the list shares the page with the panel: a
+            voucher's sum, up to 9 999 999,99, is never in bold and never below zero.
+        -->
+        <DataGrid x:Name="List" Grid.Row="1" CanUserSortColumns="False"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.Vouchers}">
             <DataGrid.Columns>
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.VoucherNumberColumn}" Binding="{Binding Number}" />
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />
+                <views:VoucherNumberColumn Binding="{Binding Number}" />
+                <views:DateColumn Binding="{Binding Date}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                     ElementStyle="{StaticResource WrappingCell}" />
-                <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}"
-                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                <views:AmountColumn Width="90" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}" />
             </DataGrid.Columns>
         </DataGrid>
 

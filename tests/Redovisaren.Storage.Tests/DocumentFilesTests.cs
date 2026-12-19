@@ -14,11 +14,11 @@ public sealed class DocumentFilesTests : IDisposable
         using var file = CreateFile(_folder);
         var path = WriteFile("Kvitto.PDF", [1, 2, 3]);
 
-        var added = file.AddAttachmentFrom(path).Attachment;
+        var added = file.AddDocumentFrom(path).Document;
 
         Assert.Equal(("Kvitto.PDF", "application/pdf"), (added.FileName, added.ContentType));
         Assert.Equal(added.Id, Assert.Single(file.Inbox()).Id);
-        Assert.Equal([1, 2, 3], file.ReadAttachment(added.Id));
+        Assert.Equal([1, 2, 3], file.ReadDocument(added.Id));
     }
 
     [Theory]
@@ -37,8 +37,8 @@ public sealed class DocumentFilesTests : IDisposable
         }
 
         // A document that comes without a file on the computer, such as a photo from the phone, is checked the same way.
-        var fromFile = Assert.Throws<DocumentFileException>(() => file.AddAttachmentFrom(path));
-        var fromContent = Assert.Throws<DocumentFileException>(() => file.AddAttachment(name, new byte[size]));
+        var fromFile = Assert.Throws<DocumentFileException>(() => file.AddDocumentFrom(path));
+        var fromContent = Assert.Throws<DocumentFileException>(() => file.AddDocument(name, new byte[size]));
 
         Assert.Equal((expected, expected), (fromFile.Kind, fromContent.Kind));
         Assert.Empty(file.Inbox());
@@ -49,7 +49,7 @@ public sealed class DocumentFilesTests : IDisposable
     {
         using var file = CreateFile(_folder);
 
-        var error = Assert.Throws<DocumentFileException>(() => file.AddAttachmentFrom(_folder.File("flyttad.pdf")));
+        var error = Assert.Throws<DocumentFileException>(() => file.AddDocumentFrom(_folder.File("flyttad.pdf")));
 
         Assert.Equal(DocumentFileErrorKind.CannotRead, error.Kind);
     }

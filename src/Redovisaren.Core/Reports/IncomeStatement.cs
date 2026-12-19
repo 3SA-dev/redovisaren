@@ -12,21 +12,20 @@ public sealed class IncomeStatement
     /// <exception cref="ArgumentException">The period is not within the fiscal year of the books.</exception>
     public IncomeStatement(IReadOnlyLedger ledger, ReportPeriod period)
     {
-        // Income is a credit in the books and a cost a debit, so an account's amount is its credits minus its debits.
         var accounts = new StatementAccounts(StatementAccounts.InGeneralLedger(ledger, period)
             .Where(entry => !entry.Account.IsBalanceSheetAccount)
-            .Select(entry => (entry.Account, entry.Ledger.Sums.Credit - entry.Ledger.Sums.Debit)));
+            .Select(entry => (entry.Account, entry.Ledger.Sums.Debit - entry.Ledger.Sums.Credit)));
 
         var entries = new List<StatementEntry>();
         var sum = Money.Zero;
         foreach (var step in StatementLayout.IncomeStatement)
         {
-            var rows = accounts.RowsOn(step.Lines, level: 0);
+            var rows = accounts.RowsOn(step.Lines, StatementLevel.Top);
 
             // The accounts without a line are part of the profit, so they come right before it and change no other result.
             if (step.Result == StatementCaption.ProfitForThePeriod)
             {
-                rows = [.. rows, .. accounts.UnassignedRows(side: null, level: 0)];
+                rows = [.. rows, .. accounts.UnassignedRows(side: null, StatementLevel.Top)];
             }
 
             sum += StatementEntry.Total(rows);

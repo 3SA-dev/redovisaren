@@ -9,6 +9,9 @@ namespace Redovisaren.App.ViewModels;
 /// <param name="Open">Makes the part's page, or brings it up to date, from the file as it is now.</param>
 public sealed record BooksSection(string Name, Func<ObservableObject> Open)
 {
+    /// <summary>The name, which a screen reader says for the part, since it says what an item's text is.</summary>
+    public override string ToString() => Name;
+
     /// <summary>A part whose page keeps what the user chose on it, and is brought up to date each time it is chosen.</summary>
     /// <param name="name">The part's name in the list.</param>
     /// <param name="page">The page.</param>
@@ -26,7 +29,6 @@ public sealed class BooksViewModel : ObservableObject
 {
     private readonly BookkeepingFile _file;
     private readonly BooksSection _vouchers;
-    private readonly BooksSection _inbox;
     private readonly BooksSection _generalLedger;
     private BooksSection _selectedSection;
     private ObservableObject _section;
@@ -44,22 +46,21 @@ public sealed class BooksViewModel : ObservableObject
         // when its days change: another is read when it is chosen.
         var year = file.CurrentFiscalYear();
         var period = new ReportPeriodForm(year);
-        var journal = new JournalViewModel(file, period, ShowVoucher);
-        var generalLedger = new GeneralLedgerViewModel(file, period, ShowVoucher);
-        var incomeStatement = new IncomeStatementViewModel(file, period, ShowAccount);
-        var balanceSheet = new BalanceSheetViewModel(file, period, ShowAccount);
+        var journal = new JournalViewModel(file, period, OpenFromReport);
+        var generalLedger = new GeneralLedgerViewModel(file, period, OpenFromReport);
+        var incomeStatement = new IncomeStatementViewModel(file, period, OpenFromReport);
+        var balanceSheet = new BalanceSheetViewModel(file, period, OpenFromReport);
         var vatPeriod = new ReportPeriodForm(year);
-        var vatReport = new VatReportViewModel(file, vatPeriod, ShowVoucher);
+        var vatReport = new VatReportViewModel(file, vatPeriod, OpenFromReport);
         period.Changed += RefreshShownReport;
         vatPeriod.Changed += RefreshShownReport;
 
         _vouchers = new BooksSection(Strings.Vouchers, () => new VouchersViewModel(file, dialogs));
-        _inbox = new BooksSection(Strings.Inbox, () => new InboxViewModel(file, dialogs, BookFromInbox));
         _generalLedger = BooksSection.Kept(Strings.GeneralLedger, generalLedger, generalLedger.Refresh);
         Sections =
         [
             _vouchers,
-            _inbox,
+            new BooksSection(Strings.Inbox, () => new InboxViewModel(file, dialogs, BookFromInbox)),
             BooksSection.Kept(Strings.Journal, journal, journal.Refresh),
             _generalLedger,
             BooksSection.Kept(Strings.IncomeStatement, incomeStatement, incomeStatement.Refresh),
@@ -72,6 +73,7 @@ public sealed class BooksViewModel : ObservableObject
         ];
         _selectedSection = Sections[0];
         _section = _selectedSection.Open();
+        NewCommand = new RelayCommand(() => (Section as IListWithPanel)?.NewCommand.Execute(null), () => Section is IListWithPanel);
         CloseCommand = new RelayCommand(main.CloseFile);
     }
 
@@ -94,42 +96,29 @@ public sealed class BooksViewModel : ObservableObject
             // The list can lose its selection, for example with Ctrl and a click; the page stays then.
             if (value is not null && SetProperty(ref _selectedSection, value))
             {
-                DropStatus = null;
-                DropError = null;
+                DropNotice = null;
                 Section = value.Open();
             }
         }
     }
 
-    /// <summary>
-    /// The page of the chosen part: a <see cref="VouchersViewModel"/>, an <see cref="InboxViewModel"/>, the
-    /// <see cref="JournalViewModel"/>, the <see cref="GeneralLedgerViewModel"/>, the <see cref="IncomeStatementViewModel"/>,
-    /// the <see cref="BalanceSheetViewModel"/>, the <see cref="VatReportViewModel"/>, an <see cref="OpeningBalancesViewModel"/>,
-    /// a <see cref="ChartViewModel"/>, a <see cref="SettingsViewModel"/> or the <see cref="BackupViewModel"/>.
-    /// </summary>
+    /// <summary>The page of the chosen part, as its <see cref="BooksSection.Open"/> made it. App.xaml says how each kind of page looks.</summary>
     public ObservableObject Section
     {
         get => _section;
         private set => SetProperty(ref _section, value);
     }
 
+    /// <summary>
+    /// Shows the form for a new item on the page that shows, such as a voucher, if the page has one. It is a key of the
+    /// books and not of the page, so that it works also while the list of parts has the cursor.
+    /// </summary>
+    public ICommand NewCommand { get; }
+
     public ICommand CloseCommand { get; }
 
-    /// <summary>How many files that were dropped on another page than the inbox were added to it, or null.</summary>
-    public string? DropStatus
-    {
-        get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-            {
-                OnPropertyChanged(nameof(HasDropNotice));
-            }
-        }
-    }
-
-    /// <summary>Why files that were dropped on another page than the inbox were not added to it, a line for each, or null.</summary>
-    public string? DropError
+    /// <summary>What became of files that were dropped on another page than the inbox, or null.</summary>
+    public InboxIntake? DropNotice
     {
         get;
         private set
@@ -142,7 +131,7 @@ public sealed class BooksViewModel : ObservableObject
     }
 
     /// <summary>Whether the notice about dropped files shows. It goes away when another part is chosen.</summary>
-    public bool HasDropNotice => DropStatus is not null || DropError is not null;
+    public bool HasDropNotice => DropNotice is not null;
 
     /// <summary>
     /// Takes files that the owner drops on the window. While the vouchers page shows the form for a new voucher, they are
@@ -163,20 +152,31 @@ public sealed class BooksViewModel : ObservableObject
             return;
         }
 
-        (DropStatus, DropError) = DocumentIntake.AddToInbox(_file, paths);
+        DropNotice = DocumentIntake.AddToInbox(_file, paths);
     }
 
     /// <summary>Reads the report on the screen again, when the days it shows have changed.</summary>
     private void RefreshShownReport(object? sender, EventArgs e) => (Section as ReportViewModel)?.Refresh();
 
-    /// <summary>Shows a voucher that a report opens: on the vouchers page, chosen in the list, with its documents.</summary>
-    private void ShowVoucher(int number) => Open<VouchersViewModel>(_vouchers, vouchers => vouchers.Show(number));
-
-    /// <summary>Shows an account that a statement opens: in the huvudbok, for the same days, with the account chosen.</summary>
-    private void ShowAccount(string number) => Open<GeneralLedgerViewModel>(_generalLedger, ledger => ledger.ShowAccount(number));
+    /// <summary>
+    /// Shows what a row of a report opens: a voucher on the vouchers page, chosen in the list with its documents, or an
+    /// account in the huvudbok, for the same days, with the account chosen.
+    /// </summary>
+    private void OpenFromReport(RowTarget target)
+    {
+        switch (target)
+        {
+            case VoucherTarget voucher:
+                Open<VouchersViewModel>(_vouchers, vouchers => vouchers.Show(voucher.Number));
+                break;
+            case AccountTarget account:
+                Open<GeneralLedgerViewModel>(_generalLedger, ledger => ledger.ShowAccount(account.Number));
+                break;
+        }
+    }
 
     /// <summary>Opens the form for a new voucher on the vouchers page, with a document from the inbox attached.</summary>
-    private void BookFromInbox(AttachmentInfo document) => Open<VouchersViewModel>(_vouchers, vouchers => vouchers.NewWith(document));
+    private void BookFromInbox(DocumentInfo document) => Open<VouchersViewModel>(_vouchers, vouchers => vouchers.NewWith(document));
 
     /// <summary>Chooses a part of the books, and does something on its page.</summary>
     /// <typeparam name="TPage">The view model of the part's page.</typeparam>

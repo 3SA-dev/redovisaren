@@ -270,10 +270,10 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Kredit</value>
   </data>
   <data name="DebitField" xml:space="preserve">
-    <value>Debet för {0} {1}</value>
+    <value>Debet för {0}</value>
   </data>
   <data name="CreditField" xml:space="preserve">
-    <value>Kredit för {0} {1}</value>
+    <value>Kredit för {0}</value>
   </data>
   <data name="TotalRow" xml:space="preserve">
     <value>Summa</value>
@@ -282,13 +282,13 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Debet och kredit går jämnt ut.</value>
   </data>
   <data name="DebitExceedsCredit" xml:space="preserve">
-    <value>Debet är {0}&#160;€ större än kredit.</value>
+    <value>Debet är {0} större än kredit.</value>
   </data>
   <data name="CreditExceedsDebit" xml:space="preserve">
-    <value>Kredit är {0}&#160;€ större än debet.</value>
+    <value>Kredit är {0} större än debet.</value>
   </data>
-  <data name="DifferenceUnknown" xml:space="preserve">
-    <value>Skillnaden kan inte räknas ut, eftersom ett fält inte är ett belopp.</value>
+  <data name="SumsUnknown" xml:space="preserve">
+    <value>Summorna kan inte räknas ut, eftersom ett fält inte är ett belopp.</value>
   </data>
   <data name="AmountNotAnAmount" xml:space="preserve">
     <value>Skriv ett belopp, till exempel 1&#160;234,56.</value>
@@ -299,7 +299,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="AmountOnBothSides" xml:space="preserve">
     <value>Skriv beloppet antingen i debet eller i kredit, inte i båda.</value>
   </data>
-  <data name="OpeningBalanceUnknownAccount" xml:space="preserve">
+  <data name="UnknownAccount" xml:space="preserve">
     <value>Kontot finns inte i kontoplanen.</value>
   </data>
   <data name="OpeningBalanceInactiveAccount" xml:space="preserve">
@@ -325,6 +325,9 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="NewAccountHeading" xml:space="preserve">
     <value>Nytt konto</value>
+  </data>
+  <data name="NewAccountButton" xml:space="preserve">
+    <value>_Nytt konto (Ctrl+N)</value>
   </data>
   <data name="AccountNumberLabel" xml:space="preserve">
     <value>N_ummer</value>
@@ -360,16 +363,19 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Ta _bort kontot</value>
   </data>
   <data name="AccountAdded" xml:space="preserve">
-    <value>Konto {0} {1} har lagts till.</value>
+    <value>Konto {1} lades till kl. {0}.</value>
   </data>
   <data name="AccountSaved" xml:space="preserve">
-    <value>Ändringen av konto {0} {1} är sparad.</value>
+    <value>Ändringen av konto {1} sparades kl. {0}.</value>
   </data>
   <data name="AccountRemoved" xml:space="preserve">
-    <value>Konto {0} {1} har tagits bort.</value>
+    <value>Konto {1} togs bort kl. {0}.</value>
   </data>
   <data name="AccountNeededBySettings" xml:space="preserve">
     <value>Inställningarna använder konto {0} som momskonto, för ett betalsätt eller i en mall, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först, eller ta bort mallen där.</value>
+  </data>
+  <data name="AccountTypeNeededByTemplate" xml:space="preserve">
+    <value>En mall under Inställningar använder konto {0} med en momskod som inte passar den nya typen. Behåll typen, eller ta bort mallen först.</value>
   </data>
   <data name="StatementLineLabel" xml:space="preserve">
     <value>_Rad i bokslutet</value>
@@ -491,7 +497,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="PaymentMethodAccountField" xml:space="preserve">
     <value>Betalsättets konto</value>
   </data>
-  <data name="RemovePaymentMethodButton" xml:space="preserve">
+  <data name="RemoveButton" xml:space="preserve">
     <value>Ta bort</value>
   </data>
   <data name="AddPaymentMethodButton" xml:space="preserve">
@@ -505,9 +511,6 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="TemplateNameField" xml:space="preserve">
     <value>Mallens namn</value>
-  </data>
-  <data name="RemoveTemplateButton" xml:space="preserve">
-    <value>Ta bort</value>
   </data>
   <data name="TemplateSummary" xml:space="preserve">
     <value>{0} · {1} · {2} · {3}</value>
@@ -530,7 +533,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="SettingsMissingCompanyName" xml:space="preserve">
     <value>Skriv bolagets namn.</value>
   </data>
-  <data name="SettingsUnknownAccount" xml:space="preserve">
+  <data name="UnknownAccountNumber" xml:space="preserve">
     <value>Konto {0} finns inte i kontoplanen.</value>
   </data>
   <data name="SettingsInactiveAccount" xml:space="preserve">
@@ -594,7 +597,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>_Fri</value>
   </data>
   <data name="ReceiptHint" xml:space="preserve">
-    <value>Skriv beloppet som det står på kvittot. Programmet räknar ut momsen och gör raderna. På en faktura från ett annat land utan finsk moms räknar programmet ut momsen ovanpå beloppet (omvänd moms).</value>
+    <value>Skriv beloppet som det står på kvittot. Programmet räknar ut momsen och gör raderna. På en faktura från ett annat land utan finsk moms räknar programmet ut momsen ovanpå beloppet (omvänd momsskyldighet).</value>
   </data>
   <data name="AmountLabel" xml:space="preserve">
     <value>Be_lopp med moms</value>
@@ -681,7 +684,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inhemskt köp, {0}</value>
   </data>
   <data name="VatForeignServicePurchase" xml:space="preserve">
-    <value>Utländsk tjänst, omvänd moms {0}</value>
+    <value>Utländsk tjänst, omvänd momsskyldighet, {0}</value>
   </data>
   <data name="VatNone" xml:space="preserve">
     <value>Ingen moms</value>
@@ -704,7 +707,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="ReceiptZeroAmount" xml:space="preserve">
     <value>Beloppet kan inte vara noll.</value>
   </data>
-  <data name="VatCodeDoesNotMatchAccount" xml:space="preserve">
+  <data name="VatCodeDoesNotFitAccount" xml:space="preserve">
     <value>Momskoden passar inte kontot. Försäljning bokförs på ett intäktskonto och inköp på andra konton.</value>
   </data>
   <data name="NoVatRateForDate" xml:space="preserve">
@@ -721,9 +724,6 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="VoucherUnbalanced" xml:space="preserve">
     <value>Verifikatet bokfördes inte, eftersom debet och kredit inte går jämnt ut.</value>
-  </data>
-  <data name="VoucherUnknownAccount" xml:space="preserve">
-    <value>Konto {0} finns inte i kontoplanen.</value>
   </data>
   <data name="VoucherInactiveAccount" xml:space="preserve">
     <value>Konto {0} är inaktivt och kan inte användas i nya verifikat.</value>
@@ -783,13 +783,10 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Bifoga underlaget innan du bokför.</value>
   </data>
   <data name="AttachFileButton" xml:space="preserve">
-    <value>B_ifoga fil…</value>
+    <value>B_ifoga filer…</value>
   </data>
   <data name="OpenDocumentButton" xml:space="preserve">
     <value>Öppna</value>
-  </data>
-  <data name="RemoveDocumentButton" xml:space="preserve">
-    <value>Ta bort</value>
   </data>
   <data name="DocumentAlsoBelongsTo" xml:space="preserve">
     <value>Hör också till verifikat {0}.</value>

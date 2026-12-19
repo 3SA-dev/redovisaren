@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:Redovisaren.App.Resources"
              xmlns:vm="clr-namespace:Redovisaren.App.ViewModels"
-             xmlns:views="clr-namespace:Redovisaren.App.Views">
+             xmlns:views="clr-namespace:Redovisaren.App.Views"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <Application.Resources>
         <!-- Colours. Every text keeps a contrast of at least 4.5:1 against its background (CLAUDE.md rule 27). -->
         <SolidColorBrush x:Key="SubtleTextBrush" Color="#595959" />
@@ -13,7 +14,36 @@
         <SolidColorBrush x:Key="DividerBrush" Color="#D4D4D4" />
         <!-- The background of a notice that asks for something to be done, such as a backup. -->
         <SolidColorBrush x:Key="NoticeBrush" Color="#FFF4CE" />
+        <!-- Lies over the page while the program is busy: white that is 70 % opaque, so that the page shows faintly through. -->
+        <SolidColorBrush x:Key="BusyOverlayBrush" Color="#B3FFFFFF" />
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+        <!--
+            The space around a page of the books, and the widest that a form or a page of text gets, so that its lines
+            stay easy to read in a wide window. A bar above or under a page lines up with the page's margin.
+        -->
+        <Thickness x:Key="PageMargin">24,20</Thickness>
+        <Thickness x:Key="PageBarPadding">24,12</Thickness>
+        <sys:Double x:Key="FormWidth">760</sys:Double>
+        <!-- The same for the pages before a file is open, such as the form for a new file. -->
+        <Thickness x:Key="WelcomeMargin">48,32</Thickness>
+        <Thickness x:Key="WelcomeBarPadding">48,12</Thickness>
+        <sys:Double x:Key="WelcomeWidth">820</sys:Double>
+        <!-- The space between a list and the panel next to it. -->
+        <GridLength x:Key="PanelGap">24</GridLength>
+
+        <!-- The column of a form or a page of text in the books, with the page's margin and width. -->
+        <Style x:Key="FormColumn" TargetType="StackPanel">
+            <Setter Property="Margin" Value="{StaticResource PageMargin}" />
+            <Setter Property="MaxWidth" Value="{StaticResource FormWidth}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <!-- The same for the pages before a file is open. -->
+        <Style x:Key="WelcomeColumn" TargetType="StackPanel">
+            <Setter Property="Margin" Value="{StaticResource WelcomeMargin}" />
+            <Setter Property="MaxWidth" Value="{StaticResource WelcomeWidth}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
 
         <Style x:Key="PageHeading" TargetType="TextBlock">
             <Setter Property="FontSize" Value="24" />
@@ -25,6 +55,10 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="0,24,0,6" />
         </Style>
+        <!-- A heading at the top of a panel or a form, without the space above that a heading between sections gets. -->
+        <Style x:Key="PanelHeading" TargetType="TextBlock" BasedOn="{StaticResource SectionHeading}">
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
         <Style x:Key="Paragraph" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,0,0,8" />
@@ -32,7 +66,19 @@
         <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Paragraph}">
             <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
         </Style>
-        <!-- A sentence that is there only sometimes, such as that a voucher is corrected. It takes no room when there is none. -->
+        <!-- A fact with its label in front, in two columns, such as a voucher's date or when a backup copy was made. -->
+        <Style x:Key="FactLabel" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,16,6" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="Fact" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <!--
+            A sentence that is there only sometimes, such as that a voucher is corrected. It takes no room when there is
+            none. A TextBlock turns a missing text (null) into "", so one trigger covers both.
+        -->
         <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource Paragraph}">
             <Style.Triggers>
                 <Trigger Property="Text" Value="">
@@ -43,23 +89,21 @@
         <Style x:Key="SubtleNote" TargetType="TextBlock" BasedOn="{StaticResource Note}">
             <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
         </Style>
-        <!--
-            An error is always a sentence, never only a colour, and it takes no room when there is none.
-            A TextBlock turns a missing text (null) into "", so one trigger covers both.
-        -->
-        <Style x:Key="Error" TargetType="TextBlock">
+        <!-- An error is always a sentence, never only a colour. It sits close under what it is about. -->
+        <Style x:Key="Error" TargetType="TextBlock" BasedOn="{StaticResource Note}">
             <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,4,0,0" />
-            <Style.Triggers>
-                <Trigger Property="Text" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
-            </Style.Triggers>
         </Style>
         <!-- What the last change did, such as "Inställningarna är sparade." -->
         <Style x:Key="Status" TargetType="TextBlock" BasedOn="{StaticResource Error}">
             <Setter Property="Foreground" Value="{StaticResource StatusBrush}" />
+        </Style>
+        <!--
+            An item of a list of payment methods or templates, which are the core library's records and show their name.
+            A screen reader says what the item's text is, which for a record lists all its values, so it is given the name.
+        -->
+        <Style x:Key="NamedItem" TargetType="ComboBoxItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
         </Style>
         <Style TargetType="Button">
             <Setter Property="Padding" Value="14,5" />
@@ -67,6 +111,11 @@
         </Style>
         <Style TargetType="TextBox">
             <Setter Property="Padding" Value="4,3" />
+        </Style>
+        <!-- A field for a date, as in "31.12.2026", which is as wide on every page. -->
+        <Style x:Key="DateField" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="110" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
         <!-- An amount field in a column of amounts. The space on its left keeps it apart from the column before it. -->
         <Style x:Key="AmountField" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
@@ -110,11 +159,11 @@
         <!--
             The bar under a page or a panel that is saved with one button: what the last save did, why it was not
             saved, and the button, whose text is the bar's content. The view model has Status, Problem and SaveCommand.
-            A page's bar lines up with the page's margin of 24; a panel can give its own padding.
+            A page's bar lines up with the page's margin; a panel can give its own padding.
         -->
         <Style x:Key="SaveBar" TargetType="ContentControl">
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="Padding" Value="24,12" />
+            <Setter Property="Padding" Value="{StaticResource PageBarPadding}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
@@ -132,16 +181,16 @@
         <!--
             The bar under a page that saves a new bookkeeping file, such as the form for a new file: why it was not
             saved, the button that saves it, whose text is the bar's content, and Avbryt. The view model has Problem,
-            SaveCommand and CancelCommand. Enter saves and Esc cancels. The bar lines up with the page's margin of 48
-            and its width of 820.
+            SaveCommand and CancelCommand. Enter saves and Esc cancels. The bar lines up with the page's margin and
+            its width.
         -->
         <Style x:Key="NewFileBar" TargetType="ContentControl">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
-                        <Border Style="{StaticResource ButtonBar}" Padding="48,12">
-                            <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+                        <Border Style="{StaticResource ButtonBar}" Padding="{StaticResource WelcomeBarPadding}">
+                            <StackPanel MaxWidth="{StaticResource WelcomeWidth}" HorizontalAlignment="Left">
                                 <TextBlock Style="{StaticResource Error}" Margin="0,0,0,10" Text="{Binding Problem}" />
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="{TemplateBinding Content}" Command="{Binding SaveCommand}" IsDefault="True" />
@@ -159,7 +208,9 @@
             rows, instead of WPF's grey, and its border shows where it ends. It scrolls to its chosen row when it is
             shown and when another row is chosen, also by the program (see App.ScrollToChosenRow). It never chooses
             a row by itself: a list whose rows are grouped, such as the huvudbok, would otherwise choose its first row
-            each time it is shown, in place of the row that the owner chose before.
+            each time it is shown, in place of the row that the owner chose before. When rows are grouped, WPF makes
+            all of them at once unless it is told to make only those in sight, and a year of lines would then make the
+            list slow; such a list scrolls by pixels, so every list does.
         -->
         <Style TargetType="DataGrid">
             <Style.Resources>
@@ -198,24 +249,14 @@
             <Setter Property="CanUserResizeRows" Value="False" />
             <Setter Property="MinRowHeight" Value="28" />
             <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+            <Setter Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="True" />
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
             <EventSetter Event="Loaded" Handler="ScrollToChosenRow" />
             <EventSetter Event="SelectionChanged" Handler="ScrollToChosenRow" />
         </Style>
         <!-- A cell in a list whose text wraps onto more lines, instead of being cut off, such as a long name. -->
         <Style x:Key="WrappingCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
             <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <!--
-            The width of a column of amounts in a report, which has room for 9 999 999,99 and does not change while
-            the rows scroll.
-        -->
-        <DataGridLength x:Key="AmountColumnWidth">110</DataGridLength>
-        <!-- The heading and the cells of a column of amounts in a list. Both end at the right, so that the digits line up. -->
-        <Style x:Key="AmountHeading" TargetType="DataGridColumnHeader">
-            <Setter Property="HorizontalContentAlignment" Value="Right" />
-        </Style>
-        <Style x:Key="AmountCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
-            <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <!--
             A row of a report, such as the dagbok. A row with sums or a balance at the end is in bold, and so is a
@@ -272,7 +313,7 @@
                     <Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static res:Strings.BookDocumentButton}" Command="{Binding BookCommand}"
                             Visibility="{Binding CanBook, Converter={StaticResource VisibleWhenTrue}}"
                             AutomationProperties.HelpText="{Binding FileName}" />
-                    <Button Grid.Column="3" Margin="8,0,0,0" Content="{x:Static res:Strings.RemoveDocumentButton}" Command="{Binding RemoveCommand}"
+                    <Button Grid.Column="3" Margin="8,0,0,0" Content="{x:Static res:Strings.RemoveButton}" Command="{Binding RemoveCommand}"
                             Visibility="{Binding CanRemove, Converter={StaticResource VisibleWhenTrue}}"
                             AutomationProperties.HelpText="{Binding FileName}" />
                 </Grid>
@@ -339,6 +380,8 @@
         <!--
             The days that a report shows, at the top of the report: the two dates, Visa and Hela räkenskapsperioden,
             why the dates cannot be shown, and the days that the report shows. Enter in a date field shows the dates.
+            The date fields keep their own height in the row, which the buttons make taller, so that their text is in
+            line with the labels and the buttons.
         -->
         <DataTemplate DataType="{x:Type vm:ReportPeriodForm}">
             <StackPanel>
@@ -347,9 +390,9 @@
                         <KeyBinding Key="Return" Command="{Binding ShowCommand}" />
                     </StackPanel.InputBindings>
                     <Label Padding="0,0,8,0" VerticalAlignment="Center" Content="{x:Static res:Strings.PeriodFromLabel}" Target="{Binding ElementName=From}" />
-                    <TextBox x:Name="From" Width="110" Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox x:Name="From" Style="{StaticResource DateField}" VerticalAlignment="Center" Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" />
                     <Label Margin="16,0,0,0" Padding="0,0,8,0" VerticalAlignment="Center" Content="{x:Static res:Strings.PeriodToLabel}" Target="{Binding ElementName=To}" />
-                    <TextBox x:Name="To" Width="110" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox x:Name="To" Style="{StaticResource DateField}" VerticalAlignment="Center" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Margin="16,0,0,0" Content="{x:Static res:Strings.ShowPeriodButton}" Command="{Binding ShowCommand}" />
                     <Button Margin="10,0,0,0" Content="{x:Static res:Strings.WholeFiscalYearButton}" Command="{Binding WholeYearCommand}" />
                 </StackPanel>

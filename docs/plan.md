@@ -49,7 +49,7 @@ Inget som gäller just ditt bolag är hårdkodat. Konton, mallar, motkonton (til
 - **Bilen:** eftersom bilen är din privata bokförs inga bensinkvitton. I stället får bolaget betala skattefri kilometerersättning för arbetsresor du gör för bolaget (inte resor mellan hemmet och kontoret), även om du inte får lön. Ersättningen grundar sig på en reseräkning och läggs till bolagets skuld till dig. Den måste anmälas till inkomstregistret.
 - **Momskoder** (satserna lagras med giltighetsdatum):
   - Inhemskt köp 25,5 %, 13,5 % eller 10 %
-  - Utländsk tjänst utan finsk moms (omvänd moms 25,5 %, samma för EU och länder utanför EU eftersom bolaget är åländskt)
+  - Utländsk tjänst utan finsk moms (omvänd momsskyldighet, 25,5 %, samma för EU och länder utanför EU eftersom bolaget är åländskt)
   - Ingen moms (till exempel bankavgifter och hyra för arbetsrum i bostaden)
   - Försäljning 25,5 %
 - **Rapporter:** dagbok (alla verifikationer i datumordning) och huvudbok (samma verifikationer sorterade per konto), som båda är lagkrav, samt resultaträkning, balansräkning och momsrapport.

@@ -14,7 +14,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="48,32" MaxWidth="820" HorizontalAlignment="Left">
+            <StackPanel Style="{StaticResource WelcomeColumn}">
                 <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.NewFileHeading}" />
                 <TextBlock Style="{StaticResource Paragraph}" Text="{x:Static res:Strings.NewFileIntro}" />
 
@@ -26,11 +26,11 @@
                 <StackPanel Orientation="Horizontal">
                     <StackPanel>
                         <Label Content="{x:Static res:Strings.YearStartLabel}" Target="{Binding ElementName=YearStart}" />
-                        <TextBox x:Name="YearStart" Width="120" Text="{Binding YearStart, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox x:Name="YearStart" Style="{StaticResource DateField}" Text="{Binding YearStart, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Margin="16,0,0,0">
                         <Label Content="{x:Static res:Strings.YearEndLabel}" Target="{Binding ElementName=YearEnd}" />
-                        <TextBox x:Name="YearEnd" Width="120" Text="{Binding YearEnd, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox x:Name="YearEnd" Style="{StaticResource DateField}" Text="{Binding YearEnd, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </StackPanel>
                 <TextBlock Style="{StaticResource Error}" Text="{Binding YearError}" />
