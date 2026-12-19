@@ -31,11 +31,11 @@ public static partial class Texts
     /// Which other vouchers of the fiscal year a document belongs to, as in "Hör också till verifikat 3, 7.", or null
     /// when it belongs to no other.
     /// </summary>
-    /// <param name="vouchers">The vouchers the document belongs to.</param>
+    /// <param name="document">The document.</param>
     /// <param name="year">The fiscal year on the page.</param>
     /// <param name="except">The voucher on the page, which is not mentioned.</param>
-    public static string? AlsoBelongsTo(IEnumerable<VoucherReference> vouchers, FiscalYear year, int? except = null) =>
-        NumberSentence(Strings.DocumentAlsoBelongsTo, NumbersIn(vouchers, year).Where(number => number != except));
+    public static string? AlsoBelongsTo(DocumentInfo document, FiscalYear year, int? except = null) =>
+        NumberSentence(Strings.DocumentAlsoBelongsTo, document.VoucherNumbersIn(year).Where(number => number != except));
 
     /// <summary>
     /// Why a file was not added to the inbox although the bookkeeping file has exactly the same document: it waits in the
@@ -46,9 +46,5 @@ public static partial class Texts
     public static string AlreadyStored(DocumentInfo document, FiscalYear year) =>
         document.IsInInbox
             ? Strings.InboxAlreadyThere
-            : NumberSentence(Strings.InboxAlreadyBooked, NumbersIn(document.Vouchers, year)) ?? Strings.InboxBookedInAnotherYear;
-
-    /// <summary>The numbers of those of the vouchers that are booked in a fiscal year.</summary>
-    private static IEnumerable<int> NumbersIn(IEnumerable<VoucherReference> vouchers, FiscalYear year) =>
-        vouchers.Where(voucher => voucher.FiscalYearStart == year.Start).Select(voucher => voucher.Number);
+            : NumberSentence(Strings.InboxAlreadyBooked, document.VoucherNumbersIn(year)) ?? Strings.InboxBookedInAnotherYear;
 }

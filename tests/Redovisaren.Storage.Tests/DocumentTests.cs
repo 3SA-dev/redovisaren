@@ -79,6 +79,21 @@ public sealed class DocumentTests : IDisposable
     }
 
     [Fact]
+    public void ADocumentNamesOnlyItsVouchersInTheFiscalYearAskedFor()
+    {
+        var document = new DocumentInfo(
+            1,
+            "kvitto.pdf",
+            "application/pdf",
+            DateTimeOffset.UnixEpoch,
+            [new VoucherReference(new DateOnly(2025, 1, 1), 7), new VoucherReference(Year2026().Start, 3)]);
+
+        Assert.Equal([3], document.VoucherNumbersIn(Year2026()));
+        Assert.True(document.BelongsTo(Year2026(), 3));
+        Assert.False(document.BelongsTo(Year2026(), 7));
+    }
+
+    [Fact]
     public void AReceiptCanBeRemovedFromTheInboxButNotFromAVoucher()
     {
         using var file = CreateFile(_folder);

@@ -39,7 +39,7 @@ public sealed class BookedDocuments : DocumentList
         Rows.Clear();
         foreach (var document in Books.File.DocumentsOf(Books.Year, _number))
         {
-            Rows.Add(RowFor(document, Texts.AlsoBelongsTo(document.Vouchers, Books.Year, except: _number), remove: null));
+            Rows.Add(RowFor(document, Texts.AlsoBelongsTo(document, Books.Year, except: _number), remove: null));
         }
 
         Hint = Rows.Count == 0 ? Strings.NoDocuments : null;

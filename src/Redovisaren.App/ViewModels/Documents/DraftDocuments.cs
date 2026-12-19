@@ -49,7 +49,7 @@ public sealed class DraftDocuments : DocumentList
             return Strings.DocumentAlreadyAttached;
         }
 
-        Rows.Add(RowFor(document, Texts.AlsoBelongsTo(document.Vouchers, Books.Year), Remove));
+        Rows.Add(RowFor(document, Texts.AlsoBelongsTo(document, Books.Year), Remove));
         return null;
     }
 

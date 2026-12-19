@@ -22,7 +22,11 @@ public sealed record DocumentInfo(
     public bool IsInInbox => Vouchers.Count == 0;
 
     /// <summary>Whether the document belongs to a voucher in a fiscal year.</summary>
-    public bool BelongsTo(FiscalYear year, int voucherNumber) => Vouchers.Contains(new VoucherReference(year.Start, voucherNumber));
+    public bool BelongsTo(FiscalYear year, int voucherNumber) => VoucherNumbersIn(year).Contains(voucherNumber);
+
+    /// <summary>The numbers of the vouchers in a fiscal year that the document belongs to, oldest first.</summary>
+    public IEnumerable<int> VoucherNumbersIn(FiscalYear year) =>
+        Vouchers.Where(voucher => voucher.FiscalYearStart == year.Start).Select(voucher => voucher.Number);
 }
 
 /// <param name="Document">The stored document.</param>
