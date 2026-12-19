@@ -80,4 +80,14 @@ internal static class TestFiles
         command.CommandText = sql;
         command.RunAll();
     }
+
+    /// <summary>
+    /// Checks that the file's own rule refuses <paramref name="sql"/>, run directly with SQLite. The message tells the
+    /// rules apart, so that a statement refused by another rule than the one meant does not pass.
+    /// </summary>
+    public static void AssertFileRefuses(SqliteConnection connection, string sql, string rule)
+    {
+        var refusal = Assert.Throws<SqliteException>(() => RawExecute(connection, sql));
+        Assert.Contains(rule, refusal.Message, StringComparison.Ordinal);
+    }
 }
