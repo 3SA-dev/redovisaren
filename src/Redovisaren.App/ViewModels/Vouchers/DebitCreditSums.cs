@@ -23,11 +23,14 @@ public sealed class DebitCreditSums(bool quietUntilTyped) : ObservableObject
         }
     } = new(Money.Zero, Money.Zero, AllRead: true);
 
-    /// <summary>The sum of the debit column as typed, without the fields that are not amounts.</summary>
-    public string DebitTotal => Totals.Debit.ToString();
+    /// <summary>
+    /// The sum of the debit column as typed, or nothing while a field is not an amount: a sum without that field would
+    /// look right and be wrong.
+    /// </summary>
+    public string DebitTotal => Totals.AllRead ? Totals.Debit.ToString() : "";
 
-    /// <summary>The sum of the credit column as typed, without the fields that are not amounts.</summary>
-    public string CreditTotal => Totals.Credit.ToString();
+    /// <summary>The sum of the credit column as typed, or nothing while a field is not an amount.</summary>
+    public string CreditTotal => Totals.AllRead ? Totals.Credit.ToString() : "";
 
     /// <summary>A sentence that says whether debit and credit are equal, or how much they differ.</summary>
     public string? Difference

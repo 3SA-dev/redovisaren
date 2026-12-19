@@ -20,9 +20,9 @@ public static partial class Texts
         settings.PaymentMethodOf(template)?.Name ?? Account(chart, template.CounterAccountNumber),
         template.Amount is { } amount ? Euros(amount) : Strings.TemplateWithoutAmount);
 
-    /// <summary>A sentence that says whether the debit and the credit column add up to the same, or how much they differ.</summary>
+    /// <summary>A sentence that says whether the debit and the credit column add up to the same, how much they differ, or that a field is not an amount.</summary>
     public static string Difference(DebitCreditTotals totals) =>
-        !totals.AllRead ? Strings.DifferenceUnknown
+        !totals.AllRead ? Strings.SumsUnknown
         : totals.Difference.IsZero ? Strings.DebitEqualsCredit
         : totals.Difference.IsPositive ? Format(Strings.DebitExceedsCredit, Euros(totals.Difference))
         : Format(Strings.CreditExceedsDebit, Euros(totals.Difference.Negate()));

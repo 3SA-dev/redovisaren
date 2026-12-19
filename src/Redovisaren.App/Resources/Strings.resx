@@ -287,8 +287,8 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="CreditExceedsDebit" xml:space="preserve">
     <value>Kredit är {0} större än debet.</value>
   </data>
-  <data name="DifferenceUnknown" xml:space="preserve">
-    <value>Skillnaden kan inte räknas ut, eftersom ett fält inte är ett belopp.</value>
+  <data name="SumsUnknown" xml:space="preserve">
+    <value>Summorna kan inte räknas ut, eftersom ett fält inte är ett belopp.</value>
   </data>
   <data name="AmountNotAnAmount" xml:space="preserve">
     <value>Skriv ett belopp, till exempel 1&#160;234,56.</value>
