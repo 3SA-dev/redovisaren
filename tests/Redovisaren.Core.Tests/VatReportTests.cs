@@ -112,7 +112,7 @@ public class VatReportTests
         var field = FieldOf(Report(books), VatReturnField.GeneralRateTax);
 
         Assert.Equal(Money.Zero, field.Amount);
-        Assert.Equal([(1, Euros(25.50m)), (2, Euros(-25.50m))], field.Entries.Select(e => (e.Voucher.Number, e.Amount)));
+        Assert.Equal([(1, Euros(25.50m)), (2, Euros(-25.50m))], NumbersAndAmounts(field.Entries));
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public class VatReportTests
         var field = FieldOf(Report(books), VatReturnField.GeneralRateTax);
 
         Assert.Equal(Euros(76.50m), field.Amount);
-        Assert.Equal([(2, Euros(51.00m)), (1, Euros(25.50m))], field.Entries.Select(e => (e.Voucher.Number, e.Amount)));
+        Assert.Equal([(2, Euros(51.00m)), (1, Euros(25.50m))], NumbersAndAmounts(field.Entries));
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class VatReportTests
         Book(books, SaleEntry(125.50m, date: new DateOnly(2026, 3, 31)));
         Book(books, SaleEntry(251.00m, date: new DateOnly(2026, 4, 1)));
 
-        var march = Report(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
+        var march = Report(books, Period("2026-03-01", "2026-03-31"));
 
         Assert.Equal(Euros(25.50m), AmountOf(march, VatReturnField.GeneralRateTax));
     }
@@ -182,7 +182,7 @@ public class VatReportTests
 
         var input = checks.Single(c => c.AccountNumber == InputVat);
         Assert.Equal(Euros(20m), input.Difference);
-        Assert.Equal([(2, Euros(20m))], input.Differences.Select(e => (e.Voucher.Number, e.Amount)));
+        Assert.Equal([(2, Euros(20m))], NumbersAndAmounts(input.Differences));
         Assert.Empty(checks.Single(c => c.AccountNumber == OutputVat).Differences);
     }
 
@@ -197,8 +197,8 @@ public class VatReportTests
 
         Assert.Equal(Money.Zero, input.Difference);
         Assert.False(input.Agrees);
-        Assert.Equal([(1, Euros(20m)), (2, Euros(-20m))], input.Differences.Select(e => (e.Voucher.Number, e.Amount)));
-        Assert.Equal([1, 2], input.PairedInThePeriod.Select(e => e.Voucher.Number));
+        Assert.Equal([(1, Euros(20m)), (2, Euros(-20m))], NumbersAndAmounts(input.Differences));
+        Assert.Equal([1, 2], Numbers(input.PairedInThePeriod));
         Assert.Empty(input.LeftToCheck);
         Assert.False(input.NeedsAttention);
     }
@@ -213,9 +213,9 @@ public class VatReportTests
 
         var input = InputVatCheck(books);
 
-        Assert.Equal([1, 2, 3], input.Differences.Select(e => e.Voucher.Number));
-        Assert.Equal([1, 2], input.PairedInThePeriod.Select(e => e.Voucher.Number));
-        Assert.Equal([(3, Euros(10m))], input.LeftToCheck.Select(e => (e.Voucher.Number, e.Amount)));
+        Assert.Equal([1, 2, 3], Numbers(input.Differences));
+        Assert.Equal([1, 2], Numbers(input.PairedInThePeriod));
+        Assert.Equal([(3, Euros(10m))], NumbersAndAmounts(input.LeftToCheck));
         Assert.Equal(input.Difference, Money.Sum(input.LeftToCheck.Select(e => e.Amount)));
         Assert.True(input.NeedsAttention);
     }
@@ -230,8 +230,8 @@ public class VatReportTests
 
         var input = InputVatCheck(books);
 
-        Assert.Equal([1, 2], input.PairedInThePeriod.Select(e => e.Voucher.Number));
-        Assert.Equal([3], input.LeftToCheck.Select(e => e.Voucher.Number));
+        Assert.Equal([1, 2], Numbers(input.PairedInThePeriod));
+        Assert.Equal([3], Numbers(input.LeftToCheck));
     }
 
     [Fact]
@@ -241,14 +241,14 @@ public class VatReportTests
         BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
         CorrectOrFail(books, 1, new DateOnly(2026, 4, 2));
 
-        var march = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
-        var april = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30)));
+        var march = InputVatCheck(books, Period("2026-03-01", "2026-03-31"));
+        var april = InputVatCheck(books, Period("2026-04-01", "2026-04-30"));
 
         Assert.Empty(march.LeftToCheck);
-        Assert.Equal([1], march.PairedOutsideThePeriod.Select(e => e.Voucher.Number));
+        Assert.Equal([1], Numbers(march.PairedOutsideThePeriod));
         Assert.True(march.NeedsAttention);
         Assert.Empty(april.LeftToCheck);
-        Assert.Equal([2], april.PairedOutsideThePeriod.Select(e => e.Voucher.Number));
+        Assert.Equal([2], Numbers(april.PairedOutsideThePeriod));
         Assert.True(april.NeedsAttention);
     }
 
@@ -261,10 +261,10 @@ public class VatReportTests
         BookVatWithoutCode(books, new DateOnly(2026, 3, 16), 20m);
         CorrectOrFail(books, 3, new DateOnly(2026, 4, 2));
 
-        var march = InputVatCheck(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
+        var march = InputVatCheck(books, Period("2026-03-01", "2026-03-31"));
 
         Assert.Equal(Money.Zero, march.Difference);
-        Assert.Equal([2, 3], march.PairedOutsideThePeriod.Select(e => e.Voucher.Number));
+        Assert.Equal([2, 3], Numbers(march.PairedOutsideThePeriod));
         Assert.True(march.NeedsAttention);
     }
 
@@ -277,7 +277,7 @@ public class VatReportTests
         var output = Report(books, accounts: new VatAccounts(InputVat, "2940")).AccountChecks.Single(c => c.AccountNumber == "2940");
 
         Assert.Equal(Euros(25.50m), output.Difference);
-        Assert.Equal([(1, Euros(25.50m))], output.Differences.Select(e => (e.Voucher.Number, e.Amount)));
+        Assert.Equal([(1, Euros(25.50m))], NumbersAndAmounts(output.Differences));
     }
 
     [Fact]
@@ -348,7 +348,7 @@ public class VatReportTests
         var fromJuly = new Ledger(new FiscalYear(new DateOnly(2025, 7, 1), new DateOnly(2026, 6, 30)), Chart());
 
         Assert.True(Report(books).IsWholeTaxPeriod);
-        Assert.False(Report(books, new ReportPeriod(books.FiscalYear, new DateOnly(2026, 1, 1), new DateOnly(2026, 3, 31))).IsWholeTaxPeriod);
+        Assert.False(Report(books, Period("2026-01-01", "2026-03-31")).IsWholeTaxPeriod);
         Assert.False(Report(fromJuly).IsWholeTaxPeriod);
     }
 
@@ -415,4 +415,11 @@ public class VatReportTests
 
     private static VatAccountCheck InputVatCheck(Ledger books, ReportPeriod? period = null) =>
         Report(books, period).AccountChecks.Single(c => c.AccountNumber == InputVat);
+
+    /// <summary>The number of the voucher behind each entry, with the entry's amount.</summary>
+    private static IEnumerable<(int Number, Money Amount)> NumbersAndAmounts(IEnumerable<VatReportEntry> entries) =>
+        entries.Select(e => (e.Voucher.Number, e.Amount));
+
+    /// <summary>The number of the voucher behind each entry.</summary>
+    private static IEnumerable<int> Numbers(IEnumerable<VatReportEntry> entries) => entries.Select(e => e.Voucher.Number);
 }
