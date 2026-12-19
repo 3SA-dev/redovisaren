@@ -104,15 +104,18 @@ public sealed class NewFileViewModel : ObservableObject
     /// <summary>Checks the form, asks where to save the file, makes it and shows it.</summary>
     private void Create()
     {
+        // A sentence from an earlier try goes away while the owner chooses where to save the file.
         Problem = null;
         var accounts = TryBuildAccounts();
         var year = TryBuildYear();
-        var settings = TryBuildSettings(accounts);
-        if (accounts is null || year is null || settings is null)
+        var settings = NewSettings();
+        var settingsErrors = CheckSettings(settings, accounts);
+        if (accounts is null || year is null || settingsErrors.Count > 0)
         {
             // The button can be far below the field that is wrong, so a sentence next to it says that no file was
-            // made. TryBuildSettings may already have put a problem there that no field shows, and that one stays.
-            Problem ??= Strings.FileNotCreated;
+            // made, or what is wrong when no field shows it.
+            Problem = settingsErrors.Where(e => e.Part != SettingsPart.Company).Select(Texts.SettingsError).FirstOrDefault()
+                ?? Strings.FileNotCreated;
             return;
         }
 
@@ -148,24 +151,24 @@ public sealed class NewFileViewModel : ObservableObject
     }
 
     /// <summary>The settings of the new file, with the two payment methods that every file starts with.</summary>
-    private CompanySettings? TryBuildSettings(List<Account>? accounts)
-    {
-        var settings = Company.Settings(
+    private CompanySettings NewSettings() =>
+        Company.Settings(
             new VatAccounts(InputVat.Form.TrimmedNumber, OutputVat.Form.TrimmedNumber),
             [
                 new PaymentMethod(Strings.BankPaymentMethodName, Bank.Form.TrimmedNumber),
                 new PaymentMethod(Strings.PrivatePaymentMethodName, OwnerLoan.Form.TrimmedNumber),
             ],
             templates: []);
+
+    /// <summary>
+    /// Checks the settings against the four accounts and shows next to the company's fields what is wrong with them.
+    /// Returns what is wrong, or nothing while an account is wrong: the settings cannot find that account either, and
+    /// that is shown next to the account already.
+    /// </summary>
+    private IReadOnlyList<SettingsError> CheckSettings(CompanySettings settings, List<Account>? accounts)
+    {
         var errors = CompanySettingsValidator.Validate(settings, new ChartOfAccounts(accounts ?? []));
         Company.ShowErrors(errors);
-        if (accounts is null)
-        {
-            // While an account is wrong the settings cannot find it either, which is shown next to the account already.
-            return null;
-        }
-
-        Problem = errors.Where(e => e.Part != SettingsPart.Company).Select(Texts.SettingsError).FirstOrDefault();
-        return errors.Count == 0 ? settings : null;
+        return accounts is null ? [] : errors;
     }
 }
