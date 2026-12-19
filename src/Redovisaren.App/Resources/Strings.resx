@@ -363,13 +363,13 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Ta _bort kontot</value>
   </data>
   <data name="AccountAdded" xml:space="preserve">
-    <value>Konto {0} har lagts till.</value>
+    <value>Konto {1} lades till kl. {0}.</value>
   </data>
   <data name="AccountSaved" xml:space="preserve">
-    <value>Ändringen av konto {0} är sparad.</value>
+    <value>Ändringen av konto {1} sparades kl. {0}.</value>
   </data>
   <data name="AccountRemoved" xml:space="preserve">
-    <value>Konto {0} har tagits bort.</value>
+    <value>Konto {1} togs bort kl. {0}.</value>
   </data>
   <data name="AccountNeededBySettings" xml:space="preserve">
     <value>Inställningarna använder konto {0} som momskonto, för ett betalsätt eller i en mall, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först, eller ta bort mallen där.</value>

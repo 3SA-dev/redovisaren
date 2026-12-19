@@ -133,7 +133,7 @@ public sealed class ChartViewModel : ObservableObject
         _file.AddAccount(account);
         NewAccount.Clear();
         Reload(selectedNumber: null);
-        Status = Texts.Format(Strings.AccountAdded, Texts.Account(account));
+        Status = Texts.SavedNow(Strings.AccountAdded, Texts.Account(account));
         RowAdded?.Invoke(this, Accounts.Single(row => row.Number == account.Number));
         ShowNewAccount();
     }
@@ -153,7 +153,7 @@ public sealed class ChartViewModel : ObservableObject
         }
 
         Reload(account.Number);
-        Status = Texts.Format(Strings.AccountSaved, Texts.Account(account));
+        Status = Texts.SavedNow(Strings.AccountSaved, Texts.Account(account));
     }
 
     private void Remove()
@@ -166,7 +166,7 @@ public sealed class ChartViewModel : ObservableObject
         }
 
         Reload(selectedNumber: null);
-        Status = Texts.Format(Strings.AccountRemoved, Texts.Account(account));
+        Status = Texts.SavedNow(Strings.AccountRemoved, Texts.Account(account));
         ShowNewAccount();
     }
 
