@@ -42,8 +42,6 @@ public readonly record struct Money(long Cents)
 
     public Money Negate() => new(checked(-Cents));
 
-    public Money Abs() => IsNegative ? Negate() : this;
-
     public static Money Sum(IEnumerable<Money> amounts)
     {
         ArgumentNullException.ThrowIfNull(amounts);

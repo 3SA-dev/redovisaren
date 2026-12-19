@@ -13,12 +13,6 @@ public enum EntryErrorKind
 
     /// <summary>The VAT rate table has no rate for the date.</summary>
     NoVatRateForDate,
-
-    /// <summary>A given VAT amount is only allowed for domestic purchases and sales.</summary>
-    VatAmountNotAllowed,
-
-    /// <summary>A given VAT amount must have the same sign as the amount and be smaller than it.</summary>
-    VatAmountOutOfRange,
 }
 
 public sealed record EntryResult
@@ -66,11 +60,6 @@ public static class SimpleEntryBuilder
             return EntryResult.Failed(EntryErrorKind.VatCodeDoesNotMatchDirection);
         }
 
-        if (entry.VatAmount is not null && entry.VatCode is not (VatCode.DomesticPurchase or VatCode.DomesticSale))
-        {
-            return EntryResult.Failed(EntryErrorKind.VatAmountNotAllowed);
-        }
-
         if (entry.VatCode == VatCode.None)
         {
             return EntryResult.Built(Draft(entry, [AccountLine(entry, entry.Amount, vat: null), CounterLine(entry)]));
@@ -81,9 +70,9 @@ public static class SimpleEntryBuilder
             return EntryResult.Failed(EntryErrorKind.NoVatRateForDate);
         }
 
-        return entry.VatCode == VatCode.ForeignServicePurchase
-            ? EntryResult.Built(BuildForeignService(entry, vatAccounts, percent))
-            : BuildDomestic(entry, vatAccounts, percent);
+        return EntryResult.Built(entry.VatCode == VatCode.ForeignServicePurchase
+            ? BuildForeignService(entry, vatAccounts, percent)
+            : BuildDomestic(entry, vatAccounts, percent));
     }
 
     /// <summary>VAT included in a gross amount: gross × p / (100 + p), rounded to cents.</summary>
@@ -94,14 +83,9 @@ public static class SimpleEntryBuilder
     private static Money VatOnTopOf(Money net, decimal percent) =>
         Rounding.ToCents(net.ToEuros() * percent / 100m);
 
-    private static EntryResult BuildDomestic(SimpleEntry entry, VatAccounts vatAccounts, decimal percent)
+    private static VoucherDraft BuildDomestic(SimpleEntry entry, VatAccounts vatAccounts, decimal percent)
     {
-        var vat = entry.VatAmount ?? VatIncludedIn(entry.Amount, percent);
-        var sameSign = vat.IsZero || vat.IsNegative == entry.Amount.IsNegative;
-        if (!sameSign || vat.Abs() >= entry.Amount.Abs())
-        {
-            return EntryResult.Failed(EntryErrorKind.VatAmountOutOfRange);
-        }
+        var vat = VatIncludedIn(entry.Amount, percent);
 
         // Expense: the cost and the deductible VAT are debits, the payment a credit.
         // Income: the payment is a debit, the income and the VAT owed are credits.
@@ -114,7 +98,7 @@ public static class SimpleEntryBuilder
         }
 
         lines.Add(CounterLine(entry));
-        return EntryResult.Built(Draft(entry, lines));
+        return Draft(entry, lines);
     }
 
     private static VoucherDraft BuildForeignService(SimpleEntry entry, VatAccounts vatAccounts, decimal percent)

@@ -116,15 +116,6 @@ public class SimpleEntryBuilderTests
         Assert.Empty(VoucherValidator.Validate(draft, Chart(), Year2026()));
     }
 
-    [Fact]
-    public void UsesTheVatPrintedOnTheReceiptWhenGiven()
-    {
-        var draft = Build(PurchaseEntry(10.00m) with { VatAmount = Euros(2.04m) });
-
-        Assert.Equal(Euros(2.04m), AmountOn(draft, InputVat));
-        Assert.Equal(Euros(7.96m), AmountOn(draft, OfficeSupplies));
-    }
-
     [Theory]
     [InlineData(VatCode.DomesticSale, EntryDirection.Expense)]
     [InlineData(VatCode.DomesticPurchase, EntryDirection.Income)]
@@ -139,23 +130,6 @@ public class SimpleEntryBuilderTests
     public void RefusesADateWithoutAKnownVatRate()
     {
         Assert.Equal(EntryErrorKind.NoVatRateForDate, ErrorOf(PurchaseEntry(10m, date: new DateOnly(2023, 6, 1))));
-    }
-
-    [Theory]
-    [InlineData(10.00, 10.00)]
-    [InlineData(10.00, -1.00)]
-    [InlineData(10.00, 12.00)]
-    public void RefusesAPrintedVatThatCannotBeRight(double amount, double vat)
-    {
-        var entry = PurchaseEntry((decimal)amount) with { VatAmount = Euros((decimal)vat) };
-        Assert.Equal(EntryErrorKind.VatAmountOutOfRange, ErrorOf(entry));
-    }
-
-    [Fact]
-    public void RefusesAPrintedVatForAForeignService()
-    {
-        var entry = PurchaseEntry(20m, VatCode.ForeignServicePurchase) with { VatAmount = Euros(5.10m) };
-        Assert.Equal(EntryErrorKind.VatAmountNotAllowed, ErrorOf(entry));
     }
 
     [Theory]

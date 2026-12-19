@@ -75,7 +75,6 @@ public static partial class Texts
     };
 
     /// <summary>Why the fields of a receipt give no voucher lines, said where the lines would be.</summary>
-    /// <remarks>The form has no field for a VAT amount, so the errors about one never come from it.</remarks>
     public static string EntryError(EntryErrorKind kind) => kind switch
     {
         EntryErrorKind.ZeroAmount => Strings.ReceiptZeroAmount,

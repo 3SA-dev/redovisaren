@@ -43,10 +43,6 @@ public static class EntryDirections
 /// </param>
 /// <param name="VatCode">How VAT applies.</param>
 /// <param name="RateKind">Which VAT rate applies. Ignored for <see cref="VatCode.None"/>.</param>
-/// <param name="VatAmount">
-/// The VAT printed on the receipt, when it differs from the computed amount by rounding. Only for
-/// domestic purchases and sales; when omitted the VAT is computed.
-/// </param>
 public sealed record SimpleEntry(
     DateOnly Date,
     string Description,
@@ -55,5 +51,4 @@ public sealed record SimpleEntry(
     string AccountNumber,
     string CounterAccountNumber,
     VatCode VatCode,
-    VatRateKind RateKind = VatRateKind.General,
-    Money? VatAmount = null);
+    VatRateKind RateKind = VatRateKind.General);
