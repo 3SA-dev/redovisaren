@@ -180,6 +180,29 @@ public sealed class AccountsAndSettingsTests : IDisposable
     }
 
     [Fact]
+    public void SettingsThatWereAlreadyWrongStopNoOtherChange()
+    {
+        // A template saved before its VAT code had to fit its account: VAT on sales on a cost account.
+        var path = CreateAndClose(_folder, file =>
+        {
+            file.AddAccount(new Account("6810", "Molntjänster", AccountType.Expense));
+            Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(ServiceTemplate("Gammal mall"))));
+        });
+        RawExecute(path, "UPDATE entry_template SET vat_code = 'DomesticSale'");
+
+        using var file = BookkeepingFile.Open(path);
+
+        Assert.Empty(file.UpdateAccount("6810", new Account("6810", "Molntjänster och webbhotell", AccountType.Expense)));
+        Assert.Empty(file.RemoveAccount("6810"));
+        Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(ServiceTemplate("Ny mall"))));
+        var wrongTemplate = ServiceTemplate("Fel mall") with { VatCode = VatCode.DomesticSale };
+        Assert.Equal(
+            new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 2, ItServices),
+            Assert.Single(file.UpdateSettings(file.Settings().WithTemplate(wrongTemplate))));
+        Assert.Equal(["Gammal mall", "Ny mall"], file.Settings().Templates.Select(t => t.Name));
+    }
+
+    [Fact]
     public void ChangedSettingsAreKeptAndWrongOnesRefused()
     {
         var changed = Settings() with
