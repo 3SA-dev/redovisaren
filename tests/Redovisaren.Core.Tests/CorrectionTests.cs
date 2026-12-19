@@ -21,6 +21,15 @@ public class CorrectionTests
     }
 
     [Fact]
+    public void ACorrectionIsDatedLikeTheVoucherItCorrectsSoThatItIsInTheSameVatPeriod()
+    {
+        var ledger = NewLedger();
+        var original = BookOrFail(ledger, Purchase(5m, date: new DateOnly(2026, 2, 27)));
+
+        Assert.Equal(new DateOnly(2026, 2, 27), original.CorrectionDate);
+    }
+
+    [Fact]
     public void AVoucherCanOnlyBeCorrectedOnce()
     {
         var ledger = NewLedger();

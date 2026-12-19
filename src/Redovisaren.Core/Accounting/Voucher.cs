@@ -59,6 +59,13 @@ public sealed record Voucher
     public IEnumerable<VoucherLine> ReversedLines() => Lines.Select(l => new VoucherLine(l.AccountNumber, -l.Amount, l.Vat));
 
     /// <summary>
+    /// The date that a correction of the voucher gets unless the owner gives another: the voucher's own date. An error in
+    /// a VAT return is corrected for the tax period it is in, so the correction then lands in the same period as the
+    /// error (docs/regler.md, Rättelse av fel i momsdeklarationen).
+    /// </summary>
+    public DateOnly CorrectionDate => Date;
+
+    /// <summary>
     /// Recreates a voucher that was booked earlier, for example when the books are read from disk.
     /// The ledger checks it again before accepting it.
     /// </summary>

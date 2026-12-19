@@ -27,10 +27,8 @@ public sealed class CorrectionForm : ObservableObject
         Heading = Texts.Format(Strings.CorrectionHeading, original.Number);
         Hint = Texts.Format(Strings.CorrectionHint, original.Number);
 
-        // The same date puts the correction in the same VAT period as the voucher, and an error in a VAT return
-        // is corrected for the period it is in (docs/regler.md).
         Header = new DateAndDescription(
-            DateText.Format(original.Date),
+            DateText.Format(original.CorrectionDate),
             Texts.Format(Strings.CorrectionDescription, original.Number, original.Description));
         Lines = LineRow.For(original.ReversedLines(), books.Chart);
         SaveCommand = new RelayCommand(Book);
