@@ -29,7 +29,6 @@ public sealed class BooksViewModel : ObservableObject
 {
     private readonly BookkeepingFile _file;
     private readonly BooksSection _vouchers;
-    private readonly BooksSection _inbox;
     private readonly BooksSection _generalLedger;
     private BooksSection _selectedSection;
     private ObservableObject _section;
@@ -57,12 +56,11 @@ public sealed class BooksViewModel : ObservableObject
         vatPeriod.Changed += RefreshShownReport;
 
         _vouchers = new BooksSection(Strings.Vouchers, () => new VouchersViewModel(file, dialogs));
-        _inbox = new BooksSection(Strings.Inbox, () => new InboxViewModel(file, dialogs, BookFromInbox));
         _generalLedger = BooksSection.Kept(Strings.GeneralLedger, generalLedger, generalLedger.Refresh);
         Sections =
         [
             _vouchers,
-            _inbox,
+            new BooksSection(Strings.Inbox, () => new InboxViewModel(file, dialogs, BookFromInbox)),
             BooksSection.Kept(Strings.Journal, journal, journal.Refresh),
             _generalLedger,
             BooksSection.Kept(Strings.IncomeStatement, incomeStatement, incomeStatement.Refresh),
