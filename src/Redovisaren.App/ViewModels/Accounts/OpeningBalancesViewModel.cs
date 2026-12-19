@@ -14,8 +14,8 @@ public sealed class OpeningBalanceRow : DebitCreditRow
     {
         Number = account.Number;
         Name = account.Name;
-        DebitName = Texts.Format(Strings.DebitField, account.Number, account.Name);
-        CreditName = Texts.Format(Strings.CreditField, account.Number, account.Name);
+        DebitName = Texts.Format(Strings.DebitField, Texts.Account(account));
+        CreditName = Texts.Format(Strings.CreditField, Texts.Account(account));
         Show(balance);
     }
 

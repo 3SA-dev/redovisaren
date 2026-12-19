@@ -270,10 +270,10 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Kredit</value>
   </data>
   <data name="DebitField" xml:space="preserve">
-    <value>Debet för {0} {1}</value>
+    <value>Debet för {0}</value>
   </data>
   <data name="CreditField" xml:space="preserve">
-    <value>Kredit för {0} {1}</value>
+    <value>Kredit för {0}</value>
   </data>
   <data name="TotalRow" xml:space="preserve">
     <value>Summa</value>
@@ -282,10 +282,10 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Debet och kredit går jämnt ut.</value>
   </data>
   <data name="DebitExceedsCredit" xml:space="preserve">
-    <value>Debet är {0}&#160;€ större än kredit.</value>
+    <value>Debet är {0} större än kredit.</value>
   </data>
   <data name="CreditExceedsDebit" xml:space="preserve">
-    <value>Kredit är {0}&#160;€ större än debet.</value>
+    <value>Kredit är {0} större än debet.</value>
   </data>
   <data name="DifferenceUnknown" xml:space="preserve">
     <value>Skillnaden kan inte räknas ut, eftersom ett fält inte är ett belopp.</value>
@@ -360,13 +360,13 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Ta _bort kontot</value>
   </data>
   <data name="AccountAdded" xml:space="preserve">
-    <value>Konto {0} {1} har lagts till.</value>
+    <value>Konto {0} har lagts till.</value>
   </data>
   <data name="AccountSaved" xml:space="preserve">
-    <value>Ändringen av konto {0} {1} är sparad.</value>
+    <value>Ändringen av konto {0} är sparad.</value>
   </data>
   <data name="AccountRemoved" xml:space="preserve">
-    <value>Konto {0} {1} har tagits bort.</value>
+    <value>Konto {0} har tagits bort.</value>
   </data>
   <data name="AccountNeededBySettings" xml:space="preserve">
     <value>Inställningarna använder konto {0} som momskonto, för ett betalsätt eller i en mall, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först, eller ta bort mallen där.</value>
@@ -494,7 +494,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="PaymentMethodAccountField" xml:space="preserve">
     <value>Betalsättets konto</value>
   </data>
-  <data name="RemovePaymentMethodButton" xml:space="preserve">
+  <data name="RemoveButton" xml:space="preserve">
     <value>Ta bort</value>
   </data>
   <data name="AddPaymentMethodButton" xml:space="preserve">
@@ -508,9 +508,6 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="TemplateNameField" xml:space="preserve">
     <value>Mallens namn</value>
-  </data>
-  <data name="RemoveTemplateButton" xml:space="preserve">
-    <value>Ta bort</value>
   </data>
   <data name="TemplateSummary" xml:space="preserve">
     <value>{0} · {1} · {2} · {3}</value>
@@ -533,7 +530,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="SettingsMissingCompanyName" xml:space="preserve">
     <value>Skriv bolagets namn.</value>
   </data>
-  <data name="SettingsUnknownAccount" xml:space="preserve">
+  <data name="UnknownAccountNumber" xml:space="preserve">
     <value>Konto {0} finns inte i kontoplanen.</value>
   </data>
   <data name="SettingsInactiveAccount" xml:space="preserve">
@@ -725,9 +722,6 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="VoucherUnbalanced" xml:space="preserve">
     <value>Verifikatet bokfördes inte, eftersom debet och kredit inte går jämnt ut.</value>
   </data>
-  <data name="VoucherUnknownAccount" xml:space="preserve">
-    <value>Konto {0} finns inte i kontoplanen.</value>
-  </data>
   <data name="VoucherInactiveAccount" xml:space="preserve">
     <value>Konto {0} är inaktivt och kan inte användas i nya verifikat.</value>
   </data>
@@ -790,9 +784,6 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="OpenDocumentButton" xml:space="preserve">
     <value>Öppna</value>
-  </data>
-  <data name="RemoveDocumentButton" xml:space="preserve">
-    <value>Ta bort</value>
   </data>
   <data name="DocumentAlsoBelongsTo" xml:space="preserve">
     <value>Hör också till verifikat {0}.</value>

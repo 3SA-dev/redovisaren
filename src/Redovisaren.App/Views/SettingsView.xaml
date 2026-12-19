@@ -56,7 +56,7 @@
                                               ItemsSource="{Binding Accounts}" DisplayMemberPath="Name"
                                               SelectedValuePath="Value" SelectedValue="{Binding AccountNumber}"
                                               AutomationProperties.Name="{x:Static res:Strings.PaymentMethodAccountField}" />
-                                    <Button Margin="10,0,0,0" Content="{x:Static res:Strings.RemovePaymentMethodButton}" Command="{Binding RemoveCommand}" />
+                                    <Button Margin="10,0,0,0" Content="{x:Static res:Strings.RemoveButton}" Command="{Binding RemoveCommand}" />
                                 </StackPanel>
                                 <TextBlock Style="{StaticResource Error}" Text="{Binding Error}" />
                             </StackPanel>
@@ -75,7 +75,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <TextBox Width="340" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="{x:Static res:Strings.TemplateNameField}" />
-                                    <Button Margin="10,0,0,0" Content="{x:Static res:Strings.RemoveTemplateButton}" Command="{Binding RemoveCommand}"
+                                    <Button Margin="10,0,0,0" Content="{x:Static res:Strings.RemoveButton}" Command="{Binding RemoveCommand}"
                                             AutomationProperties.HelpText="{Binding Name}" />
                                 </StackPanel>
                                 <TextBlock Style="{StaticResource SubtleNote}" Margin="0,4,0,0" Text="{Binding Summary}" />

@@ -286,7 +286,7 @@
                     <Button Grid.Column="2" Margin="8,0,0,0" Content="{x:Static res:Strings.BookDocumentButton}" Command="{Binding BookCommand}"
                             Visibility="{Binding CanBook, Converter={StaticResource VisibleWhenTrue}}"
                             AutomationProperties.HelpText="{Binding FileName}" />
-                    <Button Grid.Column="3" Margin="8,0,0,0" Content="{x:Static res:Strings.RemoveDocumentButton}" Command="{Binding RemoveCommand}"
+                    <Button Grid.Column="3" Margin="8,0,0,0" Content="{x:Static res:Strings.RemoveButton}" Command="{Binding RemoveCommand}"
                             Visibility="{Binding CanRemove, Converter={StaticResource VisibleWhenTrue}}"
                             AutomationProperties.HelpText="{Binding FileName}" />
                 </Grid>

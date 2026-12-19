@@ -24,8 +24,8 @@ public static partial class Texts
     public static string Difference(DebitCreditTotals totals) =>
         !totals.AllRead ? Strings.DifferenceUnknown
         : totals.Difference.IsZero ? Strings.DebitEqualsCredit
-        : totals.Difference.IsPositive ? Format(Strings.DebitExceedsCredit, totals.Difference)
-        : Format(Strings.CreditExceedsDebit, totals.Difference.Negate());
+        : totals.Difference.IsPositive ? Format(Strings.DebitExceedsCredit, Euros(totals.Difference))
+        : Format(Strings.CreditExceedsDebit, Euros(totals.Difference.Negate()));
 
     /// <summary>
     /// Which other vouchers of the fiscal year a document belongs to, as in "Hör också till verifikat 3, 7.", or null

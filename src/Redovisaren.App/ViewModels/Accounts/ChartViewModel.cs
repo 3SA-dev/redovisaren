@@ -119,7 +119,7 @@ public sealed class ChartViewModel : ObservableObject
         _file.AddAccount(account);
         NewAccount.Clear();
         Reload(account.Number);
-        Status = Texts.Format(Strings.AccountAdded, account.Number, account.Name);
+        Status = Texts.Format(Strings.AccountAdded, Texts.Account(account));
         AccountAdded?.Invoke(this, EventArgs.Empty);
     }
 
@@ -138,7 +138,7 @@ public sealed class ChartViewModel : ObservableObject
         }
 
         Reload(account.Number);
-        Status = Texts.Format(Strings.AccountSaved, account.Number, account.Name);
+        Status = Texts.Format(Strings.AccountSaved, Texts.Account(account));
     }
 
     private void Remove()
@@ -151,7 +151,7 @@ public sealed class ChartViewModel : ObservableObject
         }
 
         Reload(selectedNumber: null);
-        Status = Texts.Format(Strings.AccountRemoved, account.Number, account.Name);
+        Status = Texts.Format(Strings.AccountRemoved, Texts.Account(account));
     }
 
     /// <summary>Shows why the settings refused a change to an account, if they did.</summary>
