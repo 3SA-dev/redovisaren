@@ -359,6 +359,24 @@ public class VatReportTests
         Assert.True(inAField != shown, $"The VAT of {code} at {percent} % as {role} must be in a field or shown with its voucher, and not both.");
     }
 
+    /// <summary>Every VAT code and kind of rate that the receipt form offers.</summary>
+    public static TheoryData<VatCode, VatRateKind> EveryVatOfAnEntry() => new(EntryVat.Supported);
+
+    [Theory]
+    [MemberData(nameof(EveryVatOfAnEntry))]
+    public void EveryVatThatAReceiptOffersIsBookedIntoTheFieldsOfTheReturn(VatCode code, VatRateKind kind)
+    {
+        var books = NewLedger();
+        Book(books, code == VatCode.DomesticSale ? SaleEntry(125.50m, kind) : PurchaseEntry(125.50m, code, kind));
+
+        var report = Report(books);
+
+        var vat = books.Vouchers.Single().Lines.Where(line => line.Vat is { Role: not VatLineRole.Base }).ToList();
+        Assert.Equal(code != VatCode.None, vat.Count > 0);
+        Assert.Empty(report.Unplaced);
+        Assert.Equal(-Money.Sum(vat.Select(line => line.Amount)), AmountOf(report, VatReturnField.TaxToPay));
+    }
+
     /// <summary>Books with one voucher as the file can hold it, also with VAT that the program would not book today.</summary>
     private static Ledger BooksWith(IEnumerable<VoucherLine> lines) =>
         new(Year2026(), Chart(), [Voucher.Restore(1, new DateOnly(2026, 3, 2), "Moms", lines, correctsNumber: null)]);

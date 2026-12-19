@@ -1,3 +1,4 @@
+using Redovisaren.Core.Entries;
 using Redovisaren.Core.Vat;
 
 namespace Redovisaren.App.ViewModels;
@@ -17,19 +18,8 @@ public sealed class VatChoice(VatCode code, VatRateKind kind) : ObservableObject
         private set => SetProperty(ref field, value);
     } = "";
 
-    /// <summary>
-    /// The choices in the order a receipt offers them: purchases first, since most receipts are costs. Only the
-    /// cases that the program supports are offered (see <see cref="VatCode"/> and docs/regler.md).
-    /// </summary>
-    public static IReadOnlyList<VatChoice> All() =>
-    [
-        new(VatCode.DomesticPurchase, VatRateKind.General),
-        new(VatCode.DomesticPurchase, VatRateKind.Reduced),
-        new(VatCode.DomesticPurchase, VatRateKind.Lowest),
-        new(VatCode.ForeignServicePurchase, VatRateKind.General),
-        new(VatCode.None, VatRateKind.General),
-        new(VatCode.DomesticSale, VatRateKind.General),
-    ];
+    /// <summary>The choices that a receipt offers, in the order of <see cref="EntryVat.Supported"/>.</summary>
+    public static IReadOnlyList<VatChoice> All() => [.. EntryVat.Supported.Select(vat => new VatChoice(vat.Code, vat.Kind))];
 
     /// <summary>Shows the rate on a date. Without a date, or without a rate on it, the kind of rate is named instead.</summary>
     public void ShowRateOn(DateOnly? date) =>
