@@ -26,13 +26,12 @@ public sealed class BalanceSheet
         ProfitFrom = ledger.FiscalYear.Start;
         Profit = new IncomeStatement(ledger, new ReportPeriod(ledger.FiscalYear, ProfitFrom, Date)).Profit;
 
-        // An asset is a debit balance, and equity and a liability a credit balance, which a balance sheet shows above zero.
         var assets = new StatementAccounts(accounts
             .Where(entry => entry.Account.Type == AccountType.Asset)
             .Select(entry => (entry.Account, entry.Ledger.ClosingBalance)));
         var equityAndLiabilities = new StatementAccounts(accounts
             .Where(entry => entry.Account.Type is AccountType.Equity or AccountType.Liability)
-            .Select(entry => (entry.Account, -entry.Ledger.ClosingBalance)));
+            .Select(entry => (entry.Account, entry.Ledger.ClosingBalance)));
 
         var entries = new List<StatementEntry> { StatementEntry.Heading(StatementCaption.Assets, StatementEntry.TopLevel) };
         var assetSum = Money.Zero;

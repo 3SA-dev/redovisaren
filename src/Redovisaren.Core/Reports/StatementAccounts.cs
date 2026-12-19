@@ -10,9 +10,10 @@ internal sealed class StatementAccounts
 {
     private readonly ILookup<StatementLine?, StatementAccount> _byLine;
 
-    /// <param name="amounts">Accounts of the chart, each with its amount with the statement's sign.</param>
-    public StatementAccounts(IEnumerable<(Account Account, Money Amount)> amounts) =>
-        _byLine = amounts
+    /// <param name="balances">Accounts of the chart, each with its debits minus its credits.</param>
+    public StatementAccounts(IEnumerable<(Account Account, Money Balance)> balances) =>
+        _byLine = balances
+            .Select(entry => (entry.Account, Amount: AmountShown(entry.Account, entry.Balance)))
             .Where(entry => !entry.Amount.IsZero)
             .ToLookup(entry => entry.Account.Line, entry => new StatementAccount(entry.Account.Number, entry.Amount));
 
@@ -27,6 +28,13 @@ internal sealed class StatementAccounts
     /// <param name="level">How deep the row is in the formula, as in <see cref="StatementEntry.Level"/>.</param>
     public IReadOnlyList<StatementEntry> UnassignedRows(StatementCaption? side, int level) =>
         _byLine.Contains(null) ? [StatementEntry.OfUnassigned([.. _byLine[null]], side, level)] : [];
+
+    /// <summary>
+    /// An account's amount as a bokslut shows it. An asset is a debit balance, and equity, a liability and an income a
+    /// credit balance, which the statements show above zero. A cost, a debit balance, then comes out below zero, as the
+    /// formula of the income statement subtracts it.
+    /// </summary>
+    private static Money AmountShown(Account account, Money balance) => account.Type == AccountType.Asset ? balance : -balance;
 
     /// <summary>
     /// Each account in the huvudbok of a period, with the account itself. The books use only accounts of their chart, so
