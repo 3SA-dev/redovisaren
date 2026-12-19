@@ -24,7 +24,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Redovisaren sparar bolagets bokföring i en enda bokföringsfil. Skapa en ny fil för bolaget, eller öppna en fil som du redan har.</value>
   </data>
   <data name="ThisVersionCan" xml:space="preserve">
-    <value>I den här versionen kan du skapa filen, lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt och ingående balanser och bokföra verifikat med kvitton som PDF eller bild.</value>
+    <value>I den här versionen kan du skapa filen, lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt och ingående balanser, bokföra verifikat med kvitton som PDF eller bild och ta backup av filen.</value>
   </data>
   <data name="NewFileButton" xml:space="preserve">
     <value>_Ny bokföringsfil…</value>
@@ -55,6 +55,9 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="FileInvalidVoucher" xml:space="preserve">
     <value>Verifikat {0} i den bryter mot en bokföringsregel, så filen har troligen ändrats med ett annat program.</value>
+  </data>
+  <data name="FileIsBackupCopy" xml:space="preserve">
+    <value>Den är en kopia ur backupen. Välj Återställ från backup på startsidan, så blir kopian en ny bokföringsfil.</value>
   </data>
   <data name="FileInvalidOpeningBalances" xml:space="preserve">
     <value>De ingående balanserna i den bryter mot en bokföringsregel, så filen har troligen ändrats med ett annat program.</value>
@@ -249,7 +252,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inställningar</value>
   </data>
   <data name="ComingLater" xml:space="preserve">
-    <value>Backup, momsrapport och rapporter kommer i senare versioner.</value>
+    <value>Momsrapport och rapporter kommer i senare versioner.</value>
   </data>
   <data name="OpeningBalances" xml:space="preserve">
     <value>Ingående balanser</value>
@@ -661,5 +664,128 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="DocumentNoViewer" xml:space="preserve">
     <value>Filen kunde inte öppnas. Det finns kanske inget program på datorn som visar den här typen av filer.</value>
+  </data>
+  <data name="Backup" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="BackupIntro" xml:space="preserve">
+    <value>När du stänger bokföringsfilen gör programmet en kopia av den i backupmappen, om något har ändrats sedan den senaste kopian. Varje kopia kontrolleras, och de {0} senaste sparas.</value>
+  </data>
+  <data name="BackupFolderLabel" xml:space="preserve">
+    <value>Backupmapp</value>
+  </data>
+  <data name="NoBackupFolder" xml:space="preserve">
+    <value>Ingen mapp är vald.</value>
+  </data>
+  <data name="BackupFolderHint" xml:space="preserve">
+    <value>Mappen gäller för den här datorn. Ett USB-minne eller en extern disk skyddar kopiorna även om datorn går sönder.</value>
+  </data>
+  <data name="ChooseBackupFolderButton" xml:space="preserve">
+    <value>_Välj mapp…</value>
+  </data>
+  <data name="BackUpNowButton" xml:space="preserve">
+    <value>Ta b_ackup nu</value>
+  </data>
+  <data name="NoticeBackUpButton" xml:space="preserve">
+    <value>Ta backup nu</value>
+  </data>
+  <data name="BackupCopiesSection" xml:space="preserve">
+    <value>Kopior av den här bokföringsfilen</value>
+  </data>
+  <data name="NoBackupCopies" xml:space="preserve">
+    <value>Det finns inga kopior i mappen ännu.</value>
+  </data>
+  <data name="BackupCopiesName" xml:space="preserve">
+    <value>Kopior av bokföringsfilen</value>
+  </data>
+  <data name="BackupRestoreHint" xml:space="preserve">
+    <value>En kopia återställs från startsidan: stäng filen och välj Återställ från backup.</value>
+  </data>
+  <data name="BackingUp" xml:space="preserve">
+    <value>Tar backup…</value>
+  </data>
+  <data name="ReadingBackupFolder" xml:space="preserve">
+    <value>Läser backupmappen…</value>
+  </data>
+  <data name="BackupDone" xml:space="preserve">
+    <value>Backupen blev klar kl. {0}.</value>
+  </data>
+  <data name="BackupUnchanged" xml:space="preserve">
+    <value>Bokföringen har inte ändrats sedan den senaste kopian, så ingen ny kopia behövdes.</value>
+  </data>
+  <data name="BackupNoticeNoFolder" xml:space="preserve">
+    <value>Bokföringen har ingen backup. Tryck på Ta backup nu och välj en mapp, gärna på ett USB-minne eller en extern disk.</value>
+  </data>
+  <data name="BackupNoticeNotCopied" xml:space="preserve">
+    <value>Det som senast ändrades i bokföringen finns inte i någon kopia.</value>
+  </data>
+  <data name="BackupFolderNotFound" xml:space="preserve">
+    <value>Backupmappen {0} hittas inte. Sätt i USB-minnet eller disken, eller välj en annan mapp under Backup.</value>
+  </data>
+  <data name="BackupNoAccess" xml:space="preserve">
+    <value>Programmet kunde inte skriva kopian i {0}. Disken kan vara full eller skrivskyddad.</value>
+  </data>
+  <data name="BackupCopyNotWhole" xml:space="preserve">
+    <value>Kopian blev inte hel när den lästes tillbaka, så den togs bort. Försök igen, eller välj en annan mapp under Backup.</value>
+  </data>
+  <data name="BackupFailedOnClose" xml:space="preserve">
+    <value>Ingen backup kunde göras. {0} Bokföringen är ändå sparad i bokföringsfilen.</value>
+  </data>
+  <data name="ChooseBackupFolderDialogTitle" xml:space="preserve">
+    <value>Välj mapp för backup</value>
+  </data>
+  <data name="DateAndTime" xml:space="preserve">
+    <value>{0} kl. {1}</value>
+  </data>
+  <data name="RestoreButton" xml:space="preserve">
+    <value>_Återställ från backup…</value>
+  </data>
+  <data name="ChooseBackupCopyDialogTitle" xml:space="preserve">
+    <value>Välj kopian som ska återställas</value>
+  </data>
+  <data name="BackupCopies" xml:space="preserve">
+    <value>Backup av bokföringsfil</value>
+  </data>
+  <data name="ReadingCopy" xml:space="preserve">
+    <value>Läser kopian…</value>
+  </data>
+  <data name="Restoring" xml:space="preserve">
+    <value>Återställer…</value>
+  </data>
+  <data name="CannotReadCopy" xml:space="preserve">
+    <value>Kopian {0} kan inte återställas. {1}</value>
+  </data>
+  <data name="RestoreHeading" xml:space="preserve">
+    <value>Återställ från backup</value>
+  </data>
+  <data name="RestoreIntro" xml:space="preserve">
+    <value>Kontrollera att det är rätt kopia. Den återställda bokföringen sparas som en ny bokföringsfil, och kopian lämnas som den är.</value>
+  </data>
+  <data name="RestoreCopyLabel" xml:space="preserve">
+    <value>Kopia</value>
+  </data>
+  <data name="RestoreTakenAtLabel" xml:space="preserve">
+    <value>Gjord</value>
+  </data>
+  <data name="RestoreCompanyLabel" xml:space="preserve">
+    <value>Bolag</value>
+  </data>
+  <data name="RestorePeriodsLabel" xml:space="preserve">
+    <value>Räkenskapsperiod</value>
+  </data>
+  <data name="RestoreVouchersLabel" xml:space="preserve">
+    <value>Verifikat</value>
+  </data>
+  <data name="RestoreDocumentsLabel" xml:space="preserve">
+    <value>Underlag</value>
+  </data>
+  <data name="RestoreVoucherCount" xml:space="preserve">
+    <value>{0}, det senaste daterat {1}</value>
+  </data>
+  <data name="RestoreNoVouchers" xml:space="preserve">
+    <value>Inga</value>
+  </data>
+  <data name="RestoreSaveButton" xml:space="preserve">
+    <value>_Spara som ny bokföringsfil…</value>
   </data>
 </root>

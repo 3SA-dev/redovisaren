@@ -32,6 +32,12 @@ public enum BookkeepingFileErrorKind
     /// and which rule.
     /// </summary>
     InvalidBooks,
+
+    /// <summary>
+    /// The file is a copy in a backup folder (<see cref="BackupFolder.Extension"/>), which is restored as a new
+    /// bookkeeping file instead of being opened.
+    /// </summary>
+    BackupCopy,
 }
 
 public sealed class BookkeepingFileException : Exception

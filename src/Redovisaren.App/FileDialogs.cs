@@ -20,12 +20,20 @@ public interface IFileDialogs
 
     /// <summary>Asks which file to attach to a voucher, such as a receipt. Null when the user cancels.</summary>
     string? ChooseDocument();
+
+    /// <summary>Asks which folder the backups go in. Null when the user cancels.</summary>
+    /// <param name="current">The folder that was chosen before, or null.</param>
+    string? ChooseBackupFolder(string? current);
+
+    /// <summary>Asks which backup copy to restore. Null when the user cancels.</summary>
+    /// <param name="folder">The backup folder, where the window starts, or null.</param>
+    string? ChooseBackupCopy(string? folder);
 }
 
 /// <summary>The file windows of Windows itself.</summary>
 public sealed class FileDialogs : IFileDialogs
 {
-    private static string Filter => $"{Strings.BookkeepingFiles} (*{BookkeepingFile.Extension})|*{BookkeepingFile.Extension}";
+    private static string Filter => FilterFor(Strings.BookkeepingFiles, "*" + BookkeepingFile.Extension);
 
     public string? ChooseNewFile(string companyName)
     {
@@ -52,9 +60,36 @@ public sealed class FileDialogs : IFileDialogs
     public string? ChooseDocument()
     {
         var patterns = string.Join(";", DocumentFiles.Extensions.Select(extension => "*" + extension));
-        var dialog = new OpenFileDialog { Title = Strings.AttachDocumentDialogTitle, Filter = $"{Strings.DocumentFiles} ({patterns})|{patterns}" };
+        var dialog = new OpenFileDialog { Title = Strings.AttachDocumentDialogTitle, Filter = FilterFor(Strings.DocumentFiles, patterns) };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
+
+    public string? ChooseBackupFolder(string? current)
+    {
+        var dialog = new OpenFolderDialog { Title = Strings.ChooseBackupFolderDialogTitle, InitialDirectory = ExistingFolder(current) };
+        return dialog.ShowDialog() == true ? dialog.FolderName : null;
+    }
+
+    public string? ChooseBackupCopy(string? folder)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = Strings.ChooseBackupCopyDialogTitle,
+            Filter = FilterFor(Strings.BackupCopies, "*" + BackupFolder.Extension),
+            InitialDirectory = ExistingFolder(folder),
+        };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    /// <summary>A file window's filter: the name of a kind of file, and the patterns of the files that it shows.</summary>
+    /// <param name="patterns">One pattern, such as "*.pdf", or several with semicolons between them.</param>
+    private static string FilterFor(string name, string patterns) => $"{name} ({patterns})|{patterns}";
+
+    /// <summary>
+    /// A folder for a window to start in, or "" for the window's own choice when the folder is not there, such as on a
+    /// USB stick that is not plugged in.
+    /// </summary>
+    private static string ExistingFolder(string? folder) => Directory.Exists(folder) ? folder : "";
 
     /// <summary>The company's name without the characters that a file name cannot have.</summary>
     private static string FileNameFor(string companyName)

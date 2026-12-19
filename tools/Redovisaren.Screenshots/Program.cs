@@ -41,7 +41,7 @@ internal static class Program
         try
         {
             var dialogs = new FixedFileDialogs(Path.Combine(folder.FullName, Settings().CompanyName + BookkeepingFile.Extension));
-            using var main = new MainViewModel(dialogs, RecentFile.In(folder.FullName));
+            using var main = new MainViewModel(dialogs, RememberedPaths.In(folder.FullName));
             TakeScreenshots(main, output);
         }
         finally
@@ -59,7 +59,7 @@ internal static class Program
         PageOf<StartViewModel>(main).NewFileCommand.Execute(null);
         var mistakes = PageOf<NewFileViewModel>(main);
         TypeMistakes(mistakes);
-        mistakes.CreateCommand.Execute(null);
+        mistakes.SaveCommand.Execute(null);
         Save(main, output, "02-new-file-errors.png", wholePage: true);
 
         mistakes.CancelCommand.Execute(null);
@@ -68,7 +68,7 @@ internal static class Program
         Fill(form);
         Save(main, output, "03-new-file.png", wholePage: true);
 
-        form.CreateCommand.Execute(null);
+        form.SaveCommand.Execute(null);
         var books = PageOf<BooksViewModel>(main);
         var chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
         Add(chart, Accounts().Single(account => account.Number == ItServices));
@@ -140,6 +140,23 @@ internal static class Program
 
         Choose<SettingsViewModel>(books, Strings.Settings);
         Save(main, output, "15-settings.png", wholePage: true);
+
+        // The backups: first without a folder, as in every new file, and then after a backup to a folder next to the file.
+        var backup = Choose<BackupViewModel>(books, Strings.Backup);
+        Save(main, output, "16-backup-no-folder.png");
+
+        backup.SaveCommand.Execute(null);
+        Save(main, output, "17-backup.png");
+
+        // The copy, chosen on the start page, and the new file that it is restored as.
+        books.CloseCommand.Execute(null);
+        PageOf<StartViewModel>(main).RestoreCommand.Execute(null);
+        var restore = PageOf<RestoreViewModel>(main);
+        Save(main, output, "18-restore.png");
+
+        restore.SaveCommand.Execute(null);
+        PageOf<BooksViewModel>(main);
+        Save(main, output, "19-restored.png");
     }
 
     /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>
@@ -274,18 +291,30 @@ internal static class Program
     }
 }
 
-/// <summary>File windows that are never shown: they always choose the same file.</summary>
+/// <summary>File windows that are never shown: they always choose the same files, in the folder of the bookkeeping file.</summary>
 internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
 {
-    public string? ChooseNewFile(string companyName) => filePath;
+    private string Folder => Path.GetDirectoryName(filePath)!;
+
+    /// <summary>The bookkeeping file, or once it is made, a file next to it for a restored copy.</summary>
+    public string? ChooseNewFile(string companyName) =>
+        File.Exists(filePath) ? Path.Combine(Folder, companyName + " återställd" + BookkeepingFile.Extension) : filePath;
 
     public string? ChooseFileToOpen() => filePath;
 
     /// <summary>A made-up receipt next to the bookkeeping file. Only its type and size are checked, so a few bytes do.</summary>
     public string? ChooseDocument()
     {
-        var path = Path.Combine(Path.GetDirectoryName(filePath)!, "kvitto-kontorsmaterial.pdf");
+        var path = Path.Combine(Folder, "kvitto-kontorsmaterial.pdf");
         File.WriteAllText(path, "%PDF-1.4\n% Ett påhittat kvitto för skärmbilderna.\n%%EOF\n");
         return path;
     }
+
+    /// <summary>A folder next to the bookkeeping file, which stands for a USB stick.</summary>
+    public string? ChooseBackupFolder(string? current) => Directory.CreateDirectory(Path.Combine(Folder, "kopior")).FullName;
+
+    /// <summary>The newest copy in the backup folder.</summary>
+    public string? ChooseBackupCopy(string? folder) =>
+        Directory.GetFiles(folder ?? throw new InvalidOperationException("No backup folder is chosen."), "*" + BackupFolder.Extension)
+            .MaxBy(BackupFolder.TakenAt);
 }

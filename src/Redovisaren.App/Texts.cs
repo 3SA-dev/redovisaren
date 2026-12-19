@@ -23,8 +23,10 @@ public static class Texts
     /// </summary>
     /// <param name="text">The text, with the time as {0}.</param>
     /// <param name="values">The text's other values, {1} and on, such as the number of a booked voucher.</param>
-    public static string SavedNow(string text, params object?[] values) =>
-        Format(text, [DateTime.Now.ToString("H.mm", CultureInfo.InvariantCulture), .. values]);
+    public static string SavedNow(string text, params object?[] values) => Format(text, [ClockTime(DateTime.Now), .. values]);
+
+    /// <summary>A date and a time of day, as in "18.12.2026 kl. 16.45".</summary>
+    public static string DateAndTime(DateTime time) => Format(Strings.DateAndTime, DateText.Format(DateOnly.FromDateTime(time)), ClockTime(time));
 
     /// <summary>An amount with the euro sign: "1 234,56 €".</summary>
     public static string Euros(Money amount) => Format(Strings.Euros, amount);
@@ -196,6 +198,17 @@ public static class Texts
         return numbers.Count > 0 ? Format(Strings.DocumentAlsoBelongsTo, string.Join(", ", numbers)) : null;
     }
 
+    /// <summary>Why no backup could be made, as a sentence that says what to do.</summary>
+    /// <param name="error">What went wrong.</param>
+    /// <param name="folder">The backup folder.</param>
+    public static string BackupError(BackupException error, string folder) => error.Kind switch
+    {
+        BackupErrorKind.FolderNotFound => Format(Strings.BackupFolderNotFound, folder),
+        BackupErrorKind.NoAccess => Format(Strings.BackupNoAccess, folder),
+        BackupErrorKind.CopyNotWhole => Strings.BackupCopyNotWhole,
+        _ => throw new ArgumentOutOfRangeException(nameof(error)),
+    };
+
     /// <summary>Why a bookkeeping file could not be opened or created, as a sentence about the file.</summary>
     public static string FileError(BookkeepingFileException error) => error.Kind switch
     {
@@ -208,6 +221,10 @@ public static class Texts
         BookkeepingFileErrorKind.InvalidBooks => error.BrokenRule?.VoucherNumber is { } number
             ? Format(Strings.FileInvalidVoucher, number)
             : Strings.FileInvalidOpeningBalances,
+        BookkeepingFileErrorKind.BackupCopy => Strings.FileIsBackupCopy,
         _ => throw new ArgumentOutOfRangeException(nameof(error)),
     };
+
+    /// <summary>A time of day as the program writes it, as in "16.45".</summary>
+    private static string ClockTime(DateTime time) => time.ToString("H.mm", CultureInfo.InvariantCulture);
 }

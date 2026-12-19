@@ -1,0 +1,36 @@
+<UserControl x:Class="Redovisaren.App.Views.BackupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Redovisaren.App.Resources">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24,20" MaxWidth="760" HorizontalAlignment="Left">
+                <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.Backup}" />
+                <TextBlock Style="{StaticResource Paragraph}" Text="{Binding Intro}" />
+
+                <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.BackupFolderLabel}" />
+                <TextBlock Style="{StaticResource Paragraph}" Text="{Binding FolderText}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.BackupFolderHint}" />
+                <Button HorizontalAlignment="Left" Content="{x:Static res:Strings.ChooseBackupFolderButton}" Command="{Binding ChooseFolderCommand}" />
+
+                <StackPanel Visibility="{Binding ListsCopies, Converter={StaticResource VisibleWhenTrue}}">
+                    <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.BackupCopiesSection}" />
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Copies}"
+                                  AutomationProperties.Name="{x:Static res:Strings.BackupCopiesName}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Margin="0,0,0,4" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding CopiesNote}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <ContentControl Grid.Row="1" Style="{StaticResource SaveBar}" Content="{x:Static res:Strings.BackUpNowButton}" />
+    </Grid>
+</UserControl>

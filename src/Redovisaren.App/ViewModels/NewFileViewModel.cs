@@ -30,12 +30,10 @@ public sealed class StartingAccount(string label, string hint, AccountType type,
 public sealed class NewFileViewModel : ObservableObject
 {
     private readonly MainViewModel _main;
-    private readonly IFileDialogs _dialogs;
 
-    public NewFileViewModel(MainViewModel main, IFileDialogs dialogs)
+    public NewFileViewModel(MainViewModel main)
     {
         _main = main;
-        _dialogs = dialogs;
 
         var thisYear = DateTime.Today.Year;
         YearStart = DateText.Format(new DateOnly(thisYear, 1, 1));
@@ -47,7 +45,7 @@ public sealed class NewFileViewModel : ObservableObject
         OutputVat = new(Strings.OutputVatLabel, Strings.OutputVatHint, AccountType.Liability, Strings.OutputVatName);
         StartingAccounts = [Bank, OwnerLoan, InputVat, OutputVat];
 
-        CreateCommand = new RelayCommand(Create);
+        SaveCommand = new RelayCommand(Create);
         CancelCommand = new RelayCommand(main.ShowStart);
     }
 
@@ -93,7 +91,7 @@ public sealed class NewFileViewModel : ObservableObject
         private set => SetProperty(ref field, value);
     }
 
-    public ICommand CreateCommand { get; }
+    public ICommand SaveCommand { get; }
 
     public ICommand CancelCommand { get; }
 
@@ -112,25 +110,7 @@ public sealed class NewFileViewModel : ObservableObject
             return;
         }
 
-        if (_dialogs.ChooseNewFile(settings.CompanyName) is not { } path)
-        {
-            return;
-        }
-
-        if (CloudFolders.Contain(path))
-        {
-            Problem = Strings.FileInCloudFolder;
-            return;
-        }
-
-        try
-        {
-            _main.Show(BookkeepingFile.Create(path, settings, accounts, year));
-        }
-        catch (BookkeepingFileException e)
-        {
-            Problem = Texts.Format(Strings.CannotCreateFile, Texts.FileError(e));
-        }
+        Problem = _main.SaveNewFile(settings.CompanyName, path => BookkeepingFile.Create(path, settings, accounts, year));
     }
 
     /// <summary>The four accounts, each checked against the ones before it. Null if any of them is wrong.</summary>
