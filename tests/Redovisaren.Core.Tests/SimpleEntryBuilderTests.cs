@@ -73,6 +73,26 @@ public class SimpleEntryBuilderTests
         Assert.Contains(draft.Lines, l => l.Vat is { Role: VatLineRole.InputVat, Code: VatCode.ForeignServicePurchase });
     }
 
+    /// <summary>
+    /// A service bought from abroad for 3,00 €, and a credit for it. The VAT of 25,5 % is 0,765 €, exactly half a cent,
+    /// which rounding half to even would make 0,76 €.
+    /// </summary>
+    public static TheoryData<decimal, decimal> ServicesWithHalfACentOfVat() => new()
+    {
+        { 3.00m, 0.77m },
+        { -3.00m, -0.77m },
+    };
+
+    [Theory]
+    [MemberData(nameof(ServicesWithHalfACentOfVat))]
+    public void HalfACentOfVatIsRoundedAwayFromZero(decimal paid, decimal vat)
+    {
+        var draft = Build(PurchaseEntry(paid, VatCode.ForeignServicePurchase) with { AccountNumber = ItServices });
+
+        Assert.Equal(Euros(vat), AmountOn(draft, InputVat));
+        Assert.Equal(Euros(-vat), AmountOn(draft, OutputVat));
+    }
+
     [Fact]
     public void CreditNoteMirrorsThePurchase()
     {
