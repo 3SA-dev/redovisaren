@@ -27,6 +27,9 @@ public abstract class DebitCreditRow : ObservableObject
         set => SetProperty(ref field, value);
     }
 
+    /// <summary>Whether nothing is typed in either column.</summary>
+    public bool HasNoAmount => string.IsNullOrWhiteSpace(Debit) && string.IsNullOrWhiteSpace(Credit);
+
     /// <summary>Reads the row's amount, a debit above zero and a credit below, or says under the row why it cannot be read.</summary>
     /// <returns>Whether the amount could be read. A row without amounts is read as zero.</returns>
     public bool TryReadAmount(out Money amount)

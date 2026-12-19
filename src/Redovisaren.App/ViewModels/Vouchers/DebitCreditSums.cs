@@ -40,7 +40,6 @@ public sealed class DebitCreditSums(bool quietUntilTyped) : ObservableObject
     public void Update(IReadOnlyCollection<DebitCreditRow> rows)
     {
         Totals = DebitCredit.Totals(rows.Select(row => (row.Debit, row.Credit)));
-        var nothingTyped = rows.All(row => string.IsNullOrWhiteSpace(row.Debit) && string.IsNullOrWhiteSpace(row.Credit));
-        Difference = quietUntilTyped && nothingTyped ? null : Texts.Difference(Totals);
+        Difference = quietUntilTyped && rows.All(row => row.HasNoAmount) ? null : Texts.Difference(Totals);
     }
 }

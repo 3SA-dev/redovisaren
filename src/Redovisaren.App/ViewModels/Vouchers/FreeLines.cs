@@ -26,7 +26,7 @@ public sealed class FreeLineRow : DebitCreditRow
     public ICommand RemoveCommand { get; }
 
     /// <summary>Whether nothing is chosen or typed on the row, so that it is left out of the voucher.</summary>
-    public bool IsEmpty => AccountNumber is null && string.IsNullOrWhiteSpace(Debit) && string.IsNullOrWhiteSpace(Credit);
+    public bool IsEmpty => AccountNumber is null && HasNoAmount;
 }
 
 /// <summary>
