@@ -106,22 +106,16 @@ public class CorrectionTests
         var correction = CorrectOrFail(first, original.Number, new(2026, 4, 1));
         var secondCorrection = Voucher.Restore(3, new(2026, 4, 2), "Rättelse igen", correction.Lines, original.Number);
 
-        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), [original, correction, secondCorrection]));
-
-        Assert.Equal(3, error.VoucherNumber);
-        Assert.Equal(VoucherErrorKind.VoucherAlreadyCorrected, error.VoucherError?.Kind);
+        Assert.Equal((3, VoucherErrorKind.VoucherAlreadyCorrected), RefusalOf(original, correction, secondCorrection));
     }
 
     [Fact]
     public void RefusesBooksWhereACorrectionDoesNotReverseTheVoucherItCorrects()
     {
-        var original = Voucher.Restore(1, new(2026, 3, 2), "Kontorsmaterial", Purchase(20m).Lines, null);
-        var partialCorrection = Voucher.Restore(2, new(2026, 4, 1), "Rättelse", Purchase(-15m).Lines, original.Number);
+        var original = Restored(1, Purchase(20m, new(2026, 3, 2)));
+        var partialCorrection = Restored(2, Purchase(-15m, new(2026, 4, 1), "Rättelse"), corrects: original.Number);
 
-        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), [original, partialCorrection]));
-
-        Assert.Equal(2, error.VoucherNumber);
-        Assert.Equal(VoucherErrorKind.CorrectionDoesNotReverse, error.VoucherError?.Kind);
+        Assert.Equal((2, VoucherErrorKind.CorrectionDoesNotReverse), RefusalOf(original, partialCorrection));
     }
 
     /// <summary>The number of each voucher's counterpart, in number order.</summary>

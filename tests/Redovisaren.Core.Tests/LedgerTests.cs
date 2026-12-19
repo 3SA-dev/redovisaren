@@ -55,35 +55,23 @@ public class LedgerTests
     [Fact]
     public void RefusesBooksWithAGapInTheNumbers()
     {
-        var gap = new[]
-        {
-            Voucher.Restore(1, new(2026, 1, 5), "Ett", Purchase(1m).Lines, null),
-            Voucher.Restore(3, new(2026, 1, 6), "Tre", Purchase(1m).Lines, null),
-        };
+        var refusal = RefusalOf(
+            Restored(1, Purchase(1m, new(2026, 1, 5), "Ett")),
+            Restored(3, Purchase(1m, new(2026, 1, 6), "Tre")));
 
-        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), gap));
-
-        Assert.Equal(3, error.VoucherNumber);
-        Assert.Equal(VoucherErrorKind.NumberOutOfSequence, error.VoucherError?.Kind);
+        Assert.Equal((3, VoucherErrorKind.NumberOutOfSequence), refusal);
     }
 
     [Fact]
     public void RefusesBooksWithAnUnbalancedVoucher()
     {
-        var unbalanced = new[] { Voucher.Restore(1, new(2026, 1, 5), "Obalans", [Line(OfficeSupplies, 1m), Line(OwnerLoan, -2m)], null) };
-
-        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), unbalanced));
-
-        Assert.Equal(1, error.VoucherNumber);
-        Assert.Equal(VoucherErrorKind.Unbalanced, error.VoucherError?.Kind);
+        Assert.Equal((1, VoucherErrorKind.Unbalanced), RefusalOf(Restored(1, Unbalanced())));
     }
 
     [Fact]
     public void OldVouchersOnAnAccountMadeInactiveSinceStayAndCanBeCorrected()
     {
-        var old = new[] { Voucher.Restore(1, new(2026, 1, 5), "Gammalt", [Line(RetiredAccount, 1m), Line(OwnerLoan, -1m)], null) };
-
-        var ledger = new Ledger(Year2026(), Chart(), old);
+        var ledger = new Ledger(Year2026(), Chart(), [Restored(1, Purchase(1m, new(2026, 1, 5), "Gammalt", RetiredAccount))]);
 
         Assert.Equal(Euros(1m), ledger.Balance(RetiredAccount));
         Assert.Contains(ledger.Book(new VoucherDraft(new(2026, 2, 1), "Nytt", [Line(RetiredAccount, 1m), Line(OwnerLoan, -1m)])).Errors,

@@ -1,5 +1,6 @@
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Reports;
+using static Redovisaren.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
@@ -114,7 +115,4 @@ public class ReportTests
             Restored(8, new VoucherDraft(Date("2026-01-06"), "Rättelse av verifikat 7", [Line(ItServices, -50m), Line(OwnerLoan, 50m)]), corrects: 7),
         ],
         Balances((Bank, 2400m), (OwnerLoan, -2400m)));
-
-    private static Voucher Restored(int number, VoucherDraft draft, int? corrects = null) =>
-        Voucher.Restore(number, draft.Date, draft.Description, draft.Lines, corrects);
 }

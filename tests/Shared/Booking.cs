@@ -30,4 +30,15 @@ internal static class Booking
         Assert.True(result.Succeeded, $"Booking was refused: {string.Join(", ", result.Errors.Select(e => e.Kind))}.");
         return result.Voucher!;
     }
+
+    /// <summary>A voucher as the file holds it, made from a draft without the checks of booking.</summary>
+    public static Voucher Restored(int number, VoucherDraft draft, int? corrects = null) =>
+        Voucher.Restore(number, draft.Date, draft.Description, draft.Lines, corrects);
+
+    /// <summary>The voucher, and the rule it breaks, for which books of 2026 with these vouchers cannot be opened.</summary>
+    public static (int? VoucherNumber, VoucherErrorKind? Rule) RefusalOf(params Voucher[] vouchers)
+    {
+        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), vouchers));
+        return (error.VoucherNumber, error.VoucherError?.Kind);
+    }
 }
