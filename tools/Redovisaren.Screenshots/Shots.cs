@@ -18,6 +18,9 @@ namespace Redovisaren.Screenshots;
 /// <param name="output">The folder of the files.</param>
 internal sealed class Shots(MainViewModel main, string output)
 {
+    /// <summary>How many times a whole page is laid out before the tool stops, in case the page never stops growing.</summary>
+    private const int MaxRounds = 10;
+
     private int _taken;
 
     /// <summary>
@@ -56,9 +59,7 @@ internal sealed class Shots(MainViewModel main, string output)
         LayOut(page, width, height);
         if (wholePage)
         {
-            page.Measure(new Size(width, double.PositiveInfinity));
-            height = Math.Max(height, page.DesiredSize.Height);
-            LayOut(page, width, height);
+            height = LayOutWholePage(page, width, height);
         }
 
         const double dpi = 96 * 1.5;
@@ -70,6 +71,29 @@ internal sealed class Shots(MainViewModel main, string output)
             PixelFormats.Pbgra32);
         bitmap.Render(page);
         return bitmap;
+    }
+
+    /// <summary>
+    /// Lays out the page as tall as it needs to be, at least <paramref name="height"/>, and returns that height. One
+    /// measure at an unlimited height is not always enough: a list that makes only the rows in sight settles some sizes,
+    /// such as the heights of rows that wrap and the width its columns get beside a scroll bar, only when it is laid
+    /// out. So the page is laid out at the measured height and measured again until it stops growing.
+    /// </summary>
+    private static double LayOutWholePage(UIElement page, double width, double height)
+    {
+        for (var round = 0; round < MaxRounds; round++)
+        {
+            page.Measure(new Size(width, double.PositiveInfinity));
+            var grows = page.DesiredSize.Height > height;
+            height = Math.Max(height, page.DesiredSize.Height);
+            LayOut(page, width, height);
+            if (!grows)
+            {
+                return height;
+            }
+        }
+
+        throw new InvalidOperationException("The page kept growing each time it was laid out.");
     }
 
     /// <summary>Lays out the page at a size, and lets WPF finish what it does after a layout, such as filling lists.</summary>
