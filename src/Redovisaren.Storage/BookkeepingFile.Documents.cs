@@ -122,7 +122,7 @@ public sealed partial class BookkeepingFile
 
         return Query(
             $"""
-            SELECT a.id, a.file_name, a.content_type, a.sha256, length(a.data), a.added_at
+            SELECT a.id, a.file_name, a.content_type, a.added_at
             FROM attachment a
             WHERE {condition}
             ORDER BY a.id
@@ -131,9 +131,7 @@ public sealed partial class BookkeepingFile
                 row.GetInt64(0),
                 row.GetString(1),
                 row.GetString(2),
-                row.GetString(3),
-                row.GetInt64(4),
-                row.GetDateTimeOffset(5),
+                row.GetDateTimeOffset(3),
                 [.. vouchers[row.GetInt64(0)]]),
             parameters);
     }
