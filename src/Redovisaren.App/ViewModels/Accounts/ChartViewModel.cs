@@ -34,8 +34,8 @@ public sealed class ChartViewModel : ObservableObject
     {
         _file = file;
         AddCommand = new RelayCommand(Add);
-        SaveCommand = new RelayCommand(Save, () => Edit is not null);
-        RemoveCommand = new RelayCommand(Remove, () => Edit is { CanChangeNumberAndType: true });
+        SaveCommand = new RelayCommand(Save, () => ChosenAccount is not null);
+        RemoveCommand = new RelayCommand(Remove, () => ChosenAccount is { CanChangeNumberAndType: true });
         Reload(selectedNumber: null);
     }
 
@@ -56,7 +56,7 @@ public sealed class ChartViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                Edit = value is null ? null : AccountForm.For(value.Account, canChangeNumberAndType: !_file.IsAccountUsed(value.Number));
+                ChosenAccount = value is null ? null : AccountForm.For(value.Account, canChangeNumberAndType: !_file.IsAccountUsed(value.Number));
                 EditProblem = null;
             }
         }
@@ -65,7 +65,7 @@ public sealed class ChartViewModel : ObservableObject
     public AccountForm NewAccount { get; } = new();
 
     /// <summary>The fields of the chosen account, or null when no account is chosen.</summary>
-    public AccountForm? Edit
+    public AccountForm? ChosenAccount
     {
         get;
         private set
@@ -78,10 +78,10 @@ public sealed class ChartViewModel : ObservableObject
         }
     }
 
-    public bool HasSelection => Edit is not null;
+    public bool HasSelection => ChosenAccount is not null;
 
     /// <summary>What can be done with the chosen account, or how to choose one.</summary>
-    public string SelectionHint => Edit switch
+    public string SelectionHint => ChosenAccount switch
     {
         null => Strings.SelectAccountHint,
         { CanChangeNumberAndType: true } => Strings.UnusedAccountHint,
@@ -127,7 +127,7 @@ public sealed class ChartViewModel : ObservableObject
     {
         Status = EditProblem = null;
         var number = Selected!.Number;
-        if (Edit!.TryBuild(_file.Chart(), replacing: number) is not { } account)
+        if (ChosenAccount!.TryBuild(_file.Chart(), replacing: number) is not { } account)
         {
             return;
         }

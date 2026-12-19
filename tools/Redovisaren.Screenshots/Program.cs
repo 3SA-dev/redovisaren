@@ -238,7 +238,7 @@ internal static partial class Program
         // stay as they are, but its line can be changed.
         chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
         chart.Selected = chart.Accounts.Single(row => row.Number == OwnerLoan);
-        chart.Edit!.Line = StatementLine.ShortTermLiabilities;
+        chart.ChosenAccount!.Line = StatementLine.ShortTermLiabilities;
         chart.SaveCommand.Execute(null);
         Save(main, output, "26-used-account.png");
 

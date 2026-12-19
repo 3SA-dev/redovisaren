@@ -97,9 +97,9 @@
                     <StackPanel.InputBindings>
                         <KeyBinding Key="Return" Command="{Binding SaveCommand}" />
                     </StackPanel.InputBindings>
-                    <ContentControl Content="{Binding Edit}" Focusable="False" />
+                    <ContentControl Content="{Binding ChosenAccount}" Focusable="False" />
                     <!-- The text wraps in a narrow panel. The content stays a string, so that a screen reader gets its name. -->
-                    <CheckBox Margin="0,12,0,0" Content="{x:Static res:Strings.ActiveCheckBox}" IsChecked="{Binding Edit.IsActive}">
+                    <CheckBox Margin="0,12,0,0" Content="{x:Static res:Strings.ActiveCheckBox}" IsChecked="{Binding ChosenAccount.IsActive}">
                         <CheckBox.ContentTemplate>
                             <DataTemplate>
                                 <AccessText TextWrapping="Wrap" Text="{Binding}" />
