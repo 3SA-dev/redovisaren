@@ -50,7 +50,7 @@ public sealed record LedgerRow(
 /// bank statement, and the account of the debt to the owner shows how much the company owes.
 /// </summary>
 public sealed class GeneralLedgerViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
-    : ReportViewModel(file, period, showVoucher, Strings.NoAccountsInPeriod)
+    : VoucherReportViewModel(file, period, showVoucher, Strings.NoAccountsInPeriod)
 {
     protected override IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period)
     {

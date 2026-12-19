@@ -5,7 +5,7 @@ using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
-/// <summary>A row of a report. A row that belongs to a voucher, such as a line of it, opens the voucher.</summary>
+/// <summary>A row of a report. A row that belongs to a voucher, such as a line of it, opens the voucher in a report of vouchers.</summary>
 /// <param name="VoucherNumber">The voucher that the row opens, or null for a row that opens none, such as the sums.</param>
 /// <param name="IsTotal">Whether the row holds sums or a balance at the end, which are in bold.</param>
 public abstract record ReportRow(int? VoucherNumber, bool IsTotal)
@@ -19,30 +19,22 @@ public abstract record ReportRow(int? VoucherNumber, bool IsTotal)
 
 /// <summary>
 /// A report page, such as the dagbok: the rows of the books for the days in its period form. Enter or a double-click on
-/// a row opens its voucher on the vouchers page. The page is kept while another part of the books is shown, so that the
-/// chosen row is still there when the owner comes back, and it is read again from the file each time it is shown.
+/// a row opens what the row leads to, such as its voucher. The page is kept while another part of the books is shown, so
+/// that the chosen row is still there when the owner comes back, and it is read again from the file each time it is
+/// shown.
 /// </summary>
 public abstract class ReportViewModel : ObservableObject
 {
     private readonly string? _emptyNote;
 
     /// <param name="period">The days that the report shows.</param>
-    /// <param name="showVoucher">Opens a voucher, by its number, on the vouchers page.</param>
     /// <param name="emptyNote">What the page says when the report has no rows, or null for a report that always has rows.</param>
-    protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string? emptyNote)
+    protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, string? emptyNote)
     {
         File = file;
         Period = period;
         _emptyNote = emptyNote;
-        OpenCommand = new RelayCommand(
-            row =>
-            {
-                if (VoucherOf(row) is { } number)
-                {
-                    showVoucher(number);
-                }
-            },
-            row => VoucherOf(row) is not null);
+        OpenCommand = new RelayCommand(row => Open((ReportRow)row!), row => row is ReportRow reportRow && CanOpen(reportRow));
     }
 
     public ReportPeriodForm Period { get; }
@@ -77,7 +69,7 @@ public abstract class ReportViewModel : ObservableObject
     /// <summary>A sentence instead of the rows when the report has none, or null.</summary>
     public string? EmptyNote => Rows.Count == 0 ? _emptyNote : null;
 
-    /// <summary>Opens the voucher of the row that it is given, such as the chosen row of a list.</summary>
+    /// <summary>Opens what the row that it is given leads to, such as the chosen row of a list.</summary>
     public ICommand OpenCommand { get; }
 
     /// <summary>
@@ -96,11 +88,30 @@ public abstract class ReportViewModel : ObservableObject
     /// <param name="period">The days to show.</param>
     protected abstract IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period);
 
+    /// <summary>Whether a row leads somewhere. A row of sums leads nowhere.</summary>
+    protected abstract bool CanOpen(ReportRow row);
+
+    /// <summary>Opens what a row leads to. Called only for a row that <see cref="CanOpen"/> lets through.</summary>
+    protected abstract void Open(ReportRow row);
+
     /// <summary>Called when another row is chosen, or none.</summary>
     protected virtual void OnSelectedChanged()
     {
     }
+}
 
-    /// <summary>The voucher that a row opens, or null.</summary>
-    private static int? VoucherOf(object? row) => (row as ReportRow)?.VoucherNumber;
+/// <summary>A report whose rows open their vouchers on the vouchers page: the dagbok, the huvudbok and the VAT report.</summary>
+/// <param name="showVoucher">Opens a voucher, by its number, on the vouchers page.</param>
+public abstract class VoucherReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string? emptyNote)
+    : ReportViewModel(file, period, emptyNote)
+{
+    protected override bool CanOpen(ReportRow row) => row.VoucherNumber is not null;
+
+    protected override void Open(ReportRow row)
+    {
+        if (row.VoucherNumber is { } number)
+        {
+            showVoucher(number);
+        }
+    }
 }

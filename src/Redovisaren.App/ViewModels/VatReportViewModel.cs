@@ -75,7 +75,7 @@ public sealed record VatReportRow(string Section, string Name, string Amount, st
 /// MinSkatt; the program sends nothing.
 /// </summary>
 public sealed class VatReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
-    : ReportViewModel(file, period, showVoucher, emptyNote: null)
+    : VoucherReportViewModel(file, period, showVoucher, emptyNote: null)
 {
     /// <summary>What the panel says while no row is chosen, or null.</summary>
     public string? PanelHint => Selected is null ? Strings.ChooseVatField : null;

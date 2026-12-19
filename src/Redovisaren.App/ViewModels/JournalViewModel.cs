@@ -36,7 +36,7 @@ public sealed record JournalRow(int? VoucherNumber, bool IsFirstLine, string? Da
 /// own, and the sums of the debits and the credits at the end.
 /// </summary>
 public sealed class JournalViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher)
-    : ReportViewModel(file, period, showVoucher, Strings.NoVouchersInPeriod)
+    : VoucherReportViewModel(file, period, showVoucher, Strings.NoVouchersInPeriod)
 {
     protected override IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period)
     {
