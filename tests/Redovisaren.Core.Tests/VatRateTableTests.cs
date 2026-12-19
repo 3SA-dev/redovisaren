@@ -41,15 +41,14 @@ public class VatRateTableTests
     }
 
     [Fact]
-    public void NoKindIsFoundForAPercentageThatTwoKindsHaveHad()
+    public void RefusesTwoKindsOfRateWithTheSamePercentage()
     {
-        var table = new VatRateTable(
+        // A booked line keeps only its percentage, so the VAT report could not tell which field its VAT belongs in.
+        Assert.Throws<ArgumentException>(() => new VatRateTable(
         [
             new VatRate(VatRateKind.Reduced, 10m, new(2020, 1, 1), new(2020, 12, 31)),
             new VatRate(VatRateKind.Lowest, 10m, new(2021, 1, 1), null),
-        ]);
-
-        Assert.False(table.TryGetKind(10m, out _));
+        ]));
     }
 
     [Fact]

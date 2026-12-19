@@ -30,7 +30,9 @@ public sealed class VatRateTable
 {
     private readonly VatRate[] _rates;
 
-    /// <exception cref="ArgumentException">A rate ends before it starts, or two rates of the same kind overlap in time.</exception>
+    /// <exception cref="ArgumentException">
+    /// A rate ends before it starts, two rates of the same kind overlap in time, or two kinds have the same percentage.
+    /// </exception>
     public VatRateTable(IEnumerable<VatRate> rates)
     {
         ArgumentNullException.ThrowIfNull(rates);
@@ -51,6 +53,13 @@ public sealed class VatRateTable
                     throw new ArgumentException($"Two {group.Key} VAT rates overlap.", nameof(rates));
                 }
             }
+        }
+
+        // A booked line keeps only its percentage, which must tell the kind of rate (see TryGetKind). If two kinds ever get
+        // the same percentage, the lines must keep their kind instead, and the file format must change with them.
+        if (_rates.GroupBy(r => r.Percent).Any(group => group.Select(r => r.Kind).Distinct().Count() > 1))
+        {
+            throw new ArgumentException("Two kinds of VAT rate have the same percentage.", nameof(rates));
         }
     }
 
@@ -87,13 +96,13 @@ public sealed class VatRateTable
     /// <summary>
     /// Finds the kind of rate that has or had a percentage, for example <see cref="VatRateKind.General"/> for both 24 %
     /// and 25,5 %. The VAT return has a field for each kind, and a booked line keeps only its percentage. False when no
-    /// kind has had the percentage, or more than one has.
+    /// kind has had the percentage.
     /// </summary>
     public bool TryGetKind(decimal percent, out VatRateKind kind)
     {
-        var kinds = _rates.Where(r => r.Percent == percent).Select(r => r.Kind).Distinct().ToList();
-        kind = kinds.Count == 1 ? kinds[0] : default;
-        return kinds.Count == 1;
+        var rate = _rates.FirstOrDefault(r => r.Percent == percent);
+        kind = rate?.Kind ?? default;
+        return rate is not null;
     }
 
     /// <summary>The percentages of a kind that apply on some day from <paramref name="start"/> to <paramref name="end"/>, oldest first.</summary>
