@@ -37,13 +37,7 @@
                   views:RowOpening.Command="{Binding OpenCommand}"
                   AutomationProperties.Name="{x:Static res:Strings.GeneralLedger}">
             <DataGrid.GroupStyle>
-                <GroupStyle>
-                    <GroupStyle.HeaderTemplate>
-                        <DataTemplate>
-                            <TextBlock Style="{StaticResource SectionHeading}" Margin="6,16,6,6" TextWrapping="Wrap" Text="{Binding Name}" />
-                        </DataTemplate>
-                    </GroupStyle.HeaderTemplate>
-                </GroupStyle>
+                <GroupStyle HeaderTemplate="{StaticResource GroupHeading}" />
             </DataGrid.GroupStyle>
             <DataGrid.Columns>
                 <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />

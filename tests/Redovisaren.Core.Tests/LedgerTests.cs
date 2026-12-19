@@ -1,17 +1,11 @@
 using Redovisaren.Core.Accounting;
+using static Redovisaren.Core.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
 
 public class LedgerTests
 {
-    private static Voucher BookOrFail(Ledger ledger, VoucherDraft draft)
-    {
-        var result = ledger.Book(draft);
-        Assert.True(result.Succeeded, $"Booking was refused: {string.Join(", ", result.Errors.Select(e => e.Kind))}.");
-        return result.Voucher!;
-    }
-
     [Fact]
     public void NumbersVouchersInBookingOrderWithoutGaps()
     {
@@ -73,6 +67,23 @@ public class LedgerTests
         Assert.Same(correction, ledger.CorrectionOf(corrected.Number));
         Assert.Null(ledger.CorrectionOf(other.Number));
         Assert.Null(ledger.CorrectionOf(correction!.Number));
+    }
+
+    [Fact]
+    public void PairsTheVouchersOfAChainOfCorrectionsFromItsFirstVoucher()
+    {
+        var ledger = NewLedger();
+        BookOrFail(ledger, Purchase(5m));
+        Assert.Equal<int?>([null], Counterparts(ledger));
+
+        CorrectOrFail(ledger, 1, new(2026, 4, 1));
+        Assert.Equal<int?>([2, 1], Counterparts(ledger));
+
+        CorrectOrFail(ledger, 2, new(2026, 4, 2));
+        Assert.Equal<int?>([2, 1, null], Counterparts(ledger));
+
+        CorrectOrFail(ledger, 3, new(2026, 4, 3));
+        Assert.Equal<int?>([2, 1, 4, 3], Counterparts(ledger));
     }
 
     [Fact]
@@ -165,6 +176,18 @@ public class LedgerTests
     }
 
     [Fact]
+    public void RefusesBooksWhereACorrectionDoesNotReverseTheVoucherItCorrects()
+    {
+        var original = Voucher.Restore(1, new(2026, 3, 2), "Kontorsmaterial", Purchase(20m).Lines, null);
+        var partialCorrection = Voucher.Restore(2, new(2026, 4, 1), "Rättelse", Purchase(-15m).Lines, original.Number);
+
+        var error = Assert.Throws<InvalidBooksException>(() => new Ledger(Year2026(), Chart(), [original, partialCorrection]));
+
+        Assert.Equal(2, error.VoucherNumber);
+        Assert.Equal(VoucherErrorKind.CorrectionDoesNotReverse, error.VoucherError?.Kind);
+    }
+
+    [Fact]
     public void OldVouchersOnAnAccountMadeInactiveSinceStayAndCanBeCorrected()
     {
         var old = new[] { Voucher.Restore(1, new(2026, 1, 5), "Gammalt", [Line(RetiredAccount, 1m), Line(OwnerLoan, -1m)], null) };
@@ -191,6 +214,9 @@ public class LedgerTests
         Assert.Contains(locked.BookCorrection(booked.Number, new(2026, 5, 1), "Rättelse").Errors, e => e.Kind == VoucherErrorKind.FiscalYearLocked);
         Assert.Single(locked.Vouchers);
     }
+
+    /// <summary>The number of each voucher's counterpart, in number order.</summary>
+    private static IEnumerable<int?> Counterparts(Ledger ledger) => ledger.Vouchers.Select(v => ledger.CounterpartOf(v.Number)?.Number);
 }
 
 public class OpeningBalanceTests

@@ -87,6 +87,7 @@ Efter steg 9 går jag igenom hela koden och fönstrens layout: upprepad kod, kod
 
 - Import från Briox: saldon för 2025 som jämförelsetal i bokslutet, och 2025 års verifikationer om exporten tillåter det (formatet avgörs när Briox är återaktiverat)
 - Låsning av räkenskapsperiod
+- Nästa räkenskapsperiod (2027), med ingående balanser från 2026. Programmet visar i dag bara den nyaste räkenskapsperioden, så rapporterna, och särskilt momsrapporten, måste då kunna visa en tidigare period: momsen för 2026 deklareras senast 1.3.2027, och verifikat för 2027 kan vara bokförda före det.
 - Bokslut för mikroföretag som PDF: resultaträkning och balansräkning med jämförelsetal, noter och balansspecifikationer
 - Hjälpblad med siffrorna till skattedeklarationen
 - Reseräkning med kilometerersättning, och en påminnelse om anmälan till inkomstregistret (2026 års arbetsresor tas med i bokslutet)

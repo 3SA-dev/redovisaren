@@ -1,6 +1,7 @@
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
 using Redovisaren.Core.Vat;
+using static Redovisaren.Core.Tests.Booking;
 using static Redovisaren.Tests.TestBooks;
 
 namespace Redovisaren.Core.Tests;
@@ -8,13 +9,6 @@ namespace Redovisaren.Core.Tests;
 public class SimpleEntryBuilderTests
 {
     private static readonly DateOnly March2026 = new(2026, 3, 15);
-
-    private static VoucherDraft Build(SimpleEntry entry)
-    {
-        var result = SimpleEntryBuilder.Build(entry, VatBooking, VatRateTable.Finland);
-        Assert.True(result.Succeeded, $"Expected a voucher but got {result.Error}.");
-        return result.Draft!;
-    }
 
     private static EntryErrorKind? ErrorOf(SimpleEntry entry) =>
         SimpleEntryBuilder.Build(entry, VatBooking, VatRateTable.Finland).Error;
@@ -57,8 +51,7 @@ public class SimpleEntryBuilderTests
     [Fact]
     public void DomesticSaleOwesTheVatIncludedInTheReceivedAmount()
     {
-        var entry = new SimpleEntry(March2026, "Support", EntryDirection.Income, Euros(125.50m), Sales, Bank, VatCode.DomesticSale);
-        var draft = Build(entry);
+        var draft = Build(SaleEntry(125.50m));
 
         Assert.Equal(Euros(125.50m), AmountOn(draft, Bank));
         Assert.Equal(Euros(-100.00m), AmountOn(draft, Sales));

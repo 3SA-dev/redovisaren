@@ -164,34 +164,70 @@ internal static class Program
         ledger.Period.ShowCommand.Execute(null);
         Save(main, output, "16-general-ledger.png", wholePage: true);
 
-        // Enter on the sale's first row, which is on the bank account, opens the sale on the vouchers page.
+        // Enter on the sale's first row, which is on the bank account, opens the sale on the vouchers page. The list
+        // gives the command its chosen row.
         ledger.Selected = ledger.Rows.First(row => row.VoucherNumber == 3);
-        ledger.OpenCommand.Execute(null);
+        ledger.OpenCommand.Execute(ledger.Selected);
         Save(main, output, "17-opened-voucher.png");
+
+        // A made-up service bought from abroad, whose VAT the company declares and deducts itself, and a made-up payment
+        // of last year's VAT on the Fri tab, which has no VAT code.
+        vouchers = Expect<VouchersViewModel>(books.Section);
+        dialogs.DocumentName = "faktura-molntjanst.pdf";
+        vouchers.NewCommand.Execute(null);
+        voucher = Expect<VoucherForm>(vouchers.Panel);
+        voucher.Header.Date = "10.3.2026";
+        voucher.Header.Description = "Molntjänst";
+        TypeReceipt(voucher.Receipt, "20,00", GeneralRate(voucher.Receipt, VatCode.ForeignServicePurchase), ItServices);
+        voucher.Documents.AttachCommand.Execute(null);
+        Book(voucher);
+
+        dialogs.DocumentName = "kontoutdrag-februari.pdf";
+        voucher.IsFreeTab = true;
+        voucher.Header.Date = "27.2.2026";
+        voucher.Header.Description = "Betalning av momsen för 2025";
+        TypeLine(voucher.Free.Rows[0], OutputVat, "215,20", "");
+        TypeLine(voucher.Free.Rows[1], Bank, "", "215,20");
+        voucher.Documents.AttachCommand.Execute(null);
+        Book(voucher);
+
+        // The VAT report of the whole fiscal year, with the tax at the general rate, the first field, chosen.
+        var vatReport = Choose<VatReportViewModel>(books, Strings.VatReport);
+        var vatRows = vatReport.Rows.OfType<VatReportRow>().ToList();
+        vatReport.Selected = vatRows.Single(row => row.Field == VatReturnField.GeneralRateTax);
+        Save(main, output, "18-vat-report.png", wholePage: true);
+
+        // A field that a company on Åland leaves empty, and why.
+        vatReport.Selected = vatRows.Single(row => row.Field == VatReturnField.EuServicePurchaseTax);
+        Save(main, output, "19-vat-report-aland.png", wholePage: true);
+
+        // The account of the VAT owed got the payment of last year's VAT, which has no VAT code.
+        vatReport.Selected = vatRows.Single(row => row.AccountNumber == OutputVat);
+        Save(main, output, "20-vat-report-difference.png", wholePage: true);
 
         chart = Choose<ChartViewModel>(books, Strings.ChartOfAccounts);
         chart.Selected = chart.Accounts.Single(row => row.Number == OfficeSupplies);
-        Save(main, output, "18-used-account.png");
+        Save(main, output, "21-used-account.png");
 
         Choose<SettingsViewModel>(books, Strings.Settings);
-        Save(main, output, "19-settings.png", wholePage: true);
+        Save(main, output, "22-settings.png", wholePage: true);
 
         // The backups: first without a folder, as in every new file, and then after a backup to a folder next to the file.
         var backup = Choose<BackupViewModel>(books, Strings.Backup);
-        Save(main, output, "20-backup-no-folder.png");
+        Save(main, output, "23-backup-no-folder.png");
 
         backup.SaveCommand.Execute(null);
-        Save(main, output, "21-backup.png");
+        Save(main, output, "24-backup.png");
 
         // The copy, chosen on the start page, and the new file that it is restored as.
         books.CloseCommand.Execute(null);
         PageOf<StartViewModel>(main).RestoreCommand.Execute(null);
         var restore = PageOf<RestoreViewModel>(main);
-        Save(main, output, "22-restore.png");
+        Save(main, output, "25-restore.png");
 
         restore.SaveCommand.Execute(null);
         PageOf<BooksViewModel>(main);
-        Save(main, output, "23-restored.png");
+        Save(main, output, "26-restored.png");
     }
 
     /// <summary>Fills in the form for a new file with a mistake of each kind, so that every error shows.</summary>

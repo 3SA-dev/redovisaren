@@ -5,45 +5,50 @@ using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
-/// <summary>
-/// A row of a report. A row that is a line of a voucher opens the voucher. Rows are equal when they show the same,
-/// so that the chosen row can be found again after the report is read again.
-/// </summary>
-/// <param name="VoucherNumber">The voucher of the line, or null for a row that is not a line, such as the sums.</param>
+/// <summary>A row of a report. A row that belongs to a voucher, such as a line of it, opens the voucher.</summary>
+/// <param name="VoucherNumber">The voucher that the row opens, or null for a row that opens none, such as the sums.</param>
 /// <param name="IsTotal">Whether the row holds sums or a balance at the end, which are in bold.</param>
-public abstract record ReportRow(int? VoucherNumber, bool IsTotal);
+public abstract record ReportRow(int? VoucherNumber, bool IsTotal)
+{
+    /// <summary>
+    /// Whether this row is <paramref name="other"/>, a row of an earlier read of the report, so that the chosen row
+    /// stays chosen. Rows are the same when they show the same, unless the report says what else makes them the same.
+    /// </summary>
+    public virtual bool IsSameRowAs(ReportRow other) => Equals(other);
+}
 
 /// <summary>
-/// A report page, such as the dagbok: the rows of the books for the days in the period form, which the reports share.
-/// Enter or a double-click on a row opens its voucher on the vouchers page. The page is kept while another part of the
-/// books is shown, so that the chosen row is still there when the owner comes back, and it is read again from the
-/// file each time it is shown.
+/// A report page, such as the dagbok: the rows of the books for the days in its period form. Enter or a double-click on
+/// a row opens its voucher on the vouchers page. The page is kept while another part of the books is shown, so that the
+/// chosen row is still there when the owner comes back, and it is read again from the file each time it is shown.
 /// </summary>
 public abstract class ReportViewModel : ObservableObject
 {
-    private readonly BookkeepingFile _file;
-    private readonly string _emptyNote;
+    private readonly string? _emptyNote;
 
-    /// <param name="period">The days that the reports show.</param>
+    /// <param name="period">The days that the report shows.</param>
     /// <param name="showVoucher">Opens a voucher, by its number, on the vouchers page.</param>
-    /// <param name="emptyNote">What the page says when the report has no rows.</param>
-    protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string emptyNote)
+    /// <param name="emptyNote">What the page says when the report has no rows, or null for a report that always has rows.</param>
+    protected ReportViewModel(BookkeepingFile file, ReportPeriodForm period, Action<int> showVoucher, string? emptyNote)
     {
-        _file = file;
+        File = file;
         Period = period;
         _emptyNote = emptyNote;
         OpenCommand = new RelayCommand(
-            () =>
+            row =>
             {
-                if (Selected?.VoucherNumber is { } number)
+                if (VoucherOf(row) is { } number)
                 {
                     showVoucher(number);
                 }
             },
-            () => Selected?.VoucherNumber is not null);
+            row => VoucherOf(row) is not null);
     }
 
     public ReportPeriodForm Period { get; }
+
+    /// <summary>The bookkeeping file that the report is read from.</summary>
+    protected BookkeepingFile File { get; }
 
     public IReadOnlyList<ReportRow> Rows
     {
@@ -60,13 +65,19 @@ public abstract class ReportViewModel : ObservableObject
     public ReportRow? Selected
     {
         get;
-        set => SetProperty(ref field, value);
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnSelectedChanged();
+            }
+        }
     }
 
     /// <summary>A sentence instead of the rows when the report has none, or null.</summary>
     public string? EmptyNote => Rows.Count == 0 ? _emptyNote : null;
 
-    /// <summary>Opens the voucher of the chosen row.</summary>
+    /// <summary>Opens the voucher of the row that it is given, such as the chosen row of a list.</summary>
     public ICommand OpenCommand { get; }
 
     /// <summary>
@@ -76,12 +87,20 @@ public abstract class ReportViewModel : ObservableObject
     public void Refresh()
     {
         var chosen = Selected;
-        Rows = ReadRows(_file.Ledger(Period.Year), Period.Period);
-        Selected = Rows.FirstOrDefault(row => row.Equals(chosen));
+        Rows = ReadRows(File.Ledger(Period.Year), Period.Period);
+        Selected = chosen is null ? null : Rows.FirstOrDefault(row => row.IsSameRowAs(chosen));
     }
 
     /// <summary>The report's rows.</summary>
     /// <param name="books">The books of the fiscal year, as they are in the file now.</param>
     /// <param name="period">The days to show.</param>
     protected abstract IReadOnlyList<ReportRow> ReadRows(IReadOnlyLedger books, ReportPeriod period);
+
+    /// <summary>Called when another row is chosen, or none.</summary>
+    protected virtual void OnSelectedChanged()
+    {
+    }
+
+    /// <summary>The voucher that a row opens, or null.</summary>
+    private static int? VoucherOf(object? row) => (row as ReportRow)?.VoucherNumber;
 }

@@ -16,7 +16,10 @@ public enum VatRateKind
 /// <summary>A VAT percentage of one kind, valid between two dates (both included).</summary>
 public sealed record VatRate(VatRateKind Kind, decimal Percent, DateOnly ValidFrom, DateOnly? ValidTo)
 {
-    public bool IsValidOn(DateOnly date) => date >= ValidFrom && (ValidTo is null || date <= ValidTo);
+    public bool IsValidOn(DateOnly date) => IsValidBetween(date, date);
+
+    /// <summary>Whether the rate applies on some day from <paramref name="start"/> to <paramref name="end"/>.</summary>
+    public bool IsValidBetween(DateOnly start, DateOnly end) => ValidFrom <= end && (ValidTo is null || ValidTo >= start);
 }
 
 /// <summary>
@@ -80,4 +83,25 @@ public sealed class VatRateTable
         percent = 0m;
         return false;
     }
+
+    /// <summary>
+    /// Finds the kind of rate that has or had a percentage, for example <see cref="VatRateKind.General"/> for both 24 %
+    /// and 25,5 %. The VAT return has a field for each kind, and a booked line keeps only its percentage. False when no
+    /// kind has had the percentage, or more than one has.
+    /// </summary>
+    public bool TryGetKind(decimal percent, out VatRateKind kind)
+    {
+        var kinds = _rates.Where(r => r.Percent == percent).Select(r => r.Kind).Distinct().ToList();
+        kind = kinds.Count == 1 ? kinds[0] : default;
+        return kinds.Count == 1;
+    }
+
+    /// <summary>The percentages of a kind that apply on some day from <paramref name="start"/> to <paramref name="end"/>, oldest first.</summary>
+    public IReadOnlyList<decimal> PercentsBetween(VatRateKind kind, DateOnly start, DateOnly end) =>
+    [
+        .. _rates
+            .Where(r => r.Kind == kind && r.IsValidBetween(start, end))
+            .OrderBy(r => r.ValidFrom)
+            .Select(r => r.Percent),
+    ];
 }

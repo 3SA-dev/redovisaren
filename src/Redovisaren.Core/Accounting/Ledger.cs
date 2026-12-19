@@ -40,6 +40,14 @@ public interface IReadOnlyLedger
     /// <summary>The correction of the voucher with a number, or null while it is not corrected.</summary>
     Voucher? CorrectionOf(int number);
 
+    /// <summary>
+    /// The voucher that cancels out the voucher with a number, or null while none does. A correction reverses every line
+    /// of the voucher it corrects, so the vouchers of a chain of corrections pair up from the first: the first with the
+    /// second, the third with the fourth, and so on. A last voucher left over has no counterpart: it books the first
+    /// voucher's lines.
+    /// </summary>
+    Voucher? CounterpartOf(int number);
+
     /// <summary>The balance of an account: its opening balance plus debits minus credits of all booked vouchers.</summary>
     Money Balance(string accountNumber);
 
@@ -148,6 +156,23 @@ public sealed class Ledger : IReadOnlyLedger
 
     public Voucher? CorrectionOf(int number) => _vouchers.Find(v => v.CorrectsNumber == number);
 
+    public Voucher? CounterpartOf(int number)
+    {
+        var voucher = FindVoucher(number);
+        if (voucher is null)
+        {
+            return null;
+        }
+
+        // The second, fourth and so on of a chain pair with the voucher they correct, and the others with their correction.
+        if (voucher.CorrectsNumber is int corrected && PositionInChain(voucher) % 2 == 1)
+        {
+            return FindVoucher(corrected);
+        }
+
+        return CorrectionOf(number);
+    }
+
     public Money Balance(string accountNumber)
     {
         ArgumentNullException.ThrowIfNull(accountNumber);
@@ -173,13 +198,27 @@ public sealed class Ledger : IReadOnlyLedger
     private static SortedDictionary<string, Money> WithoutZeros(IReadOnlyDictionary<string, Money> balances) =>
         new(balances.Where(b => !b.Value.IsZero).ToDictionary(), StringComparer.Ordinal);
 
+    /// <summary>How many corrections lead to a voucher from the first voucher of its chain: 0 for one that corrects nothing.</summary>
+    private int PositionInChain(Voucher voucher)
+    {
+        var corrections = 0;
+        Voucher? current = voucher;
+        while (current?.CorrectsNumber is int corrected)
+        {
+            corrections++;
+            current = FindVoucher(corrected);
+        }
+
+        return corrections;
+    }
+
     /// <summary>Books a draft with the next number, unless it breaks a rule.</summary>
     /// <param name="draft">The voucher to book.</param>
     /// <param name="ruleErrors">The rules the draft breaks, from <see cref="VoucherValidator"/>.</param>
     /// <param name="correctsNumber">The voucher it corrects, if it is a correction.</param>
     private BookingResult BookChecked(VoucherDraft draft, IEnumerable<VoucherError> ruleErrors, int? correctsNumber)
     {
-        var errors = ruleErrors.Concat(CorrectionErrors(correctsNumber)).ToList();
+        var errors = ruleErrors.Concat(CorrectionErrors(correctsNumber, draft.Lines)).ToList();
         if (errors.Count > 0)
         {
             return BookingResult.Refused(errors);
@@ -199,7 +238,7 @@ public sealed class Ledger : IReadOnlyLedger
         }
 
         var draft = new VoucherDraft(voucher.Date, voucher.Description, voucher.Lines);
-        var errors = VoucherValidator.ValidateRestored(draft, Chart, FiscalYear).Concat(CorrectionErrors(voucher.CorrectsNumber)).ToList();
+        var errors = VoucherValidator.ValidateRestored(draft, Chart, FiscalYear).Concat(CorrectionErrors(voucher.CorrectsNumber, voucher.Lines)).ToList();
         if (errors.Count > 0)
         {
             throw new InvalidBooksException(voucher.Number, errors[0]);
@@ -208,21 +247,30 @@ public sealed class Ledger : IReadOnlyLedger
         _vouchers.Add(voucher);
     }
 
-    /// <summary>A correction must point to an earlier voucher, and a voucher can be corrected only once.</summary>
-    private IEnumerable<VoucherError> CorrectionErrors(int? correctsNumber)
+    /// <summary>
+    /// A correction must point to an earlier voucher, a voucher can be corrected only once, and a correction reverses
+    /// every line of the voucher it corrects, so that the two cancel out (<see cref="CounterpartOf"/>).
+    /// </summary>
+    private IEnumerable<VoucherError> CorrectionErrors(int? correctsNumber, IEnumerable<VoucherLine> lines)
     {
         if (correctsNumber is not int number)
         {
             return [];
         }
 
-        if (FindVoucher(number) is null)
+        var corrected = FindVoucher(number);
+        if (corrected is null)
         {
             return [new VoucherError(VoucherErrorKind.CorrectedVoucherNotFound)];
         }
 
-        return CorrectionOf(number) is not null
-            ? [new VoucherError(VoucherErrorKind.VoucherAlreadyCorrected)]
-            : [];
+        if (CorrectionOf(number) is not null)
+        {
+            return [new VoucherError(VoucherErrorKind.VoucherAlreadyCorrected)];
+        }
+
+        return lines.SequenceEqual(corrected.ReversedLines())
+            ? []
+            : [new VoucherError(VoucherErrorKind.CorrectionDoesNotReverse)];
     }
 }

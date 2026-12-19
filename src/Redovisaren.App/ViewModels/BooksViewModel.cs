@@ -35,12 +35,18 @@ public sealed class BooksViewModel : ObservableObject
         _file = file;
         Backup = backup;
 
-        // The reports show the fiscal year that vouchers are booked in. They share the days they show, and only the
-        // report on the screen is read again when the days change: the other is read when it is chosen.
-        var period = new ReportPeriodForm(file.CurrentFiscalYear());
+        // The reports show the fiscal year that vouchers are booked in. The dagbok and the huvudbok share the days they
+        // show. The VAT report has days of its own, the whole fiscal year to begin with, so that days chosen to compare
+        // a bank statement are never declared by mistake. Only the report on the screen is read again when its days
+        // change: another is read when it is chosen.
+        var year = file.CurrentFiscalYear();
+        var period = new ReportPeriodForm(year);
         var journal = new JournalViewModel(file, period, ShowVoucher);
         var generalLedger = new GeneralLedgerViewModel(file, period, ShowVoucher);
-        period.Changed += (_, _) => (Section as ReportViewModel)?.Refresh();
+        var vatPeriod = new ReportPeriodForm(year);
+        var vatReport = new VatReportViewModel(file, vatPeriod, ShowVoucher);
+        period.Changed += RefreshShownReport;
+        vatPeriod.Changed += RefreshShownReport;
 
         _vouchers = new BooksSection(Strings.Vouchers, () => new VouchersViewModel(file, dialogs));
         Sections =
@@ -48,6 +54,7 @@ public sealed class BooksViewModel : ObservableObject
             _vouchers,
             BooksSection.Kept(Strings.Journal, journal, journal.Refresh),
             BooksSection.Kept(Strings.GeneralLedger, generalLedger, generalLedger.Refresh),
+            BooksSection.Kept(Strings.VatReport, vatReport, vatReport.Refresh),
             new BooksSection(Strings.OpeningBalances, () => new OpeningBalancesViewModel(file)),
             new BooksSection(Strings.ChartOfAccounts, () => new ChartViewModel(file)),
             new BooksSection(Strings.Settings, () => new SettingsViewModel(file, saved: () => OnPropertyChanged(nameof(CompanyName)))),
@@ -84,8 +91,8 @@ public sealed class BooksViewModel : ObservableObject
 
     /// <summary>
     /// The page of the chosen part: a <see cref="VouchersViewModel"/>, the <see cref="JournalViewModel"/>, the
-    /// <see cref="GeneralLedgerViewModel"/>, an <see cref="OpeningBalancesViewModel"/>, a <see cref="ChartViewModel"/>,
-    /// a <see cref="SettingsViewModel"/> or the <see cref="BackupViewModel"/>.
+    /// <see cref="GeneralLedgerViewModel"/>, the <see cref="VatReportViewModel"/>, an <see cref="OpeningBalancesViewModel"/>,
+    /// a <see cref="ChartViewModel"/>, a <see cref="SettingsViewModel"/> or the <see cref="BackupViewModel"/>.
     /// </summary>
     public ObservableObject Section
     {
@@ -94,6 +101,9 @@ public sealed class BooksViewModel : ObservableObject
     }
 
     public ICommand CloseCommand { get; }
+
+    /// <summary>Reads the report on the screen again, when the days it shows have changed.</summary>
+    private void RefreshShownReport(object? sender, EventArgs e) => (Section as ReportViewModel)?.Refresh();
 
     /// <summary>Shows a voucher that a report opens: on the vouchers page, chosen in the list, with its documents.</summary>
     private void ShowVoucher(int number)

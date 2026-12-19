@@ -51,7 +51,11 @@ public sealed record Voucher
     /// <summary>The voucher's amount, as a list of vouchers shows it: the sum of its debits, which is also the sum of its credits.</summary>
     public Money Total => DebitCredit.Sum(Lines.Select(l => l.Amount)).Debit;
 
-    /// <summary>The lines of a correction: every line again, with the opposite amount and the same VAT facts.</summary>
+    /// <summary>
+    /// The lines of a correction: every line again, in the same order, with the opposite amount and the same VAT facts.
+    /// Books read back are refused when a correction has other lines, so a change here would lock out every file that
+    /// holds a correction.
+    /// </summary>
     public IEnumerable<VoucherLine> ReversedLines() => Lines.Select(l => new VoucherLine(l.AccountNumber, -l.Amount, l.Vat));
 
     /// <summary>

@@ -105,14 +105,12 @@ public static class SimpleEntryBuilder
 
         // Expense: the cost and the deductible VAT are debits, the payment a credit.
         // Income: the payment is a debit, the income and the VAT owed are credits.
-        var expense = entry.Direction == EntryDirection.Expense;
-        var vatAccount = expense ? vatAccounts.InputVatAccount : vatAccounts.OutputVatAccount;
-        var vatRole = expense ? VatLineRole.InputVat : VatLineRole.OutputVat;
+        var vatRole = entry.Direction == EntryDirection.Expense ? VatLineRole.InputVat : VatLineRole.OutputVat;
 
         var lines = new List<VoucherLine> { AccountLine(entry, entry.Amount - vat, new VatTag(entry.VatCode, percent, VatLineRole.Base)) };
         if (!vat.IsZero)
         {
-            lines.Add(new VoucherLine(vatAccount, ForDirection(entry, vat), new VatTag(entry.VatCode, percent, vatRole)));
+            lines.Add(VatLine(vatAccounts, ForDirection(entry, vat), new VatTag(entry.VatCode, percent, vatRole)));
         }
 
         lines.Add(CounterLine(entry));
@@ -127,8 +125,8 @@ public static class SimpleEntryBuilder
         var lines = new List<VoucherLine> { AccountLine(entry, entry.Amount, new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.Base)) };
         if (!vat.IsZero)
         {
-            lines.Add(new VoucherLine(vatAccounts.InputVatAccount, vat, new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.InputVat)));
-            lines.Add(new VoucherLine(vatAccounts.OutputVatAccount, -vat, new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.OutputVat)));
+            lines.Add(VatLine(vatAccounts, vat, new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.InputVat)));
+            lines.Add(VatLine(vatAccounts, -vat, new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.OutputVat)));
         }
 
         lines.Add(CounterLine(entry));
@@ -138,6 +136,10 @@ public static class SimpleEntryBuilder
     /// <summary>The line on the cost or income account.</summary>
     private static VoucherLine AccountLine(SimpleEntry entry, Money amount, VatTag? vat) =>
         new(entry.AccountNumber, ForDirection(entry, amount), vat);
+
+    /// <summary>A line of VAT, on the VAT account of its role.</summary>
+    private static VoucherLine VatLine(VatAccounts vatAccounts, Money amount, VatTag vat) =>
+        new(vatAccounts.AccountFor(vat.Role), amount, vat);
 
     /// <summary>The line where the whole amount was paid from or received to, on the opposite side.</summary>
     private static VoucherLine CounterLine(SimpleEntry entry) =>

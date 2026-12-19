@@ -43,9 +43,28 @@ Källor: [anvisning 48654, Den åländska skattegränsen i mervärdesbeskattning
 
 ### Fälten i momsdeklarationen
 
-Skatt på inhemsk försäljning enligt skattesatserna; Moms på varuinköp från andra EU-länder; Moms på inköp av tjänster från andra EU-länder; Moms på import av varor från områden utanför EU; Moms på inköp av byggtjänster och metallskrot; Moms som ska dras av för skatteperioden; Moms att betala / Moms som berättigar till återbäring; Omsättning enligt 0-skattesats; Varuförsäljningar till andra EU-länder; Försäljningar av tjänster till andra EU-länder; Varuinköp från andra EU-länder; Inköp av tjänster från andra EU-länder; Import av varor från områden utanför EU; Försäljningar och inköp av byggtjänster och metallskrot.
+Momsdeklarationen i MinSkatt har fem delar, i den här ordningen. Inom parentes står fältets kod i Skatteförvaltningens postbeskrivning. **Kontrollerad** 18.12.2026.
 
-**Att kontrollera** mot den aktuella deklarationen i MinSkatt innan momsrapporten byggs (listan kommer från en äldre anvisning).
+1. **Skatt på inhemsk försäljning enligt skattesatserna**, uppdelad per skattesats: 25,5 % (301, även 24 %), 13,5 % (302, även 14 %) och 10 % (303). Hit hör också momsen på tjänster som köpts från en säljare utanför Finland med omvänd skattskyldighet.
+2. **Moms på inköp och import**: Moms på varuinköp från andra EU-länder (305), Moms på inköp av tjänster från andra EU-länder (306), Moms på import av varor från områden utanför EU (304) och Moms på inköp av byggtjänster och metallskrot (318).
+3. **Moms som ska dras av**: Moms som ska dras av för skatteperioden (307), det sammanlagda beloppet av de avdragbara momserna, också den moms som betalats på grund av omvänd skattskyldighet.
+4. **Moms att betala eller moms som berättigar till återbäring** (308): skatterna i del 1 och 2 minus momsen som ska dras av. Ett negativt belopp berättigar till återbäring. MinSkatt räknar ut beloppet själv.
+5. **Försäljningar, inköp och importer**: Omsättning enligt 0-skattesats (309), Varuförsäljningar till andra EU-länder (311), Försäljningar av tjänster till andra EU-länder (312), Varuinköp från andra EU-länder (313), Inköp av tjänster från andra EU-länder (314), Import av varor från områden utanför EU (310), Försäljningar av byggtjänster och metallskrot (319) och Inköp av byggtjänster och metallskrot (320).
+
+Fälten för lättnad vid nedre gränsen (315–317) och för kontantprincipen gäller bara skatteperioder till och med 12/2024.
+
+Källor: [vero.fi, Deklarera och betala moms](https://vero.fi/sv/foretag-och-samfund/skatter-och-avgifter/momsbeskattning/deklarera-och-betala-moms/) (uppdaterad 1.1.2026), för delarna, ordningen och vad som hör till varje fält, och [Skatteförvaltningens postbeskrivning VSRALVKV](https://vero.fi/contentassets/ef5905e0f5b74bcba89aa9ba9c34015d/skatteforvaltningen_postbeskrivning_vsralvkv_290824.pdf) (version 1.10, 27.2.2026), för fältens namn och koder.
+
+### Momskoderna i momsrapporten
+
+| Momskod | Fält |
+|---|---|
+| Inhemsk försäljning | Utgående moms i fältet för sin skattesats (301–303). |
+| Inhemskt köp | Ingående moms i Moms som ska dras av för skatteperioden (307). |
+| Tjänst köpt från utlandet | Samma belopp både i fältet för sin skattesats (301–303) och i Moms som ska dras av för skatteperioden (307), enligt avsnittet om Åland ovan. Fälten för inköp av tjänster från andra EU-länder (306 och 314) används inte. |
+| Ingen moms | Inget fält. |
+
+Programmet fyller inte i fälten för köp av varor från utlandet, import, försäljning utanför Finland, nollskattesats och byggtjänster, eftersom det inte har momskoder för sådana händelser. Momsrapporten säger det vid varje sådant fält.
 
 ## Inkomstskatt för aktiebolaget
 

@@ -1,0 +1,95 @@
+<UserControl x:Class="Redovisaren.App.Views.VatReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:Redovisaren.App.Resources"
+             xmlns:vm="clr-namespace:Redovisaren.App.ViewModels"
+             xmlns:views="clr-namespace:Redovisaren.App.Views">
+    <UserControl.Resources>
+        <!-- The rows grouped by the parts of the VAT return, in the order of MinSkatt, so that each part gets a heading. -->
+        <CollectionViewSource x:Key="RowsBySection" Source="{Binding Rows}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Section" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+
+        <!--
+            The panel for the chosen row: its part of the return, its name, what it holds or why it is empty, and the
+            vouchers behind its amount, which take the height that is left and scroll. The command that opens a voucher
+            belongs to the page, not to the row.
+        -->
+        <DataTemplate DataType="{x:Type vm:VatReportRow}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Style="{StaticResource Hint}" Margin="0" Text="{Binding Section}" />
+                    <TextBlock Style="{StaticResource SectionHeading}" Margin="0,2,0,8" TextWrapping="Wrap" Text="{Binding Name}" />
+                    <TextBlock Style="{StaticResource Paragraph}" Text="{Binding Explanation}" />
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,10,0,0" Text="{x:Static res:Strings.OpenVoucherHint}"
+                           Visibility="{Binding HasEntries, Converter={StaticResource VisibleWhenTrue}}" />
+                <DataGrid CanUserSortColumns="False" ItemsSource="{Binding Entries}"
+                          Visibility="{Binding HasEntries, Converter={StaticResource VisibleWhenTrue}}"
+                          views:RowOpening.Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          AutomationProperties.Name="{x:Static res:Strings.VatEntriesName}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.VoucherNumberColumn}" Binding="{Binding VoucherNumber}" />
+                        <DataGridTextColumn Width="Auto" Header="{x:Static res:Strings.DateColumn}" Binding="{Binding Date}" />
+                        <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
+                                            ElementStyle="{StaticResource WrappingCell}" />
+                        <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}"
+                                            HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!--
+        The list of fields gets the width that the panel leaves, and the panel as much as the list, up to a width where
+        a voucher's description has room.
+    -->
+    <Grid Margin="24,20">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="300" />
+            <ColumnDefinition Width="24" />
+            <ColumnDefinition Width="*" MinWidth="300" MaxWidth="480" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.ColumnSpan="3" Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.VatReport}" />
+        <ContentControl Grid.Row="1" Grid.ColumnSpan="3" Focusable="False" Content="{Binding Period}" />
+        <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
+            <TextBlock Style="{StaticResource Paragraph}" Text="{x:Static res:Strings.VatReportReminder}" />
+            <TextBlock Style="{StaticResource Note}" Text="{Binding PeriodNote}" />
+            <TextBlock Style="{StaticResource Error}" Margin="0,0,0,8" Text="{Binding UnplacedNote}" />
+            <TextBlock Style="{StaticResource Error}" Margin="0,0,0,8" Text="{Binding DifferenceNote}" />
+        </StackPanel>
+
+        <!--
+            Each part of the return has a heading across the list, and under it the part's fields as MinSkatt names
+            them, with the amount to type in. A field that the program does not fill in has no amount. The tax to pay
+            is in bold. The comparison with the VAT accounts comes last.
+        -->
+        <DataGrid Grid.Row="3" CanUserSortColumns="False" RowStyle="{StaticResource ReportRow}"
+                  ItemsSource="{Binding Source={StaticResource RowsBySection}}" SelectedItem="{Binding Selected}"
+                  AutomationProperties.Name="{x:Static res:Strings.VatReport}">
+            <DataGrid.GroupStyle>
+                <GroupStyle HeaderTemplate="{StaticResource GroupHeading}" />
+            </DataGrid.GroupStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Width="*" Header="{x:Static res:Strings.VatFieldColumn}" Binding="{Binding Name}"
+                                    ElementStyle="{StaticResource WrappingCell}" />
+                <DataGridTextColumn Width="{StaticResource AmountColumnWidth}" Header="{x:Static res:Strings.AmountColumn}" Binding="{Binding Amount}"
+                                    HeaderStyle="{StaticResource AmountHeading}" ElementStyle="{StaticResource AmountCell}" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Only one of the two shows: the hint while no row is chosen, the panel once one is. -->
+        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource SubtleNote}" Text="{Binding PanelHint}" />
+        <ContentControl Grid.Row="3" Grid.Column="2" Focusable="False" Content="{Binding Selected}" />
+    </Grid>
+</UserControl>

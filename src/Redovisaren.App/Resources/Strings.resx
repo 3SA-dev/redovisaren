@@ -252,7 +252,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Inställningar</value>
   </data>
   <data name="ComingLater" xml:space="preserve">
-    <value>Momsrapport, resultaträkning och balansräkning kommer i senare versioner.</value>
+    <value>Resultaträkning och balansräkning kommer i senare versioner.</value>
   </data>
   <data name="OpeningBalances" xml:space="preserve">
     <value>Ingående balanser</value>
@@ -832,5 +832,131 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="BalanceSignHint" xml:space="preserve">
     <value>Ett saldo under noll är ett kreditsaldo, till exempel en skuld eller försäljning.</value>
+  </data>
+  <data name="VatReport" xml:space="preserve">
+    <value>Momsrapport</value>
+  </data>
+  <data name="VatReportReminder" xml:space="preserve">
+    <value>Kontrollera beloppen själv innan du deklarerar. Programmet skickar inget till Skatteförvaltningen, utan du skriver in beloppen i momsdeklarationen i MinSkatt.</value>
+  </data>
+  <data name="VatFieldColumn" xml:space="preserve">
+    <value>Fält</value>
+  </data>
+  <data name="VatEntriesName" xml:space="preserve">
+    <value>Verifikat bakom beloppet</value>
+  </data>
+  <data name="ChooseVatField" xml:space="preserve">
+    <value>Välj ett fält i listan för att se verifikaten bakom beloppet.</value>
+  </data>
+  <data name="VatSectionDomesticSalesTax" xml:space="preserve">
+    <value>Skatt på inhemsk försäljning enligt skattesatserna</value>
+  </data>
+  <data name="VatSectionPurchaseAndImportTax" xml:space="preserve">
+    <value>Moms på inköp och import</value>
+  </data>
+  <data name="VatSectionDeductibleTax" xml:space="preserve">
+    <value>Moms som ska dras av</value>
+  </data>
+  <data name="VatSectionTaxToPay" xml:space="preserve">
+    <value>Moms att betala eller moms som berättigar till återbäring</value>
+  </data>
+  <data name="VatSectionSalesPurchasesAndImports" xml:space="preserve">
+    <value>Försäljningar, inköp och importer</value>
+  </data>
+  <data name="VatSectionAccountChecks" xml:space="preserve">
+    <value>Momskontonas skillnad mot momskoderna</value>
+  </data>
+  <data name="VatRatesJoin" xml:space="preserve">
+    <value> eller </value>
+  </data>
+  <data name="VatFieldEuGoodsPurchaseTax" xml:space="preserve">
+    <value>Moms på varuinköp från andra EU-länder</value>
+  </data>
+  <data name="VatFieldEuServicePurchaseTax" xml:space="preserve">
+    <value>Moms på inköp av tjänster från andra EU-länder</value>
+  </data>
+  <data name="VatFieldImportTax" xml:space="preserve">
+    <value>Moms på import av varor från områden utanför EU</value>
+  </data>
+  <data name="VatFieldConstructionPurchaseTax" xml:space="preserve">
+    <value>Moms på inköp av byggtjänster och metallskrot</value>
+  </data>
+  <data name="VatFieldDeductibleTax" xml:space="preserve">
+    <value>Moms som ska dras av för skatteperioden</value>
+  </data>
+  <data name="VatFieldTaxToPay" xml:space="preserve">
+    <value>Skatt att betala</value>
+  </data>
+  <data name="VatFieldTaxToGetBack" xml:space="preserve">
+    <value>Skatt som berättigar till återbäring</value>
+  </data>
+  <data name="VatFieldZeroRateSales" xml:space="preserve">
+    <value>Omsättning enligt 0-skattesats</value>
+  </data>
+  <data name="VatFieldEuGoodsSales" xml:space="preserve">
+    <value>Varuförsäljningar till andra EU-länder</value>
+  </data>
+  <data name="VatFieldEuServiceSales" xml:space="preserve">
+    <value>Försäljningar av tjänster till andra EU-länder</value>
+  </data>
+  <data name="VatFieldEuGoodsPurchases" xml:space="preserve">
+    <value>Varuinköp från andra EU-länder</value>
+  </data>
+  <data name="VatFieldEuServicePurchases" xml:space="preserve">
+    <value>Inköp av tjänster från andra EU-länder</value>
+  </data>
+  <data name="VatFieldImports" xml:space="preserve">
+    <value>Import av varor från områden utanför EU</value>
+  </data>
+  <data name="VatFieldConstructionSales" xml:space="preserve">
+    <value>Försäljningar av byggtjänster och metallskrot</value>
+  </data>
+  <data name="VatFieldConstructionPurchases" xml:space="preserve">
+    <value>Inköp av byggtjänster och metallskrot</value>
+  </data>
+  <data name="VatSalesTaxExplanation" xml:space="preserve">
+    <value>Utgående moms på försäljning i Finland och momsen på tjänster som köpts från utlandet, med den här skattesatsen.</value>
+  </data>
+  <data name="VatDeductibleTaxExplanation" xml:space="preserve">
+    <value>Ingående moms på inköp i Finland och momsen på tjänster som köpts från utlandet.</value>
+  </data>
+  <data name="VatNoEntries" xml:space="preserve">
+    <value>Programmet har inte fört någon moms inom perioden till fältet.</value>
+  </data>
+  <data name="VatTaxToPayExplanation" xml:space="preserve">
+    <value>Skatten på försäljning och på tjänster som köpts från utlandet, minus momsen som ska dras av. Ett belopp under noll berättigar till återbäring. MinSkatt räknar ut beloppet själv, så kontrollera att det blir detsamma där.</value>
+  </data>
+  <data name="VatNotForAlandExplanation" xml:space="preserve">
+    <value>Ett bolag som bara är etablerat på Åland lämnar fältet tomt. Tjänster som köpts från andra EU-länder redovisas som köp från länder utanför EU: momsen ingår i fältet för sin skattesats och i momsen som ska dras av.</value>
+  </data>
+  <data name="VatNotSupportedExplanation" xml:space="preserve">
+    <value>Programmet fyller inte i fältet, eftersom det inte har någon momskod för sådana händelser. Har bolaget haft sådana under perioden ingår de inte i rapporten, och då räknar du ut beloppet själv.</value>
+  </data>
+  <data name="VatAccountAgrees" xml:space="preserve">
+    <value>Kontot stämmer med momskoderna under perioden.</value>
+  </data>
+  <data name="VatAccountDiffers" xml:space="preserve">
+    <value>Kontot har ändrats med {0} under perioden, och momskoderna ger {1}, så skillnaden är {2}.</value>
+  </data>
+  <data name="VatAccountChangedAsVatCodes" xml:space="preserve">
+    <value>Kontot har ändrats med {0} under perioden, lika mycket som momskoderna ger, men inte i varje verifikat.</value>
+  </data>
+  <data name="VatAccountCorrectedVouchers" xml:space="preserve">
+    <value>Verifikat {0} är rättade eller rättelser och behöver inte rättas igen.</value>
+  </data>
+  <data name="VatAccountPairedOutsideThePeriod" xml:space="preserve">
+    <value>Verifikat {0} hör ihop med en rättelse eller ett rättat verifikat utanför perioden och behöver inte rättas igen.</value>
+  </data>
+  <data name="VatAccountDifferenceAdvice" xml:space="preserve">
+    <value>Verifikaten nedan har rader på kontot utan momskod eller rader med momskod på ett annat konto. Är det moms på ett köp eller en försäljning, rätta verifikatet och bokför det på nytt med momskod, så att momsen kommer med i fälten. En betalning av moms ska inte ha någon momskod. Ett belopp under noll är kredit.</value>
+  </data>
+  <data name="VatAccountsDifferNote" xml:space="preserve">
+    <value>Momskontona stämmer inte med momskoderna i alla verifikat. Se skillnaderna sist i listan.</value>
+  </data>
+  <data name="VatNotWholeTaxPeriod" xml:space="preserve">
+    <value>Skatteperioden för momsen är kalenderåret, och datumen ovan är inte ett helt kalenderår. Beloppen gäller bara de dagarna.</value>
+  </data>
+  <data name="VatUnplacedNote" xml:space="preserve">
+    <value>Ingen moms på verifikat {0} ingår i rapporten, eftersom programmet inte kan föra en del av den till något fält. Den momsen räknar du ut själv.</value>
   </data>
 </root>

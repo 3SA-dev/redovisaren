@@ -167,15 +167,19 @@
                     A group of rows in a list, such as an account in the huvudbok. WPF's own template for a group
                     moves its rows 5 pixels to the right. WPF moves the column headings with them only in a list with
                     row headings, which these lists do not have (HeadersVisibility below), so the rows would be out of
-                    line with the headings and the end of the last column out of sight. This is the same template
+                    line with the headings and the end of the last column out of sight. This is WPF's template
                     without the move. WPF finds the group's heading by its name when it makes only the rows in sight.
+                    The heading is at most as wide as the part of the list in sight, and starts at its left edge, so
+                    that a long heading wraps onto another line instead of making the list wider than the rows and
+                    being cut off.
                 -->
                 <Style TargetType="GroupItem">
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="GroupItem">
                                 <StackPanel>
-                                    <ContentPresenter x:Name="PART_Header" />
+                                    <ContentPresenter x:Name="PART_Header" HorizontalAlignment="Left"
+                                                      MaxWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" />
                                     <ItemsPresenter />
                                 </StackPanel>
                             </ControlTemplate>
@@ -221,6 +225,10 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- The heading across a list above a group of its rows, such as an account in the huvudbok. -->
+        <DataTemplate x:Key="GroupHeading">
+            <TextBlock Style="{StaticResource SectionHeading}" Margin="6,16,6,6" TextWrapping="Wrap" Text="{Binding Name}" />
+        </DataTemplate>
 
         <!-- The pages. The window shows a view model, and these templates say how each one looks. -->
         <DataTemplate DataType="{x:Type vm:StartViewModel}">
@@ -241,6 +249,9 @@
         <DataTemplate DataType="{x:Type vm:GeneralLedgerViewModel}">
             <views:GeneralLedgerView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:VatReportViewModel}">
+            <views:VatReportView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:OpeningBalancesViewModel}">
             <views:OpeningBalancesView />
         </DataTemplate>
@@ -258,9 +269,8 @@
         </DataTemplate>
 
         <!--
-            The days that a report shows, at the top of the dagbok and the huvudbok: the two dates, Visa and Hela
-            räkenskapsperioden, why the dates cannot be shown, and the days that the report shows. Enter in a date
-            field shows the dates.
+            The days that a report shows, at the top of the report: the two dates, Visa and Hela räkenskapsperioden,
+            why the dates cannot be shown, and the days that the report shows. Enter in a date field shows the dates.
         -->
         <DataTemplate DataType="{x:Type vm:ReportPeriodForm}">
             <StackPanel>

@@ -19,11 +19,15 @@ public sealed class Journal
         }
 
         Vouchers = [.. ledger.Vouchers.Where(v => period.Contains(v.Date)).OrderBy(v => v.Date).ThenBy(v => v.Number)];
-        Sums = DebitCredit.Sum(Vouchers.SelectMany(v => v.Lines).Select(l => l.Amount));
+        Lines = [.. Vouchers.SelectMany(voucher => voucher.Lines, (voucher, line) => (Voucher: voucher, Line: line))];
+        Sums = DebitCredit.Sum(Lines.Select(entry => entry.Line.Amount));
     }
 
     /// <summary>The vouchers dated in the period, by date and then by number.</summary>
     public IReadOnlyList<Voucher> Vouchers { get; }
+
+    /// <summary>The lines of the vouchers, each with its voucher, in the order of the vouchers.</summary>
+    public IReadOnlyList<(Voucher Voucher, VoucherLine Line)> Lines { get; }
 
     /// <summary>The debits and the credits of all the vouchers. They are equal, since every voucher balances.</summary>
     public (Money Debit, Money Credit) Sums { get; }
