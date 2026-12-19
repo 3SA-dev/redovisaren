@@ -48,8 +48,7 @@ public sealed class RememberedPath(string storePath)
 public sealed record RememberedPaths(RememberedPath RecentFile, RememberedPath BackupFolder)
 {
     /// <summary>What the program remembers for the Windows user who runs it.</summary>
-    public static RememberedPaths ForCurrentUser() =>
-        In(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Redovisaren"));
+    public static RememberedPaths ForCurrentUser() => In(ProgramFolders.Remembered);
 
     /// <summary>What the program remembers in a folder of its own.</summary>
     public static RememberedPaths In(string folder) => new(
