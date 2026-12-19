@@ -63,12 +63,5 @@ public static class RowOpening
         }
     }
 
-    private static void Open(DataGrid list)
-    {
-        var row = list.SelectedItem;
-        if (GetCommand(list) is { } command && command.CanExecute(row))
-        {
-            command.Execute(row);
-        }
-    }
+    private static void Open(DataGrid list) => GetCommand(list)?.TryExecute(list.SelectedItem);
 }
