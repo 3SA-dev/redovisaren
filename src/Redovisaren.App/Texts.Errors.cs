@@ -48,6 +48,7 @@ public static partial class Texts
         (SettingsErrorKind.UnknownAccount, _) => Format(Strings.SettingsUnknownAccount, error.AccountNumber),
         (SettingsErrorKind.InactiveAccount, _) => Format(Strings.SettingsInactiveAccount, error.AccountNumber),
         (SettingsErrorKind.NoPaymentMethods, _) => Strings.SettingsNoPaymentMethods,
+        (SettingsErrorKind.VatCodeDoesNotFitAccount, _) => Strings.VatCodeDoesNotFitAccount,
         _ => throw new ArgumentOutOfRangeException(nameof(error)),
     };
 

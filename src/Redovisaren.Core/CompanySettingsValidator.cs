@@ -1,12 +1,13 @@
 using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
 
 namespace Redovisaren.Core;
 
 public static class CompanySettingsValidator
 {
     /// <summary>
-    /// Everything that stops the settings from being used with a chart, in the order of the settings: the company, the
-    /// VAT accounts, the payment methods and the templates.
+    /// Everything that stops the settings from being used with a chart, part by part in the order of the settings: the
+    /// company, the VAT accounts, the payment methods and the templates.
     /// </summary>
     public static IReadOnlyList<SettingsError> Validate(CompanySettings settings, ChartOfAccounts chart)
     {
@@ -36,7 +37,24 @@ public static class CompanySettingsValidator
             chart,
             SettingsPart.Templates,
             [.. settings.Templates.Select(template => (template.Name, new[] { template.AccountNumber, template.CounterAccountNumber }))]));
+        errors.AddRange(TemplateVatErrors(chart, settings.Templates));
         return errors;
+    }
+
+    /// <summary>
+    /// A template's VAT code must fit the type of its account (see <see cref="EntryVat.Fits"/>), or every receipt filled
+    /// in from it would be refused. An account that is not in the chart is an error of its own.
+    /// </summary>
+    private static IEnumerable<SettingsError> TemplateVatErrors(ChartOfAccounts chart, IReadOnlyList<EntryTemplate> templates)
+    {
+        for (var i = 0; i < templates.Count; i++)
+        {
+            var template = templates[i];
+            if (chart.TryGet(template.AccountNumber, out var account) && !EntryVat.Fits(template.VatCode, account.Type))
+            {
+                yield return new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, i, template.AccountNumber);
+            }
+        }
     }
 
     /// <summary>

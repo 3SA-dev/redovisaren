@@ -87,6 +87,28 @@ public class CompanySettingsTests
     }
 
     [Fact]
+    public void RefusesATemplateWhoseVatCodeDoesNotFitItsAccount()
+    {
+        var settings = Settings() with
+        {
+            Templates =
+            [
+                ServiceTemplate("Molntjänst"),
+                ServiceTemplate("Provision") with { AccountNumber = Sales },
+                ServiceTemplate("Konsultarvode") with { VatCode = VatCode.DomesticSale },
+                ServiceTemplate("Bankavgift") with { AccountNumber = Sales, VatCode = VatCode.None },
+            ],
+        };
+
+        Assert.Equal(
+            [
+                new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 1, Sales),
+                new SettingsError(SettingsErrorKind.VatCodeDoesNotFitAccount, SettingsPart.Templates, 2, ItServices),
+            ],
+            CompanySettingsValidator.Validate(settings, Chart()));
+    }
+
+    [Fact]
     public void ATemplatesPaymentMethodIsTheOneThatGoesThroughItsCounterAccount()
     {
         var settings = Settings();

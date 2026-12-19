@@ -162,7 +162,8 @@ public sealed class ChartViewModel : ObservableObject
     {
         if (errors.Count > 0)
         {
-            EditProblem = Texts.Format(Strings.AccountNeededBySettings, number);
+            var neededFor = errors[0].Kind == SettingsErrorKind.VatCodeDoesNotFitAccount ? Strings.AccountTypeNeededByTemplate : Strings.AccountNeededBySettings;
+            EditProblem = Texts.Format(neededFor, number);
         }
 
         return errors.Count > 0;

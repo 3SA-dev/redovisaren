@@ -371,6 +371,9 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="AccountNeededBySettings" xml:space="preserve">
     <value>Inställningarna använder konto {0} som momskonto, för ett betalsätt eller i en mall, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först, eller ta bort mallen där.</value>
   </data>
+  <data name="AccountTypeNeededByTemplate" xml:space="preserve">
+    <value>En mall under Inställningar använder konto {0} med en momskod som inte passar den nya typen. Behåll typen, eller ta bort mallen först.</value>
+  </data>
   <data name="StatementLineLabel" xml:space="preserve">
     <value>_Rad i bokslutet</value>
   </data>

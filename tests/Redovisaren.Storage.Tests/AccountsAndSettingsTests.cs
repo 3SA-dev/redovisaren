@@ -160,6 +160,26 @@ public sealed class AccountsAndSettingsTests : IDisposable
     }
 
     [Fact]
+    public void AnAccountKeepsATypeThatTheVatCodesOfItsTemplatesFit()
+    {
+        var path = CreateAndClose(_folder, file =>
+        {
+            file.AddAccount(new Account("6810", "Molntjänster", AccountType.Expense));
+            Assert.Empty(file.UpdateSettings(file.Settings().WithTemplate(ServiceTemplate("Molntjänst") with { AccountNumber = "6810" })));
+
+            Assert.Contains(
+                file.UpdateAccount("6810", new Account("6810", "Molntjänster", AccountType.Revenue)),
+                e => e is { Kind: SettingsErrorKind.VatCodeDoesNotFitAccount, Part: SettingsPart.Templates, Index: 0, AccountNumber: "6810" });
+            Assert.Empty(file.UpdateAccount("6810", new Account("6810", "Molntjänster", AccountType.Asset)));
+        });
+
+        using var reopened = BookkeepingFile.Open(path);
+
+        Assert.True(reopened.Chart().TryGet("6810", out var account));
+        Assert.Equal(AccountType.Asset, account.Type);
+    }
+
+    [Fact]
     public void ChangedSettingsAreKeptAndWrongOnesRefused()
     {
         var changed = Settings() with

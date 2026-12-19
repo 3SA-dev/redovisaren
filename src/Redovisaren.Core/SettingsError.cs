@@ -19,6 +19,12 @@ public enum SettingsErrorKind
 
     /// <summary>At least one payment method is needed to book anything.</summary>
     NoPaymentMethods,
+
+    /// <summary>
+    /// A template's VAT code does not fit the type of its account, such as VAT on sales on a cost account (see
+    /// <see cref="Entries.EntryVat.Fits"/>), so every receipt filled in from it would be refused.
+    /// </summary>
+    VatCodeDoesNotFitAccount,
 }
 
 /// <summary>The part of the company settings that an error is about, so that a form can show the error next to it.</summary>

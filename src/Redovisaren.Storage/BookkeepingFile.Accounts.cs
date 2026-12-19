@@ -53,7 +53,10 @@ public sealed partial class BookkeepingFile
     /// </summary>
     /// <param name="number">The account's number before the change.</param>
     /// <param name="changed">The account as it should be.</param>
-    /// <returns>What the change would break in the company settings: an account they use stays active.</returns>
+    /// <returns>
+    /// What the change would break in the company settings: an account they use stays active, and keeps a type that the
+    /// VAT codes of its templates fit.
+    /// </returns>
     /// <exception cref="ArgumentException">There is no such account, or another account has the new number.</exception>
     /// <exception cref="InvalidOperationException">The account is used, and the change would give it another number or type.</exception>
     public IReadOnlyList<SettingsError> UpdateAccount(string number, Account changed)
