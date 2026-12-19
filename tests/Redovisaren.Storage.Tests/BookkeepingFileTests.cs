@@ -1,7 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
-using Redovisaren.Core.Entries;
 using Redovisaren.Core.Vat;
 using static Redovisaren.Storage.Tests.TestFiles;
 using static Redovisaren.Tests.TestBooks;

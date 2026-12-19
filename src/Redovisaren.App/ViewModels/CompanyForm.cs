@@ -1,5 +1,6 @@
 using Redovisaren.Core;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Vat;
 
 namespace Redovisaren.App.ViewModels;
 

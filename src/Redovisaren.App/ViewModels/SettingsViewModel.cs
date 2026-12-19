@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Vat;
 using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;

@@ -1,5 +1,4 @@
 using Redovisaren.Core.Accounting;
-using Redovisaren.Core.Entries;
 using Redovisaren.Core.Vat;
 
 namespace Redovisaren.Core.Reports;
