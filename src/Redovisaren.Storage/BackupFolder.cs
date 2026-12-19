@@ -204,7 +204,7 @@ public sealed class BackupFolder
         {
             return Directory.GetFiles(Path, "*" + Extension);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (Files.IsAccessError(e))
         {
             throw new BackupException(BackupErrorKind.NoAccess, $"{Path} cannot be read.", e);
         }

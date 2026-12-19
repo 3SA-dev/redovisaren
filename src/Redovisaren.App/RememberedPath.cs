@@ -1,4 +1,5 @@
 using System.IO;
+using Redovisaren.Storage;
 
 namespace Redovisaren.App;
 
@@ -17,7 +18,7 @@ public sealed class RememberedPath(string storePath)
             var path = File.ReadAllText(storePath).Trim();
             return path.Length > 0 ? path : null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (Files.IsAccessError(e))
         {
             // Nothing stored yet, or the store cannot be read: the program goes on as if nothing were remembered.
             return null;
@@ -31,7 +32,7 @@ public sealed class RememberedPath(string storePath)
             Directory.CreateDirectory(Path.GetDirectoryName(storePath)!);
             File.WriteAllText(storePath, path);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (Files.IsAccessError(e))
         {
             // If it cannot be stored, the program has to be told again after the next start.
         }

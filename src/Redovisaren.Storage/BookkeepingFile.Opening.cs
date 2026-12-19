@@ -58,7 +58,7 @@ public sealed partial class BookkeepingFile
         {
             throw new BookkeepingFileException(BookkeepingFileErrorKind.AlreadyExists, $"A file already exists at {path}.");
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (Files.IsAccessError(e))
         {
             throw new BookkeepingFileException(BookkeepingFileErrorKind.NoAccess, $"No file can be made at {path}.", e);
         }
