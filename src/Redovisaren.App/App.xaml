@@ -181,7 +181,9 @@
             rows, instead of WPF's grey, and its border shows where it ends. It scrolls to its chosen row when it is
             shown and when another row is chosen, also by the program (see App.ScrollToChosenRow). It never chooses
             a row by itself: a list whose rows are grouped, such as the huvudbok, would otherwise choose its first row
-            each time it is shown, in place of the row that the owner chose before.
+            each time it is shown, in place of the row that the owner chose before. When rows are grouped, WPF makes
+            all of them at once unless it is told to make only those in sight, and a year of lines would then make the
+            list slow; such a list scrolls by pixels, so every list does.
         -->
         <Style TargetType="DataGrid">
             <Style.Resources>
@@ -220,6 +222,8 @@
             <Setter Property="CanUserResizeRows" Value="False" />
             <Setter Property="MinRowHeight" Value="28" />
             <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+            <Setter Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="True" />
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
             <EventSetter Event="Loaded" Handler="ScrollToChosenRow" />
             <EventSetter Event="SelectionChanged" Handler="ScrollToChosenRow" />
         </Style>

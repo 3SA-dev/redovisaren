@@ -28,11 +28,9 @@
         <!--
             Each account has a heading across the list, then its balance at the start, its lines, the sums and the
             balance at the end. The sums and the balance at the end are in bold. The description gets the width that
-            the other columns leave, and a long one wraps. When rows are grouped, WPF makes all of them at once unless
-            it is told to make only those in sight, and a year of lines would then make the list slow.
+            the other columns leave, and a long one wraps.
         -->
         <DataGrid Grid.Row="3" CanUserSortColumns="False" RowStyle="{StaticResource ReportRow}"
-                  VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
                   ItemsSource="{Binding Source={StaticResource RowsByAccount}}" SelectedItem="{Binding Selected}"
                   views:RowOpening.Command="{Binding OpenCommand}"
                   AutomationProperties.Name="{x:Static res:Strings.GeneralLedger}">
