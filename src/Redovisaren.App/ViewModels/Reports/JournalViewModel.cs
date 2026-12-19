@@ -18,7 +18,7 @@ public sealed record JournalRow(int? VoucherNumber, bool IsFirstLine, string? Da
     : ReportRow(IsTotal: VoucherNumber is null), IOpenableRow
 {
     /// <summary>The voucher that the line is on.</summary>
-    public RowTarget? Target => VoucherNumber is { } number ? new VoucherTarget(number) : null;
+    public RowTarget? Target => VoucherTarget.For(VoucherNumber);
 
     /// <summary>The voucher's number, on its first line only.</summary>
     public int? Number => IsFirstLine ? VoucherNumber : null;

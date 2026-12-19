@@ -28,7 +28,7 @@ public sealed record LedgerRow(
     : ReportRow(IsTotal), IOpenableRow
 {
     /// <summary>The voucher of the line.</summary>
-    public RowTarget? Target => VoucherNumber is { } number ? new VoucherTarget(number) : null;
+    public RowTarget? Target => VoucherTarget.For(VoucherNumber);
 
     /// <summary>The rows of an account: the balance at the start, each line, the sums and the balance at the end.</summary>
     /// <param name="account">The account in the huvudbok.</param>
