@@ -156,16 +156,14 @@ public sealed partial class BookkeepingFile : IDisposable
     /// Each revision is a new random value rather than a count, so that two files that went separate ways, such as
     /// a restored copy and the file it was copied from, never get the same revision for different books.
     /// </remarks>
-    public string Revision() =>
-        ReadRevision() ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no revision.");
+    public string Revision() => RequireInfo(RevisionKey);
 
     /// <summary>
     /// The file's id, which every copy of the file has too and which no booking or other change alters. A file that is
     /// restored from a copy gets an id of its own. The backup folder tells the copies of each file apart by the id, also
     /// when two files have the same name.
     /// </summary>
-    public string Id() =>
-        ReadId() ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no id.");
+    public string Id() => RequireInfo(IdKey);
 
     /// <summary>What the file holds, in short.</summary>
     public FileSummary Summary()

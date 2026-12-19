@@ -23,7 +23,7 @@ public sealed partial class BookkeepingFile
     {
         using var transaction = _connection.BeginTransaction();
         change(transaction);
-        WriteInfo(transaction, "revision", Guid.NewGuid().ToString("N"));
+        WriteInfo(transaction, RevisionKey, Guid.NewGuid().ToString("N"));
         transaction.Commit();
     }
 
