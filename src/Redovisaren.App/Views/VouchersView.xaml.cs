@@ -12,8 +12,15 @@ public partial class VouchersView : UserControl
         InitializeComponent();
         DataContextChanged += ListenToPage;
 
-        // The page opens with the form for a new voucher, ready to type in.
-        Loaded += (_, _) => FocusPanel();
+        // The page opens with the form for a new voucher, ready to type in, unless the owner goes through the parts of
+        // the books with the arrow keys and passes this page.
+        Loaded += (_, _) =>
+        {
+            if (!KeyboardFocus.IsChoosingPageWithKeys)
+            {
+                FocusPanel();
+            }
+        };
     }
 
     private void ListenToPage(object sender, DependencyPropertyChangedEventArgs e)
