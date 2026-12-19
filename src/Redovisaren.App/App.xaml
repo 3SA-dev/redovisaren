@@ -358,6 +358,8 @@
         <!--
             The days that a report shows, at the top of the report: the two dates, Visa and Hela räkenskapsperioden,
             why the dates cannot be shown, and the days that the report shows. Enter in a date field shows the dates.
+            The date fields keep their own height in the row, which the buttons make taller, so that their text is in
+            line with the labels and the buttons.
         -->
         <DataTemplate DataType="{x:Type vm:ReportPeriodForm}">
             <StackPanel>
@@ -366,9 +368,9 @@
                         <KeyBinding Key="Return" Command="{Binding ShowCommand}" />
                     </StackPanel.InputBindings>
                     <Label Padding="0,0,8,0" VerticalAlignment="Center" Content="{x:Static res:Strings.PeriodFromLabel}" Target="{Binding ElementName=From}" />
-                    <TextBox x:Name="From" Width="110" Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox x:Name="From" Width="110" VerticalAlignment="Center" Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" />
                     <Label Margin="16,0,0,0" Padding="0,0,8,0" VerticalAlignment="Center" Content="{x:Static res:Strings.PeriodToLabel}" Target="{Binding ElementName=To}" />
-                    <TextBox x:Name="To" Width="110" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox x:Name="To" Width="110" VerticalAlignment="Center" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Margin="16,0,0,0" Content="{x:Static res:Strings.ShowPeriodButton}" Command="{Binding ShowCommand}" />
                     <Button Margin="10,0,0,0" Content="{x:Static res:Strings.WholeFiscalYearButton}" Command="{Binding WholeYearCommand}" />
                 </StackPanel>
