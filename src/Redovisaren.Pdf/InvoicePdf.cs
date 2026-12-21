@@ -220,7 +220,7 @@ public static class InvoicePdf
 
             foreach (var row in _draft.Rows)
             {
-                page.TextEndingAt(QuantityEdge, _y, PdfFont.Regular, TextSize, NumberText.Format(row.Quantity, "0.##"));
+                page.TextEndingAt(QuantityEdge, _y, PdfFont.Regular, TextSize, NumberText.Compact(row.Quantity));
                 page.TextEndingAt(UnitPriceEdge, _y, PdfFont.Regular, TextSize, Euros(invoice.Sums.UnitPriceWithoutVat(row)));
                 page.TextEndingAt(VatRateEdge, _y, PdfFont.Regular, TextSize, Percent(invoice.Sums.VatPercent));
                 page.TextEndingAt(Right, _y, PdfFont.Regular, TextSize, Euros(AmountOf(row)));
@@ -298,7 +298,7 @@ public static class InvoicePdf
         private static Money AmountOf(InvoiceRow row) =>
             row.Amount ?? throw new InvalidOperationException("An invoice has a row without an amount.");
 
-        private string Percent(decimal percent) => Format(texts.Percent, NumberText.Format(percent, "0.##"));
+        private string Percent(decimal percent) => Format(texts.Percent, NumberText.Compact(percent));
 
         private static string Format(string text, object? value) => string.Format(CultureInfo.InvariantCulture, text, value);
     }

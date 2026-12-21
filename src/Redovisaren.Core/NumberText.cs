@@ -23,8 +23,11 @@ public static class NumberText
         NumberGroupSeparator = "\u00A0",
     };
 
-    /// <summary>Writes a number with a .NET format string, such as "N2" for 1 234,56 or "0.##" for 25,5.</summary>
+    /// <summary>Writes a number with a .NET format string, such as "N2" for 1 234,56.</summary>
     public static string Format(decimal number, string format) => number.ToString(format, FinnishSwedish);
+
+    /// <summary>Writes a number with only the decimals it has, at most two, such as 25,5 for a VAT rate or 1,5 for hours.</summary>
+    public static string Compact(decimal number) => Format(number, "0.##");
 
     /// <summary>
     /// Reads a number typed by a person, such as "1 234,56", "1234.5" or "-12". Returns false for anything that is not
