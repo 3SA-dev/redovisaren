@@ -36,7 +36,7 @@
                 </Style>
             </DataGrid.RowStyle>
             <DataGrid.Columns>
-                <views:VoucherNumberColumn Binding="{Binding Number}" />
+                <views:SerialNumberColumn Binding="{Binding Number}" />
                 <views:DateColumn Binding="{Binding Date}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                     ElementStyle="{StaticResource WrappingCell}" />

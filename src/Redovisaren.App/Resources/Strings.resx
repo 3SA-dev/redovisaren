@@ -587,7 +587,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="NewVoucherButton" xml:space="preserve">
     <value>_Nytt verifikat (Ctrl+N)</value>
   </data>
-  <data name="VoucherNumberColumn" xml:space="preserve">
+  <data name="SerialNumberColumn" xml:space="preserve">
     <value>Nr</value>
   </data>
   <data name="DateColumn" xml:space="preserve">

@@ -22,7 +22,7 @@
                           views:RowOpening.Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           AutomationProperties.Name="{x:Static res:Strings.VatEntriesName}">
                     <DataGrid.Columns>
-                        <views:VoucherNumberColumn Binding="{Binding VoucherNumber}" />
+                        <views:SerialNumberColumn Binding="{Binding VoucherNumber}" />
                         <views:DateColumn Binding="{Binding Date}" />
                         <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                             ElementStyle="{StaticResource WrappingCell}" />

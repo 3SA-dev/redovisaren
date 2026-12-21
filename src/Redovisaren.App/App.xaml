@@ -254,6 +254,11 @@
             <EventSetter Event="Loaded" Handler="ScrollToChosenRow" />
             <EventSetter Event="SelectionChanged" Handler="ScrollToChosenRow" />
         </Style>
+        <!-- The frame of a panel next to a list, such as the form for a new voucher. -->
+        <Style x:Key="PanelFrame" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
         <!-- A cell in a list whose text wraps onto more lines, instead of being cut off, such as a long name. -->
         <Style x:Key="WrappingCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
             <Setter Property="TextWrapping" Value="Wrap" />
