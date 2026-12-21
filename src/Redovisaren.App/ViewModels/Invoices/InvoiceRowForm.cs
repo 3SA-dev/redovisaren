@@ -9,33 +9,26 @@ namespace Redovisaren.App.ViewModels;
 /// <summary>A row of the form for a new invoice: what was sold, how many, and the price of one with VAT, as the owner types them.</summary>
 public sealed class InvoiceRowForm : ObservableObject
 {
-    private readonly Action _changed;
-
-    /// <param name="changed">Called when a field changes, so that the form can show its sums again.</param>
-    /// <param name="remove">Takes the row away from the form.</param>
-    public InvoiceRowForm(Action changed, Action<InvoiceRowForm> remove)
-    {
-        _changed = changed;
-        RemoveCommand = new RelayCommand(() => remove(this));
-    }
+    /// <param name="form">The form that the row is on.</param>
+    public InvoiceRowForm(InvoiceForm form) => RemoveCommand = new RelayCommand(() => form.Rows.Remove(this));
 
     public string Description
     {
         get;
-        set => SetInput(ref field, value);
+        set => SetProperty(ref field, value);
     } = "";
 
     /// <summary>How many, such as hours. Most rows are one of something, so the row starts with 1.</summary>
     public string Quantity
     {
         get;
-        set => SetInput(ref field, value);
+        set => SetAmountPart(ref field, value);
     } = "1";
 
     public string UnitPrice
     {
         get;
-        set => SetInput(ref field, value);
+        set => SetAmountPart(ref field, value);
     } = "";
 
     /// <summary>The row's amount with VAT, without the euro sign as in the other columns of amounts, or empty while it is not known.</summary>
@@ -68,13 +61,12 @@ public sealed class InvoiceRowForm : ObservableObject
         return TypedRow;
     }
 
-    /// <summary>Sets a field that the amount is made from, and tells the form, if it changed.</summary>
-    private void SetInput(ref string field, string value, [CallerMemberName] string propertyName = "")
+    /// <summary>Sets the quantity or the price, which the amount is made from.</summary>
+    private void SetAmountPart(ref string field, string value, [CallerMemberName] string propertyName = "")
     {
         if (SetProperty(ref field, value, propertyName))
         {
             OnPropertyChanged(nameof(Amount));
-            _changed();
         }
     }
 }

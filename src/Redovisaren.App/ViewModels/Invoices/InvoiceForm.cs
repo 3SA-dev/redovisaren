@@ -24,6 +24,9 @@ public sealed class InvoiceForm : ObservableObject
     private readonly VoucherBooks _books;
     private readonly Action<int> _created;
 
+    // The sums of the typed rows, which the form shows, or null while a row or the delivery date is not typed.
+    private InvoiceSums? _sums;
+
     /// <param name="books">Where invoices are booked, with the settings that they are made with.</param>
     /// <param name="created">Called with the invoice's number after the form has made an invoice.</param>
     public InvoiceForm(VoucherBooks books, Action<int> created)
@@ -35,6 +38,9 @@ public sealed class InvoiceForm : ObservableObject
         var today = DateOnly.FromDateTime(DateTime.Today);
         InvoiceDate = DateText.Format(today);
         DeliveryDate = books.Year.Contains(today) ? DateText.Format(today) : "";
+
+        // The sums follow the rows that are added and removed, and what is typed on them.
+        Rows.CollectionChanged += (_, _) => UpdateSums();
         AddRow();
         AddRowCommand = new RelayCommand(AddRow);
 
@@ -124,20 +130,17 @@ public sealed class InvoiceForm : ObservableObject
     } = "";
 
     /// <summary>The tax base, the VAT and what the customer pays, or none while the rows or the delivery date are not typed.</summary>
-    public IReadOnlyList<SumLine> Sums
-    {
-        get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-            {
-                OnPropertyChanged(nameof(SumsHint));
-            }
-        }
-    } = [];
+    public IReadOnlyList<SumLine> Sums => _sums is { } sums
+        ?
+        [
+            new SumLine(Strings.TaxBaseRow, Texts.Euros(sums.TaxBase)),
+            new SumLine(Texts.VatRow(sums.VatPercent), Texts.Euros(sums.Vat)),
+            new SumLine(Strings.InvoiceTotalRow, Texts.Euros(sums.Total), IsTotal: true),
+        ]
+        : [];
 
     /// <summary>When the sums show, while they do not.</summary>
-    public string? SumsHint => Sums.Count == 0 ? Strings.InvoiceSumsHint : null;
+    public string? SumsHint => _sums is null ? Strings.InvoiceSumsHint : null;
 
     /// <summary>What making the invoice does, with the number it gets, or null while invoices cannot be made.</summary>
     public string? NextNumberHint
@@ -286,28 +289,29 @@ public sealed class InvoiceForm : ObservableObject
             errors.Where(isAbout).Select(e => Texts.InvoiceError(e, _books.Year)).FirstOrDefault();
     }
 
-    private void AddRow() => Rows.Add(new InvoiceRowForm(UpdateSums, RemoveRow));
-
-    private void RemoveRow(InvoiceRowForm row)
+    private void AddRow()
     {
-        Rows.Remove(row);
-        UpdateSums();
+        var row = new InvoiceRowForm(this);
+        row.PropertyChanged += (_, _) => UpdateSums();
+        Rows.Add(row);
     }
 
-    /// <summary>Shows the sums of the rows at the rate of the delivery date, or none while a row or the date is not typed.</summary>
+    /// <summary>
+    /// Computes the sums of the rows at the rate of the delivery date, or none while a row or the date is not typed, and
+    /// shows them when they changed. Typing a description, for one, leaves them as they are.
+    /// </summary>
     private void UpdateSums()
     {
-        var rows = Rows.Select(row => row.TypedRow).OfType<InvoiceRow>().ToList();
-        var typed = rows.Count > 0 && rows.Count == Rows.Count;
-        var sums = typed && DateText.TryParse(DeliveryDate, out var date) ? InvoiceSums.On(date, rows, VatRateTable.Finland) : null;
-        Sums = sums is null
-            ? []
-            :
-            [
-                new SumLine(Strings.TaxBaseRow, Texts.Euros(sums.TaxBase)),
-                new SumLine(Texts.VatRow(sums.VatPercent), Texts.Euros(sums.Vat)),
-                new SumLine(Strings.InvoiceTotalRow, Texts.Euros(sums.Total), IsTotal: true),
-            ];
+        var rows = Rows.Select(row => row.TypedRow).ToList();
+        var sums = rows.Count > 0 && !rows.Contains(null) && DateText.TryParse(DeliveryDate, out var date)
+            ? InvoiceSums.On(date, rows.OfType<InvoiceRow>(), VatRateTable.Finland)
+            : null;
+        if (sums != _sums)
+        {
+            _sums = sums;
+            OnPropertyChanged(nameof(Sums));
+            OnPropertyChanged(nameof(SumsHint));
+        }
     }
 
     /// <summary>Says which number the next invoice gets, when invoices can be made.</summary>
@@ -323,7 +327,6 @@ public sealed class InvoiceForm : ObservableObject
         CustomerName = CustomerAddress = Note = "";
         Rows.Clear();
         AddRow();
-        UpdateSums();
         ShowErrors([]);
     }
 }
