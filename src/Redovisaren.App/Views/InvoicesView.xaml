@@ -215,12 +215,16 @@
 
         <TextBlock Style="{StaticResource PageHeading}" Text="{x:Static res:Strings.Invoices}" />
 
-        <!-- The customer gets the rest of the width, and a long name wraps onto another line instead of being cut off. -->
+        <!--
+            The customer gets the rest of the width, and a long name wraps onto another line instead of being cut off.
+            The numbers can continue a series from before the program and be longer than voucher numbers, so their
+            column is as wide as the longest.
+        -->
         <DataGrid x:Name="List" Grid.Row="1" CanUserSortColumns="False"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.Invoices}">
             <DataGrid.Columns>
-                <views:SerialNumberColumn Binding="{Binding Number}" />
+                <views:SerialNumberColumn Width="Auto" MinWidth="40" Binding="{Binding Number}" />
                 <views:DateColumn Binding="{Binding Date}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.CustomerColumn}" Binding="{Binding Customer}"
                                     ElementStyle="{StaticResource WrappingCell}" />
