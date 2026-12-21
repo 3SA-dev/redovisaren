@@ -41,13 +41,62 @@ internal static class Schema
     /// </summary>
     private const string AddStatementLines = "ALTER TABLE account ADD COLUMN statement_line TEXT;";
 
+    /// <summary>The version that added the invoices and the settings for them.</summary>
+    public const int FirstVersionWithInvoices = 4;
+
+    /// <summary>
+    /// The settings for invoices, which a file has at most one row of, and the invoices. Like the company settings, the
+    /// settings follow an account that gets another number. An invoice keeps what the list of invoices shows, and points
+    /// to its voucher and to its PDF, which is the voucher's document. The first invoice gets the first number in the
+    /// settings and each later one the number after the newest, and a made invoice is never changed or removed, like a
+    /// booked voucher (CLAUDE.md rule 7).
+    /// </summary>
+    private const string AddInvoices = """
+        CREATE TABLE invoicing (
+            id                  INTEGER PRIMARY KEY CHECK (id = 1),
+            address             TEXT NOT NULL,
+            iban                TEXT NOT NULL,
+            bic                 TEXT,
+            payment_term_days   INTEGER NOT NULL,
+            sales_account       TEXT NOT NULL REFERENCES account (number) ON UPDATE CASCADE,
+            receivables_account TEXT NOT NULL REFERENCES account (number) ON UPDATE CASCADE,
+            first_number        INTEGER NOT NULL CHECK (first_number >= 1),
+            contact             TEXT
+        );
+
+        CREATE TABLE invoice (
+            number           INTEGER PRIMARY KEY CHECK (number >= 1),
+            invoice_date     TEXT NOT NULL,
+            delivery_date    TEXT NOT NULL,
+            due_date         TEXT NOT NULL,
+            customer_name    TEXT NOT NULL,
+            customer_address TEXT NOT NULL,
+            total_cents      INTEGER NOT NULL CHECK (total_cents > 0),
+            fiscal_year_id   INTEGER NOT NULL,
+            voucher_number   INTEGER NOT NULL,
+            attachment_id    INTEGER NOT NULL REFERENCES attachment (id),
+            UNIQUE (fiscal_year_id, voucher_number),
+            FOREIGN KEY (fiscal_year_id, voucher_number) REFERENCES voucher (fiscal_year_id, number)
+        );
+
+        CREATE TRIGGER invoice_numbers_follow BEFORE INSERT ON invoice
+        WHEN NEW.number IS NOT (SELECT COALESCE(MAX(number) + 1, (SELECT first_number FROM invoicing)) FROM invoice)
+        BEGIN SELECT RAISE(ABORT, 'Invoice numbers must run without gaps from the first number.'); END;
+
+        CREATE TRIGGER invoice_never_changes BEFORE UPDATE ON invoice
+        BEGIN SELECT RAISE(ABORT, 'A made invoice cannot be changed.'); END;
+
+        CREATE TRIGGER invoice_never_removed BEFORE DELETE ON invoice
+        BEGIN SELECT RAISE(ABORT, 'A made invoice cannot be removed.'); END;
+        """;
+
     /// <summary>
     /// The steps that each bring the tables one version further, in order, starting from <see cref="CreateTables"/>.
     /// A new file goes through them as an upgraded file does, so that the two always get the same tables. When the
     /// tables change, add a step last and never change an earlier step or <see cref="CreateTables"/>, since files
     /// that went through them exist.
     /// </summary>
-    public static readonly IReadOnlyList<string> Upgrades = [AddTemplates, AddStatementLines];
+    public static readonly IReadOnlyList<string> Upgrades = [AddTemplates, AddStatementLines, AddInvoices];
 
     /// <summary>The version of the tables after every step in <see cref="Upgrades"/>.</summary>
     public static int Version => OldestVersion + Upgrades.Count;
