@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Redovisaren.App/Redovisaren.App.csproj" />
     <Project Path="src/Redovisaren.Core/Redovisaren.Core.csproj" />
+    <Project Path="src/Redovisaren.Pdf/Redovisaren.Pdf.csproj" />
     <Project Path="src/Redovisaren.Storage/Redovisaren.Storage.csproj" />
   </Folder>
   <Folder Name="/tools/">
@@ -9,6 +10,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Redovisaren.Core.Tests/Redovisaren.Core.Tests.csproj" />
+    <Project Path="tests/Redovisaren.Pdf.Tests/Redovisaren.Pdf.Tests.csproj" />
     <Project Path="tests/Redovisaren.Storage.Tests/Redovisaren.Storage.Tests.csproj" />
   </Folder>
 </Solution>

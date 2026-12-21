@@ -76,7 +76,7 @@ Dessa regler är det viktigaste i filen. Ett fel här kan ge felaktig bokföring
 40. Innan en PR öppnas, och innan nya commitar pushas till en öppen PR, MÅSTE du granska din egen ändring: kör `/simplify` (upprepning, onödig komplexitet) och `/code-review` (buggar) om verktygen finns, och annars går du igenom diffen själv rad för rad. Rätta det som hittas, eller förklara i PR:en varför det inte rättas.
 41. PR-beskrivningen MÅSTE säga vilken granskning som gjordes och vad den hittade.
 42. Ingen död kod, inga bortkommenterade kodblock och inga TODO utan förklaring och en plats i planen.
-43. Beroendena mellan projekten går åt ett håll: Core beror inte på något annat projekt, Storage beror bara på Core, och programmet (App) får bero på båda.
+43. Beroendena mellan projekten går åt ett håll: Core beror inte på något annat projekt, Storage och Pdf beror bara på Core, och programmet (App) får bero på dem alla.
 
 ## Det här repot
 
@@ -86,8 +86,9 @@ Struktur:
 
 - `src/Redovisaren.Core`: bokföringslogiken (belopp, konton, räkenskapsperiod, verifikationer, moms). Inga paketberoenden, inget användargränssnitt, inga filer och inget nätverk. Fel returneras som typade värden (enum), aldrig som text.
 - `src/Redovisaren.Storage`: bokföringsfilen, en SQLite-fil per bolag (`*.redovisaren`) med inställningar, konton, räkenskapsperioder, verifikationer och kvitton. Filen är den enda kopian av bokföringen: allt läses från filen när det behövs, och varje ändring skrivs i en transaktion. Triggers i filen upprepar reglerna om att verifikationer balanserar och att bokförda verifikationer aldrig ändras.
+- `src/Redovisaren.Pdf`: PDF-filerna som programmet gör, i dag fakturorna. PDF:en skrivs utan paket, med standardtypsnitten Helvetica och Helvetica-Bold som varje PDF-läsare har, så bara västeuropeiska tecken går att skriva. Orden på en PDF kommer från programmet.
 - `src/Redovisaren.App`: WPF-programmet (bara Windows). All text användaren ser ligger i `Resources/Strings.resx`.
-- `tests/Redovisaren.Core.Tests` och `tests/Redovisaren.Storage.Tests`: tester (xUnit v3, Microsoft Testing Platform). `tests/Shared/TestBooks.cs` har de påhittade konton och händelser som båda använder.
+- `tests/Redovisaren.Core.Tests`, `tests/Redovisaren.Pdf.Tests` och `tests/Redovisaren.Storage.Tests`: tester (xUnit v3, Microsoft Testing Platform). `tests/Shared/TestBooks.cs` har de påhittade konton och händelser som de använder.
 - `tools/Redovisaren.Screenshots`: ritar programmets fönster till PNG-filer utan att visa dem (bara Windows).
 - `docs/plan.md`: planen. `docs/regler.md`: kontrollerade lagregler med källor.
 - `log/`: utvecklingslogg, en ny fil per ändring (`log/ÅÅÅÅ-MM-DD-kort-namn.md`), så att parallella ändringar inte krockar.
