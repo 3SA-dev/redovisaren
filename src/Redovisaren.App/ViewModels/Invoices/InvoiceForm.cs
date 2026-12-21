@@ -231,8 +231,10 @@ public sealed class InvoiceForm : ObservableObject
     {
         Problem = null;
         ShowErrors([]);
-        var invoiceDate = ReadDate(InvoiceDate, error => InvoiceDateError = error);
-        var deliveryDate = ReadDate(DeliveryDate, error => DeliveryDateError = error);
+        var invoiceDate = TypedText.Date(InvoiceDate, out var invoiceDateError);
+        var deliveryDate = TypedText.Date(DeliveryDate, out var deliveryDateError);
+        InvoiceDateError = invoiceDateError;
+        DeliveryDateError = deliveryDateError;
         var rows = Rows.Select(row => row.ReadRow()).ToList();
         if (invoiceDate is not { } invoiced || deliveryDate is not { } delivered || rows.Contains(null))
         {
@@ -249,14 +251,6 @@ public sealed class InvoiceForm : ObservableObject
         var result = Invoice.Prepare(draft, _books.Settings, _books.Year, VatRateTable.Finland);
         ShowErrors(result.Errors);
         return result.Invoice;
-    }
-
-    /// <summary>The date in a field, or null after saying next to the field that it is not a date.</summary>
-    private static DateOnly? ReadDate(string text, Action<string?> showError)
-    {
-        DateOnly? date = DateText.TryParse(text, out var day) ? day : null;
-        showError(date is null ? Strings.VoucherDateFormatError : null);
-        return date;
     }
 
     /// <summary>The invoice as a PDF, or null after saying next to the buttons why it could not be written.</summary>

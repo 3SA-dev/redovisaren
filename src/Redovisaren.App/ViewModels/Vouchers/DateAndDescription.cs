@@ -1,5 +1,3 @@
-using Redovisaren.App.Resources;
-using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 
 namespace Redovisaren.App.ViewModels;
@@ -35,7 +33,7 @@ public sealed class DateAndDescription(string date, string description) : Observ
     }
 
     /// <summary>The date as typed, or null while it is not a date.</summary>
-    public DateOnly? TypedDate => DateText.TryParse(Date, out var date) ? date : null;
+    public DateOnly? TypedDate => TypedText.Date(Date, out _);
 
     /// <summary>The description as it is booked, without spaces around it.</summary>
     public string TrimmedDescription => Description.Trim();
@@ -46,8 +44,8 @@ public sealed class DateAndDescription(string date, string description) : Observ
     /// </summary>
     public DateOnly? ReadDate()
     {
-        var date = TypedDate;
-        DateError = date is null ? Strings.VoucherDateFormatError : null;
+        var date = TypedText.Date(Date, out var error);
+        DateError = error;
         DescriptionError = null;
         return date;
     }
