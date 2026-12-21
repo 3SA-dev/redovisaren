@@ -123,7 +123,7 @@ public sealed partial class BookkeepingFile
         ("$due_date", invoice.DueDate),
         ("$name", invoice.Draft.CustomerName),
         ("$address", invoice.Draft.CustomerAddress),
-        ("$total", invoice.Total.Cents),
+        ("$total", invoice.Sums.Total.Cents),
         ("$year", voucher.YearId),
         ("$voucher", voucher.Number),
         ("$document", documentId));

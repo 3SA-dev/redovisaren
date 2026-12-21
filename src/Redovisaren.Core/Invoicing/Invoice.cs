@@ -89,8 +89,7 @@ public sealed record InvoiceResult
 /// <summary>
 /// A checked invoice with its sums: what the PDF shows and the voucher books. It sells services with Finnish VAT at the
 /// general rate, which is what the company sells in Finland, Åland included, to companies and to people (docs/regler.md,
-/// Fakturor). The prices are with VAT, so the VAT is computed on the total and rounded once, as the Tax Administration's
-/// guidance on invoices says.
+/// Fakturor). See <see cref="InvoiceSums"/> for how the VAT is computed.
 /// </summary>
 public sealed record Invoice
 {
@@ -100,15 +99,13 @@ public sealed record Invoice
     /// </summary>
     public const int MaxDaysToInvoice = 366;
 
-    private Invoice(InvoiceDraft draft, CompanySettings seller, InvoiceSettings terms, decimal vatPercent)
+    private Invoice(InvoiceDraft draft, CompanySettings seller, InvoiceSettings terms, InvoiceSums sums)
     {
         Draft = draft;
         Seller = seller;
         Terms = terms;
-        VatPercent = vatPercent;
+        Sums = sums;
         DueDate = draft.InvoiceDate.AddDays(terms.PaymentTermDays);
-        Total = Money.Sum(draft.Rows.Select(row => row.Amount));
-        Vat = VatAmounts.IncludedIn(Total, vatPercent);
     }
 
     public InvoiceDraft Draft { get; }
@@ -119,30 +116,11 @@ public sealed record Invoice
     /// <summary>The invoicing part of <see cref="Seller"/>: the address, the bank details, the term and the accounts.</summary>
     public InvoiceSettings Terms { get; }
 
-    /// <summary>The general VAT rate on the delivery date.</summary>
-    public decimal VatPercent { get; }
+    /// <summary>The total, the VAT and the tax base, at the rate of the delivery date.</summary>
+    public InvoiceSums Sums { get; }
 
     /// <summary>The last day to pay: the invoice date and the payment term.</summary>
     public DateOnly DueDate { get; }
-
-    /// <summary>What the customer pays: the sum of the rows, with VAT.</summary>
-    public Money Total { get; }
-
-    /// <summary>The VAT included in the total.</summary>
-    public Money Vat { get; }
-
-    /// <summary>The total without VAT: the tax base (skattegrund).</summary>
-    public Money TaxBase => Total - Vat;
-
-    /// <summary>
-    /// The price of one of a row without VAT, which an invoice must show. It is computed from the price with VAT and
-    /// rounded to cents only to be shown: the sums come from the prices with VAT.
-    /// </summary>
-    public Money UnitPriceWithoutVat(InvoiceRow row)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-        return row.UnitPrice - VatAmounts.IncludedIn(row.UnitPrice, VatPercent);
-    }
 
     /// <summary>
     /// Checks an invoice that the company makes in a fiscal year and computes its sums.
@@ -161,13 +139,17 @@ public sealed record Invoice
         var terms = seller.Invoicing ?? throw new ArgumentException("The settings have no invoicing.", nameof(seller));
 
         var errors = CustomerErrors(draft).Concat(RowErrors(draft.Rows)).Concat(DateErrors(draft, year, terms)).ToList();
-        decimal percent = 0;
-        if (year.Contains(draft.DeliveryDate) && !rates.TryGetPercent(VatRateKind.General, draft.DeliveryDate, out percent))
+
+        // A date outside the fiscal year is an error already, which a missing rate would only repeat.
+        var sums = InvoiceSums.On(draft.DeliveryDate, draft.Rows, rates);
+        if (sums is null && year.Contains(draft.DeliveryDate))
         {
             errors.Add(new InvoiceError(InvoiceErrorKind.NoVatRateForDate));
         }
 
-        return errors.Count > 0 ? InvoiceResult.Refused(errors) : InvoiceResult.Made(new Invoice(draft, seller, terms, percent));
+        return sums is not null && errors.Count == 0
+            ? InvoiceResult.Made(new Invoice(draft, seller, terms, sums))
+            : InvoiceResult.Refused(errors);
     }
 
     /// <summary>
@@ -181,7 +163,7 @@ public sealed record Invoice
         new SimpleEntry(
             Draft.DeliveryDate,
             description,
-            Total,
+            Sums.Total,
             Terms.SalesAccountNumber,
             Terms.ReceivablesAccountNumber,
             VatCode.DomesticSale),

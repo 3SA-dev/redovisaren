@@ -221,8 +221,8 @@ public static class InvoicePdf
             foreach (var row in _draft.Rows)
             {
                 page.TextEndingAt(QuantityEdge, _y, PdfFont.Regular, TextSize, NumberText.Format(row.Quantity, "0.##"));
-                page.TextEndingAt(UnitPriceEdge, _y, PdfFont.Regular, TextSize, Euros(invoice.UnitPriceWithoutVat(row)));
-                page.TextEndingAt(VatRateEdge, _y, PdfFont.Regular, TextSize, Percent(invoice.VatPercent));
+                page.TextEndingAt(UnitPriceEdge, _y, PdfFont.Regular, TextSize, Euros(invoice.Sums.UnitPriceWithoutVat(row)));
+                page.TextEndingAt(VatRateEdge, _y, PdfFont.Regular, TextSize, Percent(invoice.Sums.VatPercent));
                 page.TextEndingAt(Right, _y, PdfFont.Regular, TextSize, Euros(row.Amount));
                 WriteLines(page, Margin, row.Description, DescriptionWidth);
                 _y -= 3;
@@ -235,9 +235,9 @@ public static class InvoicePdf
 
         private void DrawSums(PdfPage page)
         {
-            WriteSum(page, texts.TaxBase, invoice.TaxBase, PdfFont.Regular);
-            WriteSum(page, Format(texts.Vat, Percent(invoice.VatPercent)), invoice.Vat, PdfFont.Regular);
-            WriteSum(page, texts.Total, invoice.Total, PdfFont.Bold);
+            WriteSum(page, texts.TaxBase, invoice.Sums.TaxBase, PdfFont.Regular);
+            WriteSum(page, Format(texts.Vat, Percent(invoice.Sums.VatPercent)), invoice.Sums.Vat, PdfFont.Regular);
+            WriteSum(page, texts.Total, invoice.Sums.Total, PdfFont.Bold);
             _y -= 2 * Leading;
         }
 
@@ -254,7 +254,7 @@ public static class InvoicePdf
 
             WritePaymentFact(page, texts.Message, numberText, PdfFont.Regular);
             WritePaymentFact(page, texts.DueDate, DateText.Format(invoice.DueDate), PdfFont.Regular);
-            WritePaymentFact(page, texts.Total, Euros(invoice.Total), PdfFont.Bold);
+            WritePaymentFact(page, texts.Total, Euros(invoice.Sums.Total), PdfFont.Bold);
         }
 
         private void WriteLine(PdfPage page, double x, string text, PdfFont font = PdfFont.Regular)

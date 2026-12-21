@@ -13,11 +13,11 @@ public class InvoiceTests
     {
         var invoice = Prepared(InvoiceDraft(Row(175.00m)));
 
-        Assert.Equal(Euros(175.00m), invoice.Total);
-        Assert.Equal(Euros(35.56m), invoice.Vat);
-        Assert.Equal(Euros(139.44m), invoice.TaxBase);
-        Assert.Equal(25.5m, invoice.VatPercent);
-        Assert.Equal(Euros(139.44m), invoice.UnitPriceWithoutVat(invoice.Draft.Rows[0]));
+        Assert.Equal(Euros(175.00m), invoice.Sums.Total);
+        Assert.Equal(Euros(35.56m), invoice.Sums.Vat);
+        Assert.Equal(Euros(139.44m), invoice.Sums.TaxBase);
+        Assert.Equal(25.5m, invoice.Sums.VatPercent);
+        Assert.Equal(Euros(139.44m), invoice.Sums.UnitPriceWithoutVat(invoice.Draft.Rows[0]));
     }
 
     /// <summary>
@@ -29,8 +29,8 @@ public class InvoiceTests
     {
         var invoice = Prepared(InvoiceDraft(Row(1.00m), Row(1.00m), Row(1.00m)));
 
-        Assert.Equal(Euros(0.61m), invoice.Vat);
-        Assert.Equal(Euros(2.39m), invoice.TaxBase);
+        Assert.Equal(Euros(0.61m), invoice.Sums.Vat);
+        Assert.Equal(Euros(2.39m), invoice.Sums.TaxBase);
     }
 
     /// <summary>1,5 hours at 33,33 € is 49,995 €, half a cent, which is rounded away from zero to 50,00 €.</summary>
@@ -40,7 +40,7 @@ public class InvoiceTests
         var invoice = Prepared(InvoiceDraft(Row(33.33m, quantity: 1.5m), Row(10.00m, quantity: 0.33m)));
 
         Assert.Equal([Euros(50.00m), Euros(3.30m)], invoice.Draft.Rows.Select(row => row.Amount));
-        Assert.Equal(Euros(53.30m), invoice.Total);
+        Assert.Equal(Euros(53.30m), invoice.Sums.Total);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class InvoiceTests
 
         var result = Invoice.Prepare(draft, InvoicingSettings(), year2024, VatRateTable.Finland);
 
-        Assert.Equal(percent, result.Invoice?.VatPercent);
+        Assert.Equal(percent, result.Invoice?.Sums.VatPercent);
     }
 
     [Fact]
@@ -142,8 +142,8 @@ public class InvoiceTests
         Assert.Equal(
             [
                 new VoucherLine(Sales, Euros(-139.44m), new VatTag(VatCode.DomesticSale, 25.5m, VatLineRole.Base)),
-                new VoucherLine(OutputVat, -invoice.Vat, new VatTag(VatCode.DomesticSale, 25.5m, VatLineRole.OutputVat)),
-                new VoucherLine(Receivables, invoice.Total),
+                new VoucherLine(OutputVat, -invoice.Sums.Vat, new VatTag(VatCode.DomesticSale, 25.5m, VatLineRole.OutputVat)),
+                new VoucherLine(Receivables, invoice.Sums.Total),
             ],
             voucher.Lines);
     }
