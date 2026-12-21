@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Redovisaren.Core;
 using Redovisaren.Core.Invoicing;
 
@@ -82,7 +83,7 @@ public enum PdfErrorKind
 
 /// <param name="Kind">What is wrong.</param>
 /// <param name="Character">For <see cref="PdfErrorKind.UnsupportedCharacter"/>: the character.</param>
-public sealed record PdfError(PdfErrorKind Kind, string? Character = null);
+public sealed record PdfError(PdfErrorKind Kind, Rune? Character = null);
 
 public sealed record PdfResult
 {

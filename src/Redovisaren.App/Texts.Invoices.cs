@@ -64,10 +64,11 @@ public static partial class Texts
     };
 
     /// <summary>Why an invoice could not be written as a PDF, said next to the buttons.</summary>
-    public static string PdfError(PdfError error) => error.Kind switch
+    public static string PdfError(PdfError error) => error switch
     {
-        PdfErrorKind.UnsupportedCharacter => Format(Strings.PdfUnsupportedCharacter, CharacterName(error.Character ?? "")),
-        PdfErrorKind.DoesNotFitOnOnePage => Strings.PdfDoesNotFitOnOnePage,
+        { Kind: PdfErrorKind.UnsupportedCharacter, Character: { } character } =>
+            Format(Strings.PdfUnsupportedCharacter, CharacterName(character)),
+        { Kind: PdfErrorKind.DoesNotFitOnOnePage } => Strings.PdfDoesNotFitOnOnePage,
         _ => throw new ArgumentOutOfRangeException(nameof(error)),
     };
 
@@ -75,14 +76,9 @@ public static partial class Texts
     /// A character as a sentence names it: in quotes, as in ”Ł”, or by its code, as in U+0009, when it cannot be seen,
     /// such as a tab copied from a spreadsheet.
     /// </summary>
-    private static string CharacterName(string character)
+    private static string CharacterName(Rune character)
     {
-        if (!Rune.TryGetRuneAt(character, 0, out var rune))
-        {
-            return character;
-        }
-
-        var seen = Rune.IsLetterOrDigit(rune) || Rune.IsPunctuation(rune) || Rune.IsSymbol(rune);
-        return seen ? $"”{character}”" : string.Create(CultureInfo.InvariantCulture, $"U+{rune.Value:X4}");
+        var seen = Rune.IsLetterOrDigit(character) || Rune.IsPunctuation(character) || Rune.IsSymbol(character);
+        return seen ? $"”{character}”" : string.Create(CultureInfo.InvariantCulture, $"U+{character.Value:X4}");
     }
 }

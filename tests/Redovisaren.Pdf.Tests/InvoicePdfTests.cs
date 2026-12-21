@@ -116,7 +116,7 @@ public class InvoicePdfTests
     {
         var result = InvoicePdf.Write(Prepared(InvoiceDraft() with { CustomerName = customer }), 1, Words);
 
-        Assert.Equal(new PdfError(PdfErrorKind.UnsupportedCharacter, character), result.Error);
+        Assert.Equal(new PdfError(PdfErrorKind.UnsupportedCharacter, Rune.GetRuneAt(character, 0)), result.Error);
     }
 
     [Fact]

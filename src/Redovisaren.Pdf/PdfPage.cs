@@ -6,8 +6,8 @@ namespace Redovisaren.Pdf;
 /// <summary>
 /// One A4 page of text and lines, written as a PDF 1.4 file. The text uses the standard fonts (see <see cref="PdfFont"/>)
 /// with WinAnsiEncoding, so no font is embedded and the file is small. Positions are in points, 1/72 of an inch, from the
-/// lower left corner of the page. A character that the fonts do not have is left out, and the page tells which was the
-/// first (see <see cref="MissingCharacter"/>).
+/// lower left corner of the page. A character that the fonts do not have is left out: the page tells which was the
+/// first (see <see cref="MissingCharacter"/>), and is then not written as a file.
 /// </summary>
 internal sealed class PdfPage
 {
@@ -20,7 +20,7 @@ internal sealed class PdfPage
     private readonly StringBuilder _content = new();
 
     /// <summary>The first character of the text on the page that the fonts do not have, or null when they have every one.</summary>
-    public string? MissingCharacter { get; private set; }
+    public Rune? MissingCharacter { get; private set; }
 
     /// <summary>Writes a line of text with its baseline starting at a point.</summary>
     public void Text(double x, double y, PdfFont font, double size, string text)
@@ -34,7 +34,7 @@ internal sealed class PdfPage
             }
             else
             {
-                MissingCharacter ??= character.ToString();
+                MissingCharacter ??= character;
             }
         }
 
@@ -108,8 +108,17 @@ internal sealed class PdfPage
     }
 
     /// <summary>The page as a PDF file: numbered objects for the page, its fonts and its content, and a table of where each starts.</summary>
+    /// <exception cref="InvalidOperationException">
+    /// A text has a character that the fonts do not have, which the file would leave out (see <see cref="MissingCharacter"/>).
+    /// </exception>
     public byte[] ToPdf()
     {
+        if (MissingCharacter is { } missing)
+        {
+            throw new InvalidOperationException(
+                string.Create(CultureInfo.InvariantCulture, $"The page has a character that the fonts do not have: U+{missing.Value:X4}."));
+        }
+
         var content = _content.ToString();
         string[] objects =
         [
