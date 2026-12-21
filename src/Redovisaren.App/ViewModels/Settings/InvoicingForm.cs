@@ -139,14 +139,14 @@ public sealed class InvoicingForm : ObservableObject
     /// number out of range.
     /// </summary>
     public InvoiceSettings? Settings() => IsEmpty ? null : new InvoiceSettings(
-        Address.ReplaceLineEndings("\n").Trim(),
+        TypedText.Lines(Address),
         BankAccounts.Normalize(Iban),
         string.IsNullOrWhiteSpace(Bic) ? null : BankAccounts.Normalize(Bic),
         WholeNumber(PaymentTermDays),
         SalesAccount ?? "",
         ReceivablesAccount ?? "",
         WholeNumber(FirstNumber),
-        string.IsNullOrWhiteSpace(Contact) ? null : Contact.Trim());
+        TypedText.Optional(Contact));
 
     /// <summary>
     /// Asks for the accounts where none is chosen, unless every field is empty. Returns whether the accounts are chosen.

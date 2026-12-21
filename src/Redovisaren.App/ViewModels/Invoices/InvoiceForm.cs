@@ -243,9 +243,9 @@ public sealed class InvoiceForm : ObservableObject
             invoiced,
             delivered,
             CustomerName.Trim(),
-            CustomerAddress.ReplaceLineEndings("\n").Trim(),
+            TypedText.Lines(CustomerAddress),
             [.. rows.OfType<InvoiceRow>()],
-            string.IsNullOrWhiteSpace(Note) ? null : Note.ReplaceLineEndings("\n").Trim());
+            TypedText.Optional(TypedText.Lines(Note)));
         var result = Invoice.Prepare(draft, _books.Settings, _books.Year, VatRateTable.Finland);
         ShowErrors(result.Errors);
         return result.Invoice;

@@ -37,7 +37,7 @@ public sealed class CompanyForm : ObservableObject
     /// <param name="invoicing">The invoicing, or null when the company makes no invoices with the program, as in a new file.</param>
     public CompanySettings Settings(
         VatAccounts vat, IReadOnlyList<PaymentMethod> paymentMethods, IReadOnlyList<EntryTemplate> templates, InvoiceSettings? invoicing = null) =>
-        new(Name.Trim(), string.IsNullOrWhiteSpace(BusinessId) ? null : BusinessId.Trim(), vat, paymentMethods, templates, invoicing);
+        new(Name.Trim(), TypedText.Optional(BusinessId), vat, paymentMethods, templates, invoicing);
 
     /// <summary>Shows next to the fields the errors that are about them. The page shows the others elsewhere.</summary>
     public void ShowErrors(IReadOnlyList<SettingsError> errors)
