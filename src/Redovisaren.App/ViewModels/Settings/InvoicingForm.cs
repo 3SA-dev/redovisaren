@@ -7,8 +7,8 @@ namespace Redovisaren.App.ViewModels;
 
 /// <summary>
 /// The invoicing part of the settings as the owner types it: the company's address, where and when the customers pay,
-/// the accounts that invoices are booked on and the first invoice's number. With every field empty, the company makes
-/// no invoices with the program.
+/// the accounts that invoices are booked on and the first invoice's number. With every text field empty, the company
+/// makes no invoices with the program, whatever accounts are chosen: a chosen account cannot be emptied again.
 /// </summary>
 public sealed class InvoicingForm : ObservableObject
 {
@@ -134,9 +134,9 @@ public sealed class InvoicingForm : ObservableObject
 
     /// <summary>
     /// The invoicing as the page shows it, the way it is saved: without spaces around what is typed, with the bank details
-    /// in capitals without spaces, and an empty BIC or contact left out. Null when every field is empty. An account that
-    /// is not chosen is empty, and a number that is not a whole number is -1, which the settings refuse as they refuse a
-    /// number out of range.
+    /// in capitals without spaces, and an empty BIC or contact left out. Null when every text field is empty. An account
+    /// that is not chosen is empty, and a number that is not a whole number is -1, which the settings refuse as they
+    /// refuse a number out of range.
     /// </summary>
     public InvoiceSettings? Settings() => IsEmpty ? null : new InvoiceSettings(
         TypedText.Lines(Address),
@@ -149,7 +149,7 @@ public sealed class InvoicingForm : ObservableObject
         TypedText.Optional(Contact));
 
     /// <summary>
-    /// Asks for the accounts where none is chosen, unless every field is empty. Returns whether the accounts are chosen.
+    /// Asks for the accounts where none is chosen, unless every text field is empty. Returns whether the accounts are chosen.
     /// </summary>
     public bool AccountsChosen()
     {
@@ -172,11 +172,11 @@ public sealed class InvoicingForm : ObservableObject
         string? ErrorOf(SettingsErrorKind kind) => Texts.FirstSettingsError(errors, e => e.Part == SettingsPart.Invoicing && e.Kind == kind);
     }
 
-    /// <summary>Whether every field is empty, so that the company makes no invoices with the program.</summary>
-    private bool IsEmpty =>
-        new[] { Address, Iban, Bic, PaymentTermDays, FirstNumber, Contact }.All(string.IsNullOrWhiteSpace)
-        && SalesAccount is null
-        && ReceivablesAccount is null;
+    /// <summary>
+    /// Whether every text field is empty, so that the company makes no invoices with the program. The accounts do not
+    /// count, since a list cannot be emptied once an account is chosen in it, also by mistake with the keyboard.
+    /// </summary>
+    private bool IsEmpty => new[] { Address, Iban, Bic, PaymentTermDays, FirstNumber, Contact }.All(string.IsNullOrWhiteSpace);
 
     /// <summary>A whole number as typed, or -1 when the text is not one.</summary>
     private static int WholeNumber(string text) =>

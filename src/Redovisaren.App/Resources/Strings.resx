@@ -582,7 +582,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Fakturering</value>
   </data>
   <data name="InvoicingHint" xml:space="preserve">
-    <value>Fyll i det här om du vill göra fakturor med programmet. Fakturorna behöver också bolagets FO-nummer, som du skriver in högst upp. Lämna alla fält här tomma om du inte gör fakturor.</value>
+    <value>Fyll i det här om du vill göra fakturor med programmet. Fakturorna behöver också bolagets FO-nummer, som du skriver in högst upp. Om du inte gör fakturor lämnar du textfälten här tomma. Kontona spelar då ingen roll.</value>
   </data>
   <data name="InvoiceAddressLabel" xml:space="preserve">
     <value>Bolagets _adress</value>
