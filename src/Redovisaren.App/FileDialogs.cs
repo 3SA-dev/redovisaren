@@ -29,6 +29,10 @@ public interface IFileDialogs
     /// <summary>Asks which backup copy to restore. Null when the user cancels.</summary>
     /// <param name="folder">The backup folder, where the window starts, or null.</param>
     string? ChooseBackupCopy(string? folder);
+
+    /// <summary>Asks where a copy of an invoice is saved. Null when the user cancels.</summary>
+    /// <param name="fileName">The invoice's file name, such as "Faktura 1.pdf", which the copy is named after at first.</param>
+    string? ChooseInvoiceCopy(string fileName);
 }
 
 /// <summary>The file windows of Windows itself.</summary>
@@ -79,6 +83,20 @@ public sealed class FileDialogs : IFileDialogs
             Title = Strings.ChooseBackupCopyDialogTitle,
             Filter = FilterFor(Strings.BackupCopies, "*" + BackupFolder.Extension),
             InitialDirectory = ExistingFolder(folder),
+        };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    /// <summary>A window that saves a PDF file, which asks before it replaces a file with the same name.</summary>
+    public string? ChooseInvoiceCopy(string fileName)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = Strings.InvoiceCopyDialogTitle,
+            Filter = FilterFor(Strings.PdfFiles, "*.pdf"),
+            DefaultExt = ".pdf",
+            AddExtension = true,
+            FileName = fileName,
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }

@@ -1,7 +1,9 @@
+using System.Globalization;
 using Redovisaren.App;
 using Redovisaren.App.ViewModels;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Invoicing;
 using Redovisaren.Core.Vat;
 using static Redovisaren.Tests.TestBooks;
 
@@ -33,6 +35,40 @@ internal static partial class Program
         form.OwnerLoan.Form.Number = OwnerLoan;
         form.InputVat.Form.Number = InputVat;
         form.OutputVat.Form.Number = OutputVat;
+    }
+
+    /// <summary>
+    /// Fills in the invoicing with a mistake of each kind that the settings check, so that every error shows: an FO-nummer
+    /// without its hyphen, no address, a mistyped IBAN, a BIC that is too short, a term with a word in it, a sales account
+    /// that is not a revenue account and a first number of 0. Both accounts are chosen, since the settings are only
+    /// checked once they are.
+    /// </summary>
+    private static void TypeInvoicingMistakes(SettingsViewModel settings)
+    {
+        settings.Company.BusinessId = "12345678";
+        var invoicing = settings.Invoicing;
+        invoicing.Iban = "FI21 1234 5600 0007 86";
+        invoicing.Bic = "EXMP";
+        invoicing.PaymentTermDays = "14 dagar";
+        invoicing.SalesAccount = ChosenAccount(invoicing.AccountChoices, Bank);
+        invoicing.ReceivablesAccount = ChosenAccount(invoicing.AccountChoices, Receivables);
+        invoicing.FirstNumber = "0";
+    }
+
+    /// <summary>Fills in the invoicing with the made-up company's, the way the owner would, with the IBAN in groups as a bank shows it.</summary>
+    private static void FillInvoicing(SettingsViewModel settings)
+    {
+        var terms = InvoiceTerms();
+        settings.Company.BusinessId = Settings().BusinessId ?? "";
+        var invoicing = settings.Invoicing;
+        invoicing.Address = terms.Address;
+        invoicing.Iban = BankAccounts.FormatIban(terms.Iban);
+        invoicing.Bic = terms.Bic ?? "";
+        invoicing.PaymentTermDays = terms.PaymentTermDays.ToString(CultureInfo.InvariantCulture);
+        invoicing.SalesAccount = ChosenAccount(invoicing.AccountChoices, terms.SalesAccountNumber);
+        invoicing.ReceivablesAccount = ChosenAccount(invoicing.AccountChoices, terms.ReceivablesAccountNumber);
+        invoicing.FirstNumber = terms.FirstNumber.ToString(CultureInfo.InvariantCulture);
+        invoicing.Contact = terms.Contact ?? "";
     }
 
     /// <summary>Adds an account the way the owner would, with the form for a new account.</summary>

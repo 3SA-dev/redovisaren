@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Redovisaren.Core\Redovisaren.Core.csproj" />
+    <ProjectReference Include="..\Redovisaren.Pdf\Redovisaren.Pdf.csproj" />
     <ProjectReference Include="..\Redovisaren.Storage\Redovisaren.Storage.csproj" />
   </ItemGroup>
 

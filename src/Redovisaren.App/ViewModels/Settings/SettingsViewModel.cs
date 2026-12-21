@@ -80,7 +80,7 @@ public sealed class TemplateRow : NamedRow
     public EntryTemplate Template => _template with { Name = Name.Trim() };
 }
 
-/// <summary>The company settings: the company, the VAT accounts, the payment methods and the templates.</summary>
+/// <summary>The company settings: the company, the VAT accounts, the payment methods, the templates and the invoicing.</summary>
 public sealed class SettingsViewModel : ObservableObject, IFormPage
 {
     private readonly BookkeepingFile _file;
@@ -105,6 +105,7 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
         PaymentMethods = [.. settings.PaymentMethods.Select(m => new PaymentMethodRow(this, m.Name, m.AccountNumber))];
         AddPaymentMethodCommand = new RelayCommand(() => PaymentMethods.Add(new PaymentMethodRow(this, "", accountNumber: null)));
         Templates = [.. settings.Templates.Select(t => new TemplateRow(this, t, Texts.TemplateSummary(t, chart, settings)))];
+        Invoicing = new InvoicingForm(settings.Invoicing, AccountChoices, nextNumber: file.Invoices().Count > 0 ? file.NextInvoiceNumber() : null);
         SaveCommand = new RelayCommand(Save);
 
         // What is already wrong, such as a template saved before its VAT code had to fit its account, shows from the
@@ -147,6 +148,8 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
     }
 
     public ObservableCollection<TemplateRow> Templates { get; }
+
+    public InvoicingForm Invoicing { get; }
 
     /// <summary>What the last save did.</summary>
     public string? Status
@@ -198,7 +201,8 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
     private CompanySettings ShownSettings() => Company.Settings(
         new VatAccounts(InputVatAccount ?? "", OutputVatAccount ?? ""),
         [.. PaymentMethods.Select(row => new PaymentMethod(row.Name.Trim(), row.AccountNumber ?? ""))],
-        [.. Templates.Select(row => row.Template)]);
+        [.. Templates.Select(row => row.Template)],
+        Invoicing.Settings());
 
     /// <summary>
     /// Whether two settings are the same. A record compares its lists by reference, so the lists are compared item by
@@ -219,7 +223,8 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
             row.Error = row.AccountNumber is null ? Strings.ChooseAccount : null;
         }
 
-        return VatError is null && PaymentMethods.All(row => row.Error is null);
+        var invoicingAccountsChosen = Invoicing.AccountsChosen();
+        return VatError is null && PaymentMethods.All(row => row.Error is null) && invoicingAccountsChosen;
     }
 
     /// <summary>Shows each error next to what it is about.</summary>
@@ -230,6 +235,7 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
         PaymentMethodsError = Texts.FirstSettingsError(errors, e => e is { Part: SettingsPart.PaymentMethods, Index: null });
         ShowRowErrors(PaymentMethods, SettingsPart.PaymentMethods);
         ShowRowErrors(Templates, SettingsPart.Templates);
+        Invoicing.ShowErrors(errors);
 
         void ShowRowErrors(IReadOnlyList<NamedRow> rows, SettingsPart part)
         {

@@ -64,6 +64,7 @@ public sealed class BooksViewModel : ObservableObject
         [
             _vouchers,
             new BooksSection(Strings.Inbox, () => new InboxViewModel(file, dialogs, BookFromInbox)),
+            new BooksSection(Strings.Invoices, () => new InvoicesViewModel(file, dialogs)),
             BooksSection.Kept(Strings.Journal, journal, journal.Refresh),
             _generalLedger,
             BooksSection.Kept(Strings.IncomeStatement, incomeStatement, incomeStatement.Refresh),

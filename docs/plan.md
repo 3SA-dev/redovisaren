@@ -1,6 +1,6 @@
 # Plan för Redovisaren
 
-Status: **godkänd 9.12.2026**, med ägarens ändringar samma dag (WPF i stället för Avalonia, ingen molntjänst, inga egna måldatum för faserna). Ordningen för resten av fas 1 godkänd 18.12.2026, se fas 1.
+Status: **godkänd 9.12.2026**, med ägarens ändringar samma dag (WPF i stället för Avalonia, ingen molntjänst, inga egna måldatum för faserna). Ordningen för resten av fas 1 godkänd 18.12.2026, se fas 1. Fakturering flyttad från fas 3 till nu 21.12.2026, se fas 1.
 
 ## Mål
 
@@ -83,6 +83,8 @@ Efter steg 9 går jag igenom hela koden och fönstrens layout: upprepad kod, kod
 
 Efter genomgången frågar programmet innan ändringar som inte sparats försvinner: när en annan del väljs, när filen stängs och när programmet stängs. Ägaren valde det 19.12.2026, som ett eget steg.
 
+Sedan kommer fakturering, som var i fas 3. Ägaren behövde fakturera en kund och godkände planen för det 21.12.2026: fakturor för tjänster som säljs i Finland, Åland medräknat, med moms enligt den allmänna skattesatsen, som PDF på en sida, med en nummerserie som fortsätter från fakturorna före programmet. Försäljningen bokförs mot kundfordringarna på leveransdagen, med fakturan som underlag. Kundens betalning bokförs som ett vanligt verifikat.
+
 **Reservplan:** om fas 1 inte är klar och provad i god tid före 1.3.2027 räknar vi ut momsen för 2026 i Briox eller för hand, så att datumet hålls. Vi bestämmer oss senast 15.2.2027.
 
 ### Fas 2: Bokslut och skatt (behövs före 30.4.2027)
@@ -101,7 +103,7 @@ Efter genomgången frågar programmet innan ändringar som inte sparats försvin
 - Automatisk avläsning av kvitton: text direkt ur PDF:er, och för foton den gratis textigenkänning som finns inbyggd i Windows. Programmet föreslår datum, belopp och moms, och du godkänner.
 - Kvitton per e-post: du mejlar kvittot till dig själv och programmet hämtar det, så att det fungerar även när datorn är avstängd
 - Import av Stripes rapporter
-- Fakturering (datamodellen förbereds redan i fas 1 så att den går att lägga till)
+- Mer fakturering: kreditfakturor, fakturor till andra länder och fakturor på flera sidor (fakturor för tjänster i Finland finns sedan 21.12.2026, se fas 1)
 - Finska, licenshantering och installationsprogram, om programmet ska säljas
 
 ## Så här arbetar vi

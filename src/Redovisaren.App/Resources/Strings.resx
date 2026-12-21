@@ -24,7 +24,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Redovisaren sparar bolagets bokföring i en enda bokföringsfil. Skapa en ny fil för bolaget, eller öppna en fil som du redan har.</value>
   </data>
   <data name="ThisVersionCan" xml:space="preserve">
-    <value>I den här versionen kan du skapa filen, lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt, mallar och ingående balanser, samla kvitton i inkorgen, bokföra verifikat med kvitton som PDF eller bild, se dagbok, huvudbok, resultaträkning, balansräkning och momsrapport och ta backup av filen.</value>
+    <value>I den här versionen kan du skapa filen, lägga in bolagets uppgifter, kontoplan, momskonton, betalsätt, mallar och ingående balanser, samla kvitton i inkorgen, bokföra verifikat med kvitton som PDF eller bild, göra fakturor som PDF, se dagbok, huvudbok, resultaträkning, balansräkning och momsrapport och ta backup av filen.</value>
   </data>
   <data name="NewFileButton" xml:space="preserve">
     <value>_Ny bokföringsfil…</value>
@@ -99,7 +99,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>_FO-nummer</value>
   </data>
   <data name="BusinessIdHint" xml:space="preserve">
-    <value>Frivilligt.</value>
+    <value>Frivilligt. Behövs om du gör fakturor med programmet.</value>
   </data>
   <data name="FiscalYearSection" xml:space="preserve">
     <value>Räkenskapsperiod</value>
@@ -578,6 +578,87 @@ Teknisk beskrivning, för felsökning: {0}</value>
   <data name="SettingsDuplicateTemplateName" xml:space="preserve">
     <value>En annan mall har redan samma namn.</value>
   </data>
+  <data name="InvoicingSection" xml:space="preserve">
+    <value>Fakturering</value>
+  </data>
+  <data name="InvoicingHint" xml:space="preserve">
+    <value>Fyll i det här om du vill göra fakturor med programmet. Fakturorna behöver också bolagets FO-nummer, som du skriver in högst upp. Lämna alla fält här tomma om du inte gör fakturor.</value>
+  </data>
+  <data name="InvoiceAddressLabel" xml:space="preserve">
+    <value>Bolagets _adress</value>
+  </data>
+  <data name="AddressHint" xml:space="preserve">
+    <value>Gatuadress, postnummer och ort, på en rad var.</value>
+  </data>
+  <data name="IbanLabel" xml:space="preserve">
+    <value>_Kontonummer (IBAN)</value>
+  </data>
+  <data name="IbanHint" xml:space="preserve">
+    <value>Kontot som kunderna betalar till.</value>
+  </data>
+  <data name="BicLabel" xml:space="preserve">
+    <value>BI_C</value>
+  </data>
+  <data name="BicHint" xml:space="preserve">
+    <value>Frivilligt. Bankens kod, som många fakturor visar bredvid kontonumret.</value>
+  </data>
+  <data name="PaymentTermLabel" xml:space="preserve">
+    <value>Betalningstid i _dagar</value>
+  </data>
+  <data name="PaymentTermHint" xml:space="preserve">
+    <value>Till exempel 14. Förfallodagen blir så många dagar efter fakturadatumet.</value>
+  </data>
+  <data name="SalesAccountLabel" xml:space="preserve">
+    <value>Konto för försä_ljning</value>
+  </data>
+  <data name="SalesAccountHint" xml:space="preserve">
+    <value>Intäktskontot som försäljningen bokförs på, till exempel 3000 Försäljning.</value>
+  </data>
+  <data name="ReceivablesAccountLabel" xml:space="preserve">
+    <value>Konto för kundfo_rdringar</value>
+  </data>
+  <data name="ReceivablesAccountHint" xml:space="preserve">
+    <value>Tillgångskontot där fakturan står tills kunden har betalat, till exempel 1700 Kundfordringar. Lägg till kontot i kontoplanen om det saknas.</value>
+  </data>
+  <data name="FirstInvoiceNumberLabel" xml:space="preserve">
+    <value>Första fakturans num_mer</value>
+  </data>
+  <data name="FirstInvoiceNumberHint" xml:space="preserve">
+    <value>Om du har fakturerat förut utan programmet, skriv numret efter din senaste faktura, så att numren fortsätter i samma följd.</value>
+  </data>
+  <data name="NextInvoiceNumberHint" xml:space="preserve">
+    <value>Fakturorna numreras i en följd, och nästa faktura får nummer {0}.</value>
+  </data>
+  <data name="InvoiceContactLabel" xml:space="preserve">
+    <value>K_ontaktuppgift</value>
+  </data>
+  <data name="InvoiceContactHint" xml:space="preserve">
+    <value>Frivilligt. Till exempel en e-postadress eller ett telefonnummer, som fakturorna visar under adressen.</value>
+  </data>
+  <data name="SettingsInvalidBusinessId" xml:space="preserve">
+    <value>Fakturorna behöver bolagets FO-nummer. Skriv det med bindestreck, till exempel 1234567-8.</value>
+  </data>
+  <data name="SettingsMissingAddress" xml:space="preserve">
+    <value>Skriv bolagets adress.</value>
+  </data>
+  <data name="SettingsInvalidIban" xml:space="preserve">
+    <value>Kontonumret stämmer inte. Skriv det i IBAN-form, till exempel FI21 1234 5600 0007 85.</value>
+  </data>
+  <data name="SettingsInvalidBic" xml:space="preserve">
+    <value>BIC-koden stämmer inte. Den har 8 eller 11 bokstäver och siffror. Du kan också lämna fältet tomt.</value>
+  </data>
+  <data name="SettingsInvalidPaymentTerm" xml:space="preserve">
+    <value>Skriv betalningstiden som ett antal dagar, från 0 till {0}.</value>
+  </data>
+  <data name="SettingsInvalidFirstNumber" xml:space="preserve">
+    <value>Skriv numret som ett heltal, 1 eller större.</value>
+  </data>
+  <data name="SettingsNotARevenueAccount" xml:space="preserve">
+    <value>Konto {0} är inte ett intäktskonto. Välj kontot som försäljningen bokförs på.</value>
+  </data>
+  <data name="SettingsNotAnAssetAccount" xml:space="preserve">
+    <value>Konto {0} är inte ett tillgångskonto. Välj kontot för kundfordringar.</value>
+  </data>
   <data name="Vouchers" xml:space="preserve">
     <value>Verifikat</value>
   </data>
@@ -883,6 +964,213 @@ Teknisk beskrivning, för felsökning: {0}</value>
   </data>
   <data name="DocumentNoViewer" xml:space="preserve">
     <value>Filen kunde inte öppnas. Det finns kanske inget program på datorn som visar den här typen av filer.</value>
+  </data>
+  <data name="Invoices" xml:space="preserve">
+    <value>Fakturor</value>
+  </data>
+  <data name="NewInvoiceButton" xml:space="preserve">
+    <value>_Ny faktura (Ctrl+N)</value>
+  </data>
+  <data name="NewInvoiceHeading" xml:space="preserve">
+    <value>Ny faktura</value>
+  </data>
+  <data name="InvoicingNotSetUp" xml:space="preserve">
+    <value>Fyll först i bolagets adress, kontonummer, betalningstid och konton under Inställningar, i delen Fakturering. Sedan kan du göra fakturor här.</value>
+  </data>
+  <data name="InvoiceHint" xml:space="preserve">
+    <value>Programmet gör fakturor för tjänster som du säljer i Finland, Åland medräknat, med moms enligt den allmänna skattesatsen. Fakturor till företag i andra länder, försäljning av varor över skattegränsen och kreditfakturor kan programmet inte göra ännu.</value>
+  </data>
+  <data name="CustomerNameLabel" xml:space="preserve">
+    <value>_Kundens namn</value>
+  </data>
+  <data name="CustomerAddressLabel" xml:space="preserve">
+    <value>Kundens _adress</value>
+  </data>
+  <data name="InvoiceDateLabel" xml:space="preserve">
+    <value>_Fakturadatum</value>
+  </data>
+  <data name="DeliveryDateLabel" xml:space="preserve">
+    <value>_Leveransdag</value>
+  </data>
+  <data name="DeliveryDateHint" xml:space="preserve">
+    <value>Dagen då du gjorde arbetet. Försäljningen bokförs den dagen.</value>
+  </data>
+  <data name="InvoiceRowsHeading" xml:space="preserve">
+    <value>Det du har sålt</value>
+  </data>
+  <data name="QuantityColumn" xml:space="preserve">
+    <value>Antal</value>
+  </data>
+  <data name="UnitPriceColumn" xml:space="preserve">
+    <value>À-pris med moms</value>
+  </data>
+  <data name="QuantityNotANumber" xml:space="preserve">
+    <value>Skriv antalet som ett tal, till exempel 1 eller 2,5.</value>
+  </data>
+  <data name="InvoiceNoteLabel" xml:space="preserve">
+    <value>T_illäggsinformation</value>
+  </data>
+  <data name="InvoiceNoteHint" xml:space="preserve">
+    <value>Frivilligt. Till exempel kundens referens eller ett beställningsnummer.</value>
+  </data>
+  <data name="InvoiceSumsHint" xml:space="preserve">
+    <value>Summorna visas när leveransdagen och raderna är ifyllda.</value>
+  </data>
+  <data name="CreateInvoiceHint" xml:space="preserve">
+    <value>Förhandsgranska och kontrollera fakturan först. Skapa faktura ger den nummer {0} och bokför försäljningen, och sedan kan fakturan inte ändras.</value>
+  </data>
+  <data name="PreviewInvoiceButton" xml:space="preserve">
+    <value>Förhands_granska</value>
+  </data>
+  <data name="CreateInvoiceButton" xml:space="preserve">
+    <value>_Skapa faktura (Ctrl+Enter)</value>
+  </data>
+  <data name="InvoiceNotCreated" xml:space="preserve">
+    <value>Fakturan skapades inte. Rätta felen som visas ovanför.</value>
+  </data>
+  <data name="InvoiceNotPreviewed" xml:space="preserve">
+    <value>Fakturan kan inte förhandsgranskas. Rätta felen som visas ovanför.</value>
+  </data>
+  <data name="InvoiceCreated" xml:space="preserve">
+    <value>Faktura {1} skapades kl. {0} och bokfördes som verifikat {2}.</value>
+  </data>
+  <data name="InvoiceVoucherDescription" xml:space="preserve">
+    <value>Faktura {0}, {1}</value>
+  </data>
+  <data name="InvoiceFileName" xml:space="preserve">
+    <value>Faktura {0}.pdf</value>
+  </data>
+  <data name="InvoicePreviewFileName" xml:space="preserve">
+    <value>Förhandsgranskning av faktura.pdf</value>
+  </data>
+  <data name="InvoiceHeading" xml:space="preserve">
+    <value>Faktura {0}</value>
+  </data>
+  <data name="InvoiceVoucherNote" xml:space="preserve">
+    <value>Försäljningen är bokförd som verifikat {0}, med fakturan som underlag.</value>
+  </data>
+  <data name="InvoiceDetailsHint" xml:space="preserve">
+    <value>Skicka PDF-filen till kunden, till exempel med e-post. När kunden har betalat bokför du betalningen under Verifikat, på fliken Fri: bankkontot i debet och kundfordringarna i kredit. En skapad faktura kan inte ändras eller tas bort.</value>
+  </data>
+  <data name="ShowInvoiceButton" xml:space="preserve">
+    <value>_Visa PDF</value>
+  </data>
+  <data name="SaveInvoiceCopyButton" xml:space="preserve">
+    <value>Spara en _kopia…</value>
+  </data>
+  <data name="InvoiceCopyDialogTitle" xml:space="preserve">
+    <value>Spara en kopia av fakturan</value>
+  </data>
+  <data name="PdfFiles" xml:space="preserve">
+    <value>PDF-filer</value>
+  </data>
+  <data name="InvoiceCopySaved" xml:space="preserve">
+    <value>En kopia sparades kl. {0}: {1}</value>
+  </data>
+  <data name="InvoiceCopyNotSaved" xml:space="preserve">
+    <value>Kopian kunde inte sparas där. Mappen kan vara skrivskyddad, enheten kan saknas eller disken vara full.</value>
+  </data>
+  <data name="InvoiceMissingCustomerName" xml:space="preserve">
+    <value>Skriv kundens namn.</value>
+  </data>
+  <data name="InvoiceMissingCustomerAddress" xml:space="preserve">
+    <value>Skriv kundens adress.</value>
+  </data>
+  <data name="InvoiceNoRows" xml:space="preserve">
+    <value>Lägg till en rad med det du har sålt.</value>
+  </data>
+  <data name="InvoiceMissingDescription" xml:space="preserve">
+    <value>Skriv vad du har sålt.</value>
+  </data>
+  <data name="InvoiceQuantityNotPositive" xml:space="preserve">
+    <value>Antalet måste vara större än noll.</value>
+  </data>
+  <data name="InvoicePriceNotPositive" xml:space="preserve">
+    <value>Priset måste vara större än noll. Kreditfakturor kan programmet inte göra ännu.</value>
+  </data>
+  <data name="InvoiceAmountTooLarge" xml:space="preserve">
+    <value>Beloppet är för stort.</value>
+  </data>
+  <data name="InvoiceDeliveryAfterInvoiceDate" xml:space="preserve">
+    <value>Leveransdagen är efter fakturadatumet. Programmet kan inte göra fakturor i förskott.</value>
+  </data>
+  <data name="InvoiceDateTooLate" xml:space="preserve">
+    <value>Fakturadatumet är mer än ett år efter leveransdagen. Kontrollera årtalen.</value>
+  </data>
+  <data name="InvoiceDeliveryDateOutsideFiscalYear" xml:space="preserve">
+    <value>Leveransdagen måste vara inom räkenskapsperioden {0}, eftersom försäljningen bokförs den dagen.</value>
+  </data>
+  <data name="PdfUnsupportedCharacter" xml:space="preserve">
+    <value>Tecknet {0} kan inte skrivas på en faktura. Byt ut det, i formuläret eller under Inställningar.</value>
+  </data>
+  <data name="PdfDoesNotFitOnOnePage" xml:space="preserve">
+    <value>Fakturan får inte plats på en sida. Korta texterna, eller dela upp raderna på två fakturor.</value>
+  </data>
+  <data name="InvoiceTitle" xml:space="preserve">
+    <value>Faktura</value>
+  </data>
+  <data name="InvoicePreview" xml:space="preserve">
+    <value>Förhandsgranskning</value>
+  </data>
+  <data name="InvoiceNumberColumn" xml:space="preserve">
+    <value>Fakturanummer</value>
+  </data>
+  <data name="InvoiceDateColumn" xml:space="preserve">
+    <value>Fakturadatum</value>
+  </data>
+  <data name="DeliveryDateColumn" xml:space="preserve">
+    <value>Leveransdag</value>
+  </data>
+  <data name="DueDateColumn" xml:space="preserve">
+    <value>Förfallodag</value>
+  </data>
+  <data name="PaymentTermColumn" xml:space="preserve">
+    <value>Betalningsvillkor</value>
+  </data>
+  <data name="PaymentTermDays" xml:space="preserve">
+    <value>{0} dagar netto</value>
+  </data>
+  <data name="BusinessIdOnInvoice" xml:space="preserve">
+    <value>FO-nummer {0}</value>
+  </data>
+  <data name="CustomerColumn" xml:space="preserve">
+    <value>Kund</value>
+  </data>
+  <data name="InvoiceNoteColumn" xml:space="preserve">
+    <value>Tilläggsinformation</value>
+  </data>
+  <data name="UnitPriceWithoutVatColumn" xml:space="preserve">
+    <value>À-pris exkl. moms</value>
+  </data>
+  <data name="VatRateColumn" xml:space="preserve">
+    <value>Moms</value>
+  </data>
+  <data name="InvoiceAmountColumn" xml:space="preserve">
+    <value>Summa</value>
+  </data>
+  <data name="TaxBaseRow" xml:space="preserve">
+    <value>Summa exkl. moms</value>
+  </data>
+  <data name="VatRow" xml:space="preserve">
+    <value>Moms {0}</value>
+  </data>
+  <data name="InvoiceTotalRow" xml:space="preserve">
+    <value>Att betala</value>
+  </data>
+  <data name="PaymentDetailsHeading" xml:space="preserve">
+    <value>Betalningsuppgifter</value>
+  </data>
+  <data name="RecipientColumn" xml:space="preserve">
+    <value>Mottagare</value>
+  </data>
+  <data name="IbanColumn" xml:space="preserve">
+    <value>IBAN</value>
+  </data>
+  <data name="BicColumn" xml:space="preserve">
+    <value>BIC</value>
+  </data>
+  <data name="PaymentMessageColumn" xml:space="preserve">
+    <value>Meddelande</value>
   </data>
   <data name="Backup" xml:space="preserve">
     <value>Backup</value>

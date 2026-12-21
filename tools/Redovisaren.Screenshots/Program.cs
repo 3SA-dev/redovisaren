@@ -31,7 +31,7 @@ internal static partial class Program
         var folder = Directory.CreateTempSubdirectory("redovisaren-screenshots-");
         try
         {
-            var dialogs = new FixedFileDialogs(Path.Combine(folder.FullName, Settings().CompanyName + BookkeepingFile.Extension));
+            var dialogs = new FixedFileDialogs(Path.Combine(folder.FullName, Settings().CompanyName + BookkeepingFile.Extension), output);
             var question = new ScriptedQuestion();
             using var main = new MainViewModel(dialogs, question, RememberedPaths.In(folder.FullName));
             TakeScreenshots(main, dialogs, question, new Shots(main, output));
@@ -59,6 +59,7 @@ internal static partial class Program
         BookWithATemplate(books, dialogs, shots);
         ShowVatReport(books, shots);
         ShowStatements(books, question, shots);
+        MakeAnInvoice(books, shots);
         AddDocumentsToTheInbox(books, dialogs, question, shots);
         BackUpAndRestore(main, books, question, shots);
     }
@@ -310,6 +311,60 @@ internal static partial class Program
         balanceSheet = Choose<BalanceSheetViewModel>(books, Strings.BalanceSheet);
         balanceSheet.Selected = StatementRowOf(balanceSheet, row => row.Entry.Kind == StatementEntryKind.Profit);
         shots.Take("balance-sheet", wholePage: true);
+    }
+
+    /// <summary>
+    /// The invoicing in the settings, first with a mistake of each kind, and a made-up invoice: first with mistakes, then
+    /// filled in, and then made, with a copy of its PDF saved next to the screenshots.
+    /// </summary>
+    private static void MakeAnInvoice(BooksViewModel books, Shots shots)
+    {
+        // Before the invoicing is filled in, the page says where to fill it in.
+        Choose<InvoicesViewModel>(books, Strings.Invoices);
+        shots.Take("invoices-not-set-up");
+
+        // The receivables get an account of their own, as the hint in the settings says.
+        Add(Choose<ChartViewModel>(books, Strings.ChartOfAccounts), ReceivablesAccount());
+
+        var settings = Choose<SettingsViewModel>(books, Strings.Settings);
+        TypeInvoicingMistakes(settings);
+        settings.SaveCommand.Execute(null);
+        ExpectRefused(settings.Problem, "Invoicing with a mistake of each kind");
+        shots.Take("invoicing-errors", wholePage: true);
+
+        FillInvoicing(settings);
+        settings.SaveCommand.Execute(null);
+        ExpectSaved(settings.Problem, "The invoicing");
+
+        // An invoice without the customer's address or what was sold, and with the work done after the invoice date.
+        var invoices = Choose<InvoicesViewModel>(books, Strings.Invoices);
+        var form = Expect<InvoiceForm>(invoices.Panel);
+        form.CustomerName = "Kunden Ab";
+        form.InvoiceDate = "4.5.2026";
+        form.DeliveryDate = "5.5.2026";
+        form.Rows[0].UnitPrice = "175,00";
+        form.SaveCommand.Execute(null);
+        ExpectRefused(form.Problem, "An invoice with a mistake of each kind");
+        shots.Take("invoice-errors", wholePage: true);
+
+        // The same invoice put right, with one more row of one and a half hours.
+        form.CustomerAddress = "Kundgatan 2\n00100 Helsingfors";
+        form.DeliveryDate = "30.4.2026";
+        form.Rows[0].Description = "IT-support, felsökning av e-posten";
+        form.AddRowCommand.Execute(null);
+        form.Rows[1].Description = "Installation av skrivare";
+        form.Rows[1].Quantity = "1,5";
+        form.Rows[1].UnitPrice = "62,00";
+        form.Note = "Er referens: Anna Andersson";
+        shots.Take("invoice-form", wholePage: true);
+
+        // The made invoice in the list, and a copy of its PDF.
+        form.SaveCommand.Execute(null);
+        ExpectSaved(form.Problem, "The invoice");
+        var invoice = Expect<InvoiceDetails>(invoices.Panel);
+        invoice.SaveCopyCommand.Execute(null);
+        ExpectSaved(invoice.Problem, "The copy of the invoice");
+        shots.Take("invoice", wholePage: true);
     }
 
     /// <summary>The settings, files dropped on them, the inbox and a voucher booked from it.</summary>

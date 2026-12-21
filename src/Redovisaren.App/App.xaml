@@ -346,6 +346,9 @@
         <DataTemplate DataType="{x:Type vm:InboxViewModel}">
             <views:InboxView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:InvoicesViewModel}">
+            <views:InvoicesView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:JournalViewModel}">
             <views:JournalView />
         </DataTemplate>
@@ -416,6 +419,7 @@
                 <Label Margin="0,12,0,0" Content="{x:Static res:Strings.BusinessIdLabel}" Target="{Binding ElementName=BusinessId}" />
                 <TextBox x:Name="BusinessId" Width="160" HorizontalAlignment="Left"
                          Text="{Binding BusinessId, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Error}" Text="{Binding BusinessIdError}" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{x:Static res:Strings.BusinessIdHint}" />
             </StackPanel>
         </DataTemplate>
