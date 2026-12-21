@@ -98,6 +98,21 @@ public class InvoiceTests
             ErrorsOf(draft));
     }
 
+    /// <summary>
+    /// A hundred thousand times the largest price that can be typed is more than any amount, either way. Such a row is
+    /// refused, and the form shows no sums for it, without anything failing on the way.
+    /// </summary>
+    [Theory]
+    [InlineData(100_000)]
+    [InlineData(-100_000)]
+    public void RefusesARowWhoseAmountIsTooLargeEitherWay(decimal quantity)
+    {
+        var row = Row(999_999_999_999.99m, quantity);
+
+        Assert.Contains(new InvoiceError(InvoiceErrorKind.AmountTooLarge, 0), ErrorsOf(InvoiceDraft(row)));
+        Assert.Null(InvoiceSums.On(new(2026, 12, 18), [row], VatRateTable.Finland));
+    }
+
     [Theory]
     [InlineData("2026-12-21", "2026-12-22", InvoiceErrorKind.DeliveryAfterInvoiceDate)]
     [InlineData("2027-01-08", "2027-01-05", InvoiceErrorKind.DeliveryDateOutsideFiscalYear)]

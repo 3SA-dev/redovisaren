@@ -298,7 +298,7 @@ public sealed class InvoiceForm : ObservableObject
     private void UpdateSums()
     {
         var rows = Rows.Select(row => row.TypedRow).OfType<InvoiceRow>().ToList();
-        var typed = rows.Count > 0 && rows.Count == Rows.Count && !rows.Any(row => row.IsTooLarge);
+        var typed = rows.Count > 0 && rows.Count == Rows.Count;
         var sums = typed && DateText.TryParse(DeliveryDate, out var date) ? InvoiceSums.On(date, rows, VatRateTable.Finland) : null;
         Sums = sums is null
             ? []

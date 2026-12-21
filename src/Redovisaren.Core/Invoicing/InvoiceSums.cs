@@ -10,6 +10,9 @@ namespace Redovisaren.Core.Invoicing;
 /// </summary>
 public sealed record InvoiceSums
 {
+    /// <summary>The kind of VAT rate that an invoice sells at: the general rate, since the company sells services.</summary>
+    public const VatRateKind RateKind = VatRateKind.General;
+
     private InvoiceSums(decimal vatPercent, Money total)
     {
         VatPercent = vatPercent;
@@ -30,7 +33,8 @@ public sealed record InvoiceSums
     public Money TaxBase => Total - Vat;
 
     /// <summary>
-    /// The sums of rows of services done on a day, or null when the rates have no general rate for the day.
+    /// The sums of rows of services done on a day, or null when a row is too large for an amount (see
+    /// <see cref="InvoiceRow.Amount"/>) or the rates have no rate for the day.
     /// </summary>
     /// <param name="deliveryDate">The day the services were done, which decides the VAT rate.</param>
     /// <param name="rows">The rows.</param>
@@ -39,8 +43,9 @@ public sealed record InvoiceSums
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(rates);
-        return rates.TryGetPercent(VatRateKind.General, deliveryDate, out var percent)
-            ? new InvoiceSums(percent, Money.Sum(rows.Select(row => row.Amount)))
+        var amounts = rows.Select(row => row.Amount).ToList();
+        return !amounts.Contains(null) && rates.TryGetPercent(RateKind, deliveryDate, out var percent)
+            ? new InvoiceSums(percent, Money.Sum(amounts.OfType<Money>()))
             : null;
     }
 

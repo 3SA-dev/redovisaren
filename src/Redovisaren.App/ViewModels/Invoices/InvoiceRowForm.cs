@@ -39,7 +39,7 @@ public sealed class InvoiceRowForm : ObservableObject
     } = "";
 
     /// <summary>The row's amount with VAT, without the euro sign as in the other columns of amounts, or empty while it is not known.</summary>
-    public string Amount => TypedRow is { IsTooLarge: false } row ? row.Amount.ToString() : "";
+    public string Amount => TypedRow?.Amount?.ToString() ?? "";
 
     /// <summary>Why the row cannot be on the invoice, said under it.</summary>
     public string? Error

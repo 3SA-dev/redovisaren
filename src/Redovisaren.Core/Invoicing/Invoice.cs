@@ -10,14 +10,19 @@ namespace Redovisaren.Core.Invoicing;
 /// <param name="UnitPrice">The price of one, with VAT.</param>
 public sealed record InvoiceRow(string Description, decimal Quantity, Money UnitPrice)
 {
-    /// <summary>The row's amount with VAT: the quantity times the price, rounded to cents.</summary>
-    public Money Amount => Rounding.ToCents(Quantity * UnitPrice.ToEuros());
-
     /// <summary>
-    /// Whether the amount is larger than any amount that can be typed (<see cref="NumberText.MaxTyped"/>). An invoice
-    /// refuses such a row, and its amount is not computed, since it might not fit in a <see cref="Money"/>.
+    /// The row's amount with VAT: the quantity times the price, rounded to cents. It is null when it is larger, either
+    /// way, than any amount that can be typed (<see cref="NumberText.MaxTyped"/>), and an invoice refuses such a row:
+    /// the amount might not fit in a <see cref="Money"/>, and the amounts of an invoice must add up without overflow.
     /// </summary>
-    public bool IsTooLarge => Quantity * UnitPrice.ToEuros() > NumberText.MaxTyped;
+    public Money? Amount
+    {
+        get
+        {
+            var euros = Quantity * UnitPrice.ToEuros();
+            return Math.Abs(euros) <= NumberText.MaxTyped ? Rounding.ToCents(euros) : null;
+        }
+    }
 }
 
 /// <summary>An invoice as the owner fills it in, before it is checked, numbered and booked.</summary>
@@ -65,7 +70,7 @@ public enum InvoiceErrorKind
     /// <summary>The delivery date, which is the date of the voucher, is not in the fiscal year.</summary>
     DeliveryDateOutsideFiscalYear,
 
-    /// <summary>The VAT rate table has no rate for the delivery date.</summary>
+    /// <summary>The VAT rate table has no rate for the delivery date, which is in the fiscal year.</summary>
     NoVatRateForDate,
 }
 
@@ -144,15 +149,10 @@ public sealed record Invoice
         ArgumentNullException.ThrowIfNull(rates);
         var terms = seller.Invoicing ?? throw new ArgumentException("The settings have no invoicing.", nameof(seller));
 
-        var errors = CustomerErrors(draft).Concat(RowErrors(draft.Rows)).Concat(DateErrors(draft, year, terms)).ToList();
+        List<InvoiceError> errors = [.. CustomerErrors(draft), .. RowErrors(draft.Rows), .. DateErrors(draft, year, terms, rates)];
 
-        // A date outside the fiscal year is an error already, which a missing rate would only repeat.
+        // A row too large for an amount and a day without a rate are refused, so the sums are known when nothing is.
         var sums = InvoiceSums.On(draft.DeliveryDate, draft.Rows, rates);
-        if (sums is null && year.Contains(draft.DeliveryDate))
-        {
-            errors.Add(new InvoiceError(InvoiceErrorKind.NoVatRateForDate));
-        }
-
         return sums is not null && errors.Count == 0
             ? InvoiceResult.Made(new Invoice(draft, seller, terms, sums))
             : InvoiceResult.Refused(errors);
@@ -172,7 +172,8 @@ public sealed record Invoice
             Sums.Total,
             Terms.SalesAccountNumber,
             Terms.ReceivablesAccountNumber,
-            VatCode.DomesticSale),
+            VatCode.DomesticSale,
+            InvoiceSums.RateKind),
         chart,
         Seller.Vat,
         rates);
@@ -214,7 +215,7 @@ public sealed record Invoice
             {
                 yield return new InvoiceError(InvoiceErrorKind.PriceNotPositive, i);
             }
-            else if (row.IsTooLarge)
+            else if (row.Amount is null)
             {
                 yield return new InvoiceError(InvoiceErrorKind.AmountTooLarge, i);
             }
@@ -222,14 +223,20 @@ public sealed record Invoice
     }
 
     /// <summary>
-    /// The service must be done in the fiscal year, since the voucher gets its date, and by the invoice date. The days
-    /// are counted by their numbers, so that a date at the end of the calendar gives an error and not an overflow.
+    /// The service must be done in the fiscal year, since the voucher gets its date, on a day with a VAT rate, and by the
+    /// invoice date. The days are counted by their numbers, so that a date at the end of the calendar gives an error and
+    /// not an overflow.
     /// </summary>
-    private static IEnumerable<InvoiceError> DateErrors(InvoiceDraft draft, FiscalYear year, InvoiceSettings terms)
+    private static IEnumerable<InvoiceError> DateErrors(InvoiceDraft draft, FiscalYear year, InvoiceSettings terms, VatRateTable rates)
     {
+        // A date outside the fiscal year is an error already, which a missing rate would only repeat.
         if (!year.Contains(draft.DeliveryDate))
         {
             yield return new InvoiceError(InvoiceErrorKind.DeliveryDateOutsideFiscalYear);
+        }
+        else if (!rates.TryGetPercent(InvoiceSums.RateKind, draft.DeliveryDate, out _))
+        {
+            yield return new InvoiceError(InvoiceErrorKind.NoVatRateForDate);
         }
 
         var daysToInvoice = draft.InvoiceDate.DayNumber - draft.DeliveryDate.DayNumber;

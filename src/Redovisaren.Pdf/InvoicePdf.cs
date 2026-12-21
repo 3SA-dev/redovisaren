@@ -223,7 +223,7 @@ public static class InvoicePdf
                 page.TextEndingAt(QuantityEdge, _y, PdfFont.Regular, TextSize, NumberText.Format(row.Quantity, "0.##"));
                 page.TextEndingAt(UnitPriceEdge, _y, PdfFont.Regular, TextSize, Euros(invoice.Sums.UnitPriceWithoutVat(row)));
                 page.TextEndingAt(VatRateEdge, _y, PdfFont.Regular, TextSize, Percent(invoice.Sums.VatPercent));
-                page.TextEndingAt(Right, _y, PdfFont.Regular, TextSize, Euros(row.Amount));
+                page.TextEndingAt(Right, _y, PdfFont.Regular, TextSize, Euros(AmountOf(row)));
                 WriteLines(page, Margin, row.Description, DescriptionWidth);
                 _y -= 3;
             }
@@ -293,6 +293,10 @@ public static class InvoicePdf
         }
 
         private string Euros(Money amount) => Format(texts.Euros, amount);
+
+        /// <summary>The amount of a row, which every row of an invoice has, since an invoice refuses a row too large for one.</summary>
+        private static Money AmountOf(InvoiceRow row) =>
+            row.Amount ?? throw new InvalidOperationException("An invoice has a row without an amount.");
 
         private string Percent(decimal percent) => Format(texts.Percent, NumberText.Format(percent, "0.##"));
 
