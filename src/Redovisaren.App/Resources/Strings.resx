@@ -396,10 +396,13 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Konto {1} togs bort kl. {0}.</value>
   </data>
   <data name="AccountNeededBySettings" xml:space="preserve">
-    <value>Inställningarna använder konto {0} som momskonto, för ett betalsätt eller i en mall, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först, eller ta bort mallen där.</value>
+    <value>Inställningarna använder konto {0} som momskonto, för ett betalsätt, i en mall eller för fakturor, så det måste finnas kvar och vara aktivt. Byt konto under Inställningar först, eller ta bort mallen där.</value>
   </data>
   <data name="AccountTypeNeededByTemplate" xml:space="preserve">
     <value>En mall under Inställningar använder konto {0} med en momskod som inte passar den nya typen. Behåll typen, eller ta bort mallen först.</value>
+  </data>
+  <data name="AccountTypeNeededForInvoices" xml:space="preserve">
+    <value>Fakturorna bokförs på konto {0} enligt Inställningar, och den nya typen passar inte för dem. Behåll typen, eller byt konto för fakturorna under Inställningar först.</value>
   </data>
   <data name="StatementLineLabel" xml:space="preserve">
     <value>_Rad i bokslutet</value>
