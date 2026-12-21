@@ -140,6 +140,16 @@
             <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
             <Setter Property="BorderThickness" Value="0,1,0,0" />
         </Style>
+        <!-- The button at the end of a row of a form that removes the row, such as a line on the Fri tab of a voucher. -->
+        <Style x:Key="RemoveRowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Content" Value="{x:Static res:Strings.RemoveLineSymbol}" />
+            <Setter Property="Command" Value="{Binding RemoveCommand}" />
+            <Setter Property="ToolTip" Value="{x:Static res:Strings.RemoveLineButton}" />
+            <Setter Property="AutomationProperties.Name" Value="{x:Static res:Strings.RemoveLineButton}" />
+        </Style>
         <Style TargetType="ComboBox">
             <Setter Property="Padding" Value="6,4" />
         </Style>

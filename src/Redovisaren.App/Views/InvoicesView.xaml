@@ -76,10 +76,7 @@
                                              Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="{x:Static res:Strings.UnitPriceColumn}" />
                                     <TextBlock Grid.Column="3" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding Amount}" />
-                                    <Button Grid.Column="4" Margin="6,0,0,0" MinWidth="0" Padding="8,2"
-                                            Content="{x:Static res:Strings.RemoveLineSymbol}" Command="{Binding RemoveCommand}"
-                                            ToolTip="{x:Static res:Strings.RemoveLineButton}"
-                                            AutomationProperties.Name="{x:Static res:Strings.RemoveLineButton}" />
+                                    <Button Grid.Column="4" Style="{StaticResource RemoveRowButton}" />
                                 </Grid>
                                 <TextBlock Style="{StaticResource Error}" Text="{Binding Error}" />
                             </StackPanel>
