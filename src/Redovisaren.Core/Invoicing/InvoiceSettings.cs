@@ -1,0 +1,29 @@
+namespace Redovisaren.Core.Invoicing;
+
+/// <summary>
+/// What the invoices need besides the company's name and FO-nummer, which are in <see cref="CompanySettings"/>: the
+/// company's address, where and when the customers pay, and the accounts that an invoice is booked on.
+/// </summary>
+/// <param name="Address">The company's address on the invoices, one line per row.</param>
+/// <param name="Iban">The account that the customers pay to, as <see cref="BankAccounts.Normalize"/> writes it.</param>
+/// <param name="Bic">The bank's BIC, as <see cref="BankAccounts.Normalize"/> writes it, or null to leave it out.</param>
+/// <param name="PaymentTermDays">The days from the invoice date to the due date.</param>
+/// <param name="SalesAccountNumber">The revenue account that the sales are booked on.</param>
+/// <param name="ReceivablesAccountNumber">
+/// The account of the receivables (kundfordringar), where an invoice stays until the customer pays it.
+/// </param>
+/// <param name="FirstNumber">The number of the first invoice. Each later invoice gets the number after the newest.</param>
+/// <param name="Contact">An e-mail address or a phone number for the invoices, or null for none.</param>
+public sealed record InvoiceSettings(
+    string Address,
+    string Iban,
+    string? Bic,
+    int PaymentTermDays,
+    string SalesAccountNumber,
+    string ReceivablesAccountNumber,
+    int FirstNumber,
+    string? Contact)
+{
+    /// <summary>The longest payment term, in days. A longer one is more likely a typing error than a real term.</summary>
+    public const int MaxPaymentTermDays = 365;
+}

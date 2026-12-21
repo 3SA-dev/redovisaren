@@ -1,4 +1,5 @@
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Invoicing;
 using Redovisaren.Core.Vat;
 
 namespace Redovisaren.Core;
@@ -18,12 +19,14 @@ public sealed record PaymentMethod(string Name, string AccountNumber);
 /// <param name="Vat">The accounts where VAT is booked.</param>
 /// <param name="PaymentMethods">The ways money moves, in the order the owner wants them offered.</param>
 /// <param name="Templates">The templates for receipts that come back, in the order they were first saved.</param>
+/// <param name="Invoicing">What the invoices need, or null until the owner fills it in.</param>
 public sealed record CompanySettings(
     string CompanyName,
     string? BusinessId,
     VatAccounts Vat,
     IReadOnlyList<PaymentMethod> PaymentMethods,
-    IReadOnlyList<EntryTemplate> Templates)
+    IReadOnlyList<EntryTemplate> Templates,
+    InvoiceSettings? Invoicing = null)
 {
     /// <summary>
     /// The payment method that a template's money goes through: the first that goes through the template's counter

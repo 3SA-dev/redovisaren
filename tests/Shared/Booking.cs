@@ -1,5 +1,6 @@
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Invoicing;
 using Redovisaren.Core.Vat;
 using static Redovisaren.Tests.TestBooks;
 
@@ -20,6 +21,22 @@ internal static class Booking
     }
 
     public static Voucher BookOrFail(Ledger ledger, VoucherDraft draft) => Booked(ledger.Book(draft));
+
+    /// <summary>An invoice of the made-up company in 2026, checked and with its sums.</summary>
+    public static Invoice Prepared(InvoiceDraft draft)
+    {
+        var result = Invoice.Prepare(draft, InvoicingSettings(), Year2026(), VatRateTable.Finland);
+        Assert.True(result.Succeeded, $"The invoice was refused: {string.Join(", ", result.Errors.Select(e => e.Kind))}.");
+        return result.Invoice!;
+    }
+
+    /// <summary>The voucher of an invoice, as it is booked with the chart that has the account of the receivables.</summary>
+    public static VoucherDraft VoucherOf(Invoice invoice, string description = "Faktura 1, Kunden Ab")
+    {
+        var result = invoice.Voucher(description, InvoicingChart(), VatRateTable.Finland);
+        Assert.True(result.Succeeded, $"Expected a voucher but got {result.Error}.");
+        return result.Draft!;
+    }
 
     /// <summary>Books the correction of a voucher, dated <paramref name="date"/>.</summary>
     public static Voucher CorrectOrFail(Ledger ledger, int number, DateOnly date) =>

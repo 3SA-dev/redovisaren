@@ -9,11 +9,12 @@ public enum SettingsErrorKind
     /// <summary>A payment method or a template has the name of an earlier one (see <see cref="CompanySettings.SameName"/>).</summary>
     DuplicateName,
 
-    /// <summary>A VAT account, a payment method or a template points to an account that does not exist.</summary>
+    /// <summary>A VAT account, a payment method, a template or the invoicing points to an account that does not exist.</summary>
     UnknownAccount,
 
     /// <summary>
-    /// A VAT account, a payment method or a template points to an inactive account, which new vouchers cannot use.
+    /// A VAT account, a payment method, a template or the invoicing points to an inactive account, which new vouchers
+    /// cannot use.
     /// </summary>
     InactiveAccount,
 
@@ -25,6 +26,30 @@ public enum SettingsErrorKind
     /// <see cref="Entries.EntryVat.Fits"/>), so every receipt filled in from it would be refused.
     /// </summary>
     VatCodeDoesNotFitAccount,
+
+    /// <summary>The invoices need the company's FO-nummer, written as seven digits, a hyphen and a check digit.</summary>
+    InvalidBusinessId,
+
+    /// <summary>The invoices need the company's address.</summary>
+    MissingAddress,
+
+    /// <summary>The account that customers pay to is not an IBAN, or its check digits are wrong (see <see cref="Invoicing.BankAccounts.IsIban"/>).</summary>
+    InvalidIban,
+
+    /// <summary>The bank's BIC does not have the form of one (see <see cref="Invoicing.BankAccounts.IsBic"/>).</summary>
+    InvalidBic,
+
+    /// <summary>The payment term is not a number of days from 0 to <see cref="Invoicing.InvoiceSettings.MaxPaymentTermDays"/>.</summary>
+    InvalidPaymentTerm,
+
+    /// <summary>The first invoice number is not a whole number from 1 up.</summary>
+    InvalidFirstNumber,
+
+    /// <summary>The sales of the invoices go on an account that is not a revenue account.</summary>
+    NotARevenueAccount,
+
+    /// <summary>The receivables of the invoices go on an account that is not an asset account.</summary>
+    NotAnAssetAccount,
 }
 
 /// <summary>The part of the company settings that an error is about, so that a form can show the error next to it.</summary>
@@ -39,6 +64,9 @@ public enum SettingsPart
     PaymentMethods,
 
     Templates,
+
+    /// <summary>What the invoices need besides the company's name and FO-nummer.</summary>
+    Invoicing,
 }
 
 /// <param name="Kind">What is wrong.</param>
