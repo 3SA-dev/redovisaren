@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Windows.Input;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
@@ -22,64 +21,22 @@ public sealed class VoucherRow(Voucher voucher)
 }
 
 /// <summary>
-/// The vouchers (verifikat) of the fiscal year: the list in number order, and next to it a panel with the form for
-/// a new voucher, the voucher chosen in the list, or the form that corrects it.
+/// The vouchers (verifikat) of the fiscal year: the list in number order, and next to it a panel with the
+/// <see cref="VoucherForm"/> for a new voucher, the <see cref="VoucherDetails"/> of the voucher chosen in the list, or
+/// the <see cref="CorrectionForm"/> that corrects it.
 /// </summary>
-public sealed class VouchersViewModel : ObservableObject, IListWithPanel, IFormPage
+public sealed class VouchersViewModel : ListWithPanelViewModel<VoucherRow>, IFormPage
 {
     private readonly VoucherBooks _books;
     private readonly VoucherForm _form;
     private IReadOnlyLedger _ledger;
-    private IReadOnlyList<VoucherRow> _rows = [];
-    private VoucherRow? _selected;
-    private object _panel;
 
     public VouchersViewModel(BookkeepingFile file, IFileDialogs dialogs)
     {
         _books = new VoucherBooks(file, dialogs);
         _form = new VoucherForm(_books, AddBooked);
-        _panel = _form;
         Reload();
-        NewCommand = new RelayCommand(ShowForm);
     }
-
-    /// <inheritdoc/>
-    public event EventHandler? PanelShown;
-
-    /// <inheritdoc/>
-    public event EventHandler<object>? RowAdded;
-
-    public IReadOnlyList<VoucherRow> Rows
-    {
-        get => _rows;
-        private set => SetProperty(ref _rows, value);
-    }
-
-    /// <summary>The voucher chosen in the list, or null while none is.</summary>
-    public VoucherRow? Selected
-    {
-        get => _selected;
-        set
-        {
-            // The list loses its choice when it is read again, or with Ctrl and a click; the panel stays then.
-            if (SetProperty(ref _selected, value) && value is not null)
-            {
-                Panel = DetailsOf(value.Voucher, status: null);
-            }
-        }
-    }
-
-    /// <summary>
-    /// What the panel next to the list shows: the <see cref="VoucherForm"/> for a new voucher, the
-    /// <see cref="VoucherDetails"/> of the chosen voucher, or a <see cref="CorrectionForm"/>.
-    /// </summary>
-    public object Panel
-    {
-        get => _panel;
-        private set => SetProperty(ref _panel, value);
-    }
-
-    public ICommand NewCommand { get; }
 
     /// <summary>
     /// Whether the form for a new voucher has something in it, also while the panel shows a booked voucher, or a
@@ -115,26 +72,16 @@ public sealed class VouchersViewModel : ObservableObject, IListWithPanel, IFormP
         return true;
     }
 
+    protected override object Form => _form;
+
+    protected override object DetailsOf(VoucherRow row, string? status) => DetailsOf(row.Voucher, status);
+
     /// <summary>Reads the vouchers from the file again, after one is booked.</summary>
     [MemberNotNull(nameof(_ledger))]
     private void Reload()
     {
         _ledger = _books.Ledger();
         Rows = [.. _ledger.Vouchers.Select(voucher => new VoucherRow(voucher))];
-    }
-
-    /// <summary>Shows the form for a new voucher. What was typed in it before is still there.</summary>
-    private void ShowForm()
-    {
-        Selected = null;
-        ShowInPanel(_form);
-    }
-
-    /// <summary>Shows something in the panel that the owner did not choose in the list, and lets the page move the cursor there.</summary>
-    private void ShowInPanel(object panel)
-    {
-        Panel = panel;
-        PanelShown?.Invoke(this, EventArgs.Empty);
     }
 
     private VoucherDetails DetailsOf(Voucher voucher, string? status) =>
@@ -147,7 +94,7 @@ public sealed class VouchersViewModel : ObservableObject, IListWithPanel, IFormP
     private void AddBooked(Voucher voucher)
     {
         Reload();
-        RowAdded?.Invoke(this, RowOf(voucher));
+        ScrollTo(RowOf(voucher));
         ShowInPanel(_form);
     }
 
@@ -155,11 +102,7 @@ public sealed class VouchersViewModel : ObservableObject, IListWithPanel, IFormP
     private void AddCorrection(Voucher correction)
     {
         Reload();
-        var row = RowOf(correction);
-
-        // The choice is set past the setter, which would first show the correction without the sentence.
-        SetProperty(ref _selected, row, nameof(Selected));
-        ShowInPanel(DetailsOf(row.Voucher, Texts.SavedNow(Strings.CorrectionBooked, row.Number)));
+        Choose(RowOf(correction), Texts.SavedNow(Strings.CorrectionBooked, correction.Number));
     }
 
     private VoucherRow RowOf(Voucher voucher) => Rows.Single(row => row.Number == voucher.Number);
