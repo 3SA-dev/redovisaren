@@ -82,17 +82,9 @@ public static class SimpleEntryBuilder
             : BuildDomestic(entry, direction, vatAccounts, percent));
     }
 
-    /// <summary>VAT included in a gross amount: gross × p / (100 + p), rounded to cents.</summary>
-    private static Money VatIncludedIn(Money gross, decimal percent) =>
-        Rounding.ToCents(gross.ToEuros() * percent / (100m + percent));
-
-    /// <summary>VAT on top of a net amount: net × p / 100, rounded to cents.</summary>
-    private static Money VatOnTopOf(Money net, decimal percent) =>
-        Rounding.ToCents(net.ToEuros() * percent / 100m);
-
     private static VoucherDraft BuildDomestic(SimpleEntry entry, EntryDirection direction, VatAccounts vatAccounts, decimal percent)
     {
-        var vat = VatIncludedIn(entry.Amount, percent);
+        var vat = VatAmounts.IncludedIn(entry.Amount, percent);
 
         // Expense: the cost and the deductible VAT are debits, the payment a credit.
         // Income: the payment is a debit, the income and the VAT owed are credits.
@@ -113,7 +105,7 @@ public static class SimpleEntryBuilder
     {
         // Reverse charge: the invoice amount is the cost; the company owes VAT on it and deducts the
         // same VAT, so the two VAT lines cancel out but both are declared (docs/regler.md).
-        var vat = VatOnTopOf(entry.Amount, percent);
+        var vat = VatAmounts.OnTopOf(entry.Amount, percent);
         var lines = new List<VoucherLine>
         {
             AccountLine(entry, EntryDirection.Expense, entry.Amount, new VatTag(VatCode.ForeignServicePurchase, percent, VatLineRole.Base)),

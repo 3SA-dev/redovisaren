@@ -1,6 +1,3 @@
-using System.Globalization;
-using System.Text;
-
 namespace Redovisaren.Core;
 
 /// <summary>
@@ -9,13 +6,6 @@ namespace Redovisaren.Core;
 /// </summary>
 public readonly record struct Money(long Cents)
 {
-    /// <summary>
-    /// The largest amount <see cref="TryParse"/> reads, 999 999 999 999,99 €. It is far more than any
-    /// amount in the books, and small enough that tens of thousands of such amounts add up without
-    /// overflow, so that a sum of typed amounts never fails.
-    /// </summary>
-    private const long MaxParsedCents = 99_999_999_999_999;
-
     public static Money Zero => default;
 
     public bool IsZero => Cents == 0;
@@ -72,72 +62,14 @@ public readonly record struct Money(long Cents)
     public override string ToString() => NumberText.Format(ToEuros(), "N2");
 
     /// <summary>
-    /// Reads an amount typed by a person, such as "1 234,56", "1234.5", "-12" or "12,00 €".
-    /// Returns false for anything that is not an amount with at most two decimals, and for an
-    /// amount larger than 999 999 999 999,99 € either way.
+    /// Reads an amount typed by a person, such as "1 234,56", "1234.5", "-12" or "12,00 €": a number as
+    /// <see cref="NumberText.TryParse"/> reads it, with or without a euro sign after it.
     /// </summary>
     public static bool TryParse(string? text, out Money amount)
     {
-        amount = Zero;
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return false;
-        }
-
-        var cleaned = new StringBuilder(text.Length);
-        foreach (var c in text.Trim())
-        {
-            // Spaces of any kind are thousands separators; a trailing euro sign is allowed. The minus sign, which text
-            // copied from a document can have, counts as a hyphen-minus.
-            if (char.IsWhiteSpace(c))
-            {
-                continue;
-            }
-
-            cleaned.Append(c == '\u2212' ? '-' : c);
-        }
-
-        var s = cleaned.ToString();
-        if (s.EndsWith('€'))
-        {
-            s = s[..^1];
-        }
-
-        var negative = s.StartsWith('-');
-        if (negative)
-        {
-            s = s[1..];
-        }
-
-        var separator = s.IndexOfAny([',', '.']);
-        var wholePart = separator < 0 ? s : s[..separator];
-        var fractionPart = separator < 0 ? string.Empty : s[(separator + 1)..];
-
-        if (wholePart.Length == 0 || fractionPart.Length > 2
-            || (separator >= 0 && fractionPart.Length == 0)
-            || !wholePart.All(char.IsAsciiDigit) || !fractionPart.All(char.IsAsciiDigit))
-        {
-            return false;
-        }
-
-        try
-        {
-            var whole = long.Parse(wholePart, NumberStyles.None, CultureInfo.InvariantCulture);
-            var fraction = fractionPart.Length == 0
-                ? 0
-                : long.Parse(fractionPart.PadRight(2, '0'), NumberStyles.None, CultureInfo.InvariantCulture);
-            var cents = checked((whole * 100) + fraction);
-            if (cents > MaxParsedCents)
-            {
-                return false;
-            }
-
-            amount = new Money(negative ? -cents : cents);
-            return true;
-        }
-        catch (OverflowException)
-        {
-            return false;
-        }
+        var trimmed = text?.Trim() ?? string.Empty;
+        var read = NumberText.TryParse(trimmed.EndsWith('€') ? trimmed[..^1] : trimmed, out var euros);
+        amount = read ? FromEuros(euros) : Zero;
+        return read;
     }
 }
