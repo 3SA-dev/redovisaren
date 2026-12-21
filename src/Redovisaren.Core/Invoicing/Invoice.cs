@@ -110,13 +110,17 @@ public sealed record Invoice
     /// </summary>
     public const int MaxDaysToInvoice = 366;
 
-    private Invoice(InvoiceDraft draft, CompanySettings seller, InvoiceSettings terms, InvoiceSums sums)
+    // The rates that the invoice was prepared with, which its voucher is booked with.
+    private readonly VatRateTable _rates;
+
+    private Invoice(InvoiceDraft draft, CompanySettings seller, InvoiceSettings terms, InvoiceSums sums, VatRateTable rates)
     {
         Draft = draft;
         Seller = seller;
         Terms = terms;
         Sums = sums;
         DueDate = draft.InvoiceDate.AddDays(terms.PaymentTermDays);
+        _rates = rates;
     }
 
     public InvoiceDraft Draft { get; }
@@ -154,18 +158,18 @@ public sealed record Invoice
         // A row too large for an amount and a day without a rate are refused, so the sums are known when nothing is.
         var sums = InvoiceSums.On(draft.DeliveryDate, draft.Rows, rates);
         return sums is not null && errors.Count == 0
-            ? InvoiceResult.Made(new Invoice(draft, seller, terms, sums))
+            ? InvoiceResult.Made(new Invoice(draft, seller, terms, sums, rates))
             : InvoiceResult.Refused(errors);
     }
 
     /// <summary>
     /// The voucher of the invoice: the sale on the delivery date, with VAT owed on it, against the receivables. It is
-    /// built as the receipt form builds a sale, so VAT is computed in one place.
+    /// built as the receipt form builds a sale, with the rates that the invoice was prepared with, so VAT is computed in
+    /// one place.
     /// </summary>
     /// <param name="description">The voucher's description, such as the invoice number and the customer.</param>
     /// <param name="chart">The chart of accounts.</param>
-    /// <param name="rates">The VAT rates that the invoice was prepared with.</param>
-    public EntryResult Voucher(string description, ChartOfAccounts chart, VatRateTable rates) => SimpleEntryBuilder.Build(
+    public EntryResult Voucher(string description, ChartOfAccounts chart) => SimpleEntryBuilder.Build(
         new SimpleEntry(
             Draft.DeliveryDate,
             description,
@@ -176,7 +180,7 @@ public sealed record Invoice
             InvoiceSums.RateKind),
         chart,
         Seller.Vat,
-        rates);
+        _rates);
 
     private static IEnumerable<InvoiceError> CustomerErrors(InvoiceDraft draft)
     {

@@ -200,7 +200,7 @@ public sealed class InvoiceForm : ObservableObject
         }
 
         var description = Texts.Format(Strings.InvoiceVoucherDescription, number, invoice.Draft.CustomerName);
-        var entry = invoice.Voucher(description, _books.Chart, VatRateTable.Finland);
+        var entry = invoice.Voucher(description, _books.Chart);
         if (entry.Draft is not { } voucher)
         {
             Problem = Texts.EntryError(entry.Error!.Value);

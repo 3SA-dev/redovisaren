@@ -33,7 +33,7 @@ internal static class Booking
     /// <summary>The voucher of an invoice, as it is booked with the chart that has the account of the receivables.</summary>
     public static VoucherDraft VoucherOf(Invoice invoice, string description = "Faktura 1, Kunden Ab")
     {
-        var result = invoice.Voucher(description, InvoicingChart(), VatRateTable.Finland);
+        var result = invoice.Voucher(description, InvoicingChart());
         Assert.True(result.Succeeded, $"Expected a voucher but got {result.Error}.");
         return result.Draft!;
     }
