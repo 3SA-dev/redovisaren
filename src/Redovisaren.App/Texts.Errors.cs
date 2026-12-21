@@ -55,7 +55,7 @@ public static partial class Texts
         (SettingsErrorKind.InvalidIban, _) => Strings.SettingsInvalidIban,
         (SettingsErrorKind.InvalidBic, _) => Strings.SettingsInvalidBic,
         (SettingsErrorKind.InvalidPaymentTerm, _) => Format(Strings.SettingsInvalidPaymentTerm, InvoiceSettings.MaxPaymentTermDays),
-        (SettingsErrorKind.InvalidFirstNumber, _) => Strings.SettingsInvalidFirstNumber,
+        (SettingsErrorKind.InvalidFirstNumber, _) => Format(Strings.SettingsInvalidFirstNumber, NumberText.Format(InvoiceSettings.MaxFirstNumber, "N0")),
         (SettingsErrorKind.NotARevenueAccount, _) => Format(Strings.SettingsNotARevenueAccount, error.AccountNumber),
         (SettingsErrorKind.NotAnAssetAccount, _) => Format(Strings.SettingsNotAnAssetAccount, error.AccountNumber),
         _ => throw new ArgumentOutOfRangeException(nameof(error)),

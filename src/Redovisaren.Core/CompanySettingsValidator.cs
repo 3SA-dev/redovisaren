@@ -126,7 +126,7 @@ public static class CompanySettingsValidator
             yield return new SettingsError(SettingsErrorKind.InvalidPaymentTerm, SettingsPart.Invoicing);
         }
 
-        if (invoicing.FirstNumber < 1)
+        if (invoicing.FirstNumber is < 1 or > InvoiceSettings.MaxFirstNumber)
         {
             yield return new SettingsError(SettingsErrorKind.InvalidFirstNumber, SettingsPart.Invoicing);
         }

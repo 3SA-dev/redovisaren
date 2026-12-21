@@ -654,7 +654,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Skriv betalningstiden som ett antal dagar, från 0 till {0}.</value>
   </data>
   <data name="SettingsInvalidFirstNumber" xml:space="preserve">
-    <value>Skriv numret som ett heltal, 1 eller större.</value>
+    <value>Skriv numret som ett heltal från 1 till {0}.</value>
   </data>
   <data name="SettingsNotARevenueAccount" xml:space="preserve">
     <value>Konto {0} är inte ett intäktskonto. Välj kontot som försäljningen bokförs på.</value>

@@ -26,4 +26,10 @@ public sealed record InvoiceSettings(
 {
     /// <summary>The longest payment term, in days. A longer one is more likely a typing error than a real term.</summary>
     public const int MaxPaymentTermDays = 365;
+
+    /// <summary>
+    /// The largest first number: nine digits, which leaves room for more than a billion invoices after it before the
+    /// numbers no longer fit in an <see cref="int"/>.
+    /// </summary>
+    public const int MaxFirstNumber = 999_999_999;
 }

@@ -228,6 +228,7 @@ public class CompanySettingsTests
     [InlineData(-1, 1, SettingsErrorKind.InvalidPaymentTerm)]
     [InlineData(366, 1, SettingsErrorKind.InvalidPaymentTerm)]
     [InlineData(14, 0, SettingsErrorKind.InvalidFirstNumber)]
+    [InlineData(14, 1_000_000_000, SettingsErrorKind.InvalidFirstNumber)]
     public void RefusesAPaymentTermOrAFirstNumberOutOfRange(int days, int firstNumber, SettingsErrorKind error)
     {
         var settings = InvoicingSettings() with { Invoicing = InvoiceTerms() with { PaymentTermDays = days, FirstNumber = firstNumber } };

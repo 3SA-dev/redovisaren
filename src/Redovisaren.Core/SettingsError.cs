@@ -42,7 +42,7 @@ public enum SettingsErrorKind
     /// <summary>The payment term is not a number of days from 0 to <see cref="Invoicing.InvoiceSettings.MaxPaymentTermDays"/>.</summary>
     InvalidPaymentTerm,
 
-    /// <summary>The first invoice number is not a whole number from 1 up.</summary>
+    /// <summary>The first invoice number is not a whole number from 1 to <see cref="Invoicing.InvoiceSettings.MaxFirstNumber"/>.</summary>
     InvalidFirstNumber,
 
     /// <summary>The sales of the invoices go on an account that is not a revenue account.</summary>
