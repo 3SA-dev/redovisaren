@@ -33,6 +33,13 @@ public sealed partial class BookkeepingFile
         command.RunAll();
     }
 
+    /// <summary>Runs a statement that gives the id of the row it wrote, such as an INSERT with RETURNING id.</summary>
+    private long ExecuteForId(SqliteTransaction transaction, string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(sql, transaction, parameters);
+        return (long)command.ExecuteScalar()!;
+    }
+
     /// <summary>Runs a query and turns each row into a value.</summary>
     private List<T> Query<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object? Value)[] parameters)
     {
