@@ -128,6 +128,28 @@ public class InvoicePdfTests
             InvoicePdf.Write(Prepared(InvoiceDraft(Rows(40))), 1, Words).Error);
     }
 
+    /// <summary>
+    /// The seller's name and contact are at the left of the title and the facts, so a long one wraps onto more lines
+    /// instead of running into them.
+    /// </summary>
+    [Fact]
+    public void WrapsALongSellerNameAndContactBeforeTheTitleAndTheFacts()
+    {
+        const string Name = "Skärgårdens Konsult och Redovisning Ab";
+        const string Contact = "Anna Andersson, telefon 040 123 4567, anna@exempelbolaget.example";
+        var seller = InvoicingSettings() with { CompanyName = Name, Invoicing = InvoiceTerms() with { Contact = Contact } };
+
+        var result = InvoicePdf.Write(Prepared(InvoiceDraft(), seller), 1, Words);
+
+        Assert.True(result.Succeeded, $"The invoice was not written: {result.Error}.");
+        var texts = TextsOf(result.File!);
+        var nameLines = texts[..texts.IndexOf("Exempelvägen 1")];
+        var contactLines = texts[(texts.IndexOf("FO-nummer 1234567-8") + 1)..texts.IndexOf("Faktura")];
+        Assert.Equal(Name, string.Join(' ', nameLines));
+        Assert.Equal(Contact, string.Join(' ', contactLines));
+        Assert.True(nameLines.Count > 1 && contactLines.Count > 1, "The name and the contact are on one line each.");
+    }
+
     [Fact]
     public void WrapsALongDescriptionBetweenWordsWithinItsWidth()
     {

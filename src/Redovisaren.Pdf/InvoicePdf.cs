@@ -117,6 +117,7 @@ public static class InvoicePdf
     private const double TextSize = 10;
     private const double LabelSize = 9;
     private const double Leading = 13;
+    private const double NameSize = 14;
 
     // The columns of the rows: the description from the margin, and the numbers ending at each edge.
     private const double DescriptionWidth = 240;
@@ -170,17 +171,25 @@ public static class InvoicePdf
             return _y >= Margin;
         }
 
-        /// <summary>The seller at the left and the invoice's number and dates at the right, side by side.</summary>
+        /// <summary>
+        /// The seller at the left and the invoice's number and dates at the right, side by side. The seller's texts wrap
+        /// before the facts.
+        /// </summary>
         private void DrawHeader()
         {
             var top = _y;
-            page.Text(Margin, top - 14, PdfFont.Bold, 14, invoice.Seller.CompanyName);
-            _y = top - 14 - Leading - 2;
+            _y = top - NameSize;
+            foreach (var line in PdfPage.Wrap(invoice.Seller.CompanyName, PdfFont.Bold, NameSize, LeftOfFactsWidth))
+            {
+                page.Text(Margin, _y, PdfFont.Bold, NameSize, line);
+                _y -= Leading + 2;
+            }
+
             WriteLines(Margin, _terms.Address, LeftOfFactsWidth);
             WriteLine(Margin, Format(texts.BusinessId, invoice.Seller.BusinessId));
             if (_terms.Contact is { } contact)
             {
-                WriteLine(Margin, contact);
+                WriteLines(Margin, contact, LeftOfFactsWidth);
             }
 
             var sellerBottom = _y;

@@ -1,3 +1,4 @@
+using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
 using Redovisaren.Core.Invoicing;
@@ -23,9 +24,11 @@ internal static class Booking
     public static Voucher BookOrFail(Ledger ledger, VoucherDraft draft) => Booked(ledger.Book(draft));
 
     /// <summary>An invoice of the made-up company in 2026, checked and with its sums.</summary>
-    public static Invoice Prepared(InvoiceDraft draft)
+    /// <param name="draft">The invoice as the owner filled it in.</param>
+    /// <param name="seller">The company's settings, or null for the made-up company's.</param>
+    public static Invoice Prepared(InvoiceDraft draft, CompanySettings? seller = null)
     {
-        var result = Invoice.Prepare(draft, InvoicingSettings(), Year2026(), VatRateTable.Finland);
+        var result = Invoice.Prepare(draft, seller ?? InvoicingSettings(), Year2026(), VatRateTable.Finland);
         Assert.True(result.Succeeded, $"The invoice was refused: {string.Join(", ", result.Errors.Select(e => e.Kind))}.");
         return result.Invoice!;
     }
