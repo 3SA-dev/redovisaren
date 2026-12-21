@@ -12,6 +12,12 @@ public sealed record InvoiceRow(string Description, decimal Quantity, Money Unit
 {
     /// <summary>The row's amount with VAT: the quantity times the price, rounded to cents.</summary>
     public Money Amount => Rounding.ToCents(Quantity * UnitPrice.ToEuros());
+
+    /// <summary>
+    /// Whether the amount is larger than any amount that can be typed (<see cref="NumberText.MaxTyped"/>). An invoice
+    /// refuses such a row, and its amount is not computed, since it might not fit in a <see cref="Money"/>.
+    /// </summary>
+    public bool IsTooLarge => Quantity * UnitPrice.ToEuros() > NumberText.MaxTyped;
 }
 
 /// <summary>An invoice as the owner fills it in, before it is checked, numbered and booked.</summary>
@@ -208,7 +214,7 @@ public sealed record Invoice
             {
                 yield return new InvoiceError(InvoiceErrorKind.PriceNotPositive, i);
             }
-            else if (row.Quantity * row.UnitPrice.ToEuros() > NumberText.MaxTyped)
+            else if (row.IsTooLarge)
             {
                 yield return new InvoiceError(InvoiceErrorKind.AmountTooLarge, i);
             }
