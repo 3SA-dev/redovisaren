@@ -59,6 +59,7 @@ internal static partial class Program
         BookWithATemplate(books, dialogs, shots);
         ShowVatReport(books, shots);
         ShowStatements(books, question, shots);
+        SetUpInvoicing(books, shots);
         MakeAnInvoice(books, shots);
         AddDocumentsToTheInbox(books, dialogs, question, shots);
         BackUpAndRestore(main, books, question, shots);
@@ -314,17 +315,11 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// The invoicing in the settings, first with a mistake of each kind, and a made-up invoice: filled in, then with
-    /// mistakes, and then put right and made, with a copy of its PDF saved next to the screenshots. The form shows its
-    /// errors until it is tried again, so the filled-in form is shown before the mistakes.
+    /// The invoices before the invoicing is filled in, and the invoicing in the settings: first with a mistake of each
+    /// kind, and then filled in.
     /// </summary>
-    private static void MakeAnInvoice(BooksViewModel books, Shots shots)
+    private static void SetUpInvoicing(BooksViewModel books, Shots shots)
     {
-        // What the mistakes below take away, typed again in the same way when the invoice is put right.
-        const string CustomerAddress = "Kundgatan 2\n00100 Helsingfors";
-        const string DeliveryDate = "30.4.2026";
-        const string WhatWasSold = "IT-support, felsökning av e-posten";
-
         // Before the invoicing is filled in, the page says where to fill it in.
         Choose<InvoicesViewModel>(books, Strings.Invoices);
         shots.Take("invoices-not-set-up");
@@ -341,6 +336,19 @@ internal static partial class Program
         FillInvoicing(settings);
         settings.SaveCommand.Execute(null);
         ExpectSaved(settings.Problem, "The invoicing");
+    }
+
+    /// <summary>
+    /// A made-up invoice: filled in, then with mistakes, and then put right and made, with a copy of its PDF saved next
+    /// to the screenshots. The form shows its errors until it is tried again, so the filled-in form is shown before the
+    /// mistakes.
+    /// </summary>
+    private static void MakeAnInvoice(BooksViewModel books, Shots shots)
+    {
+        // What the mistakes below take away, typed again in the same way when the invoice is put right.
+        const string CustomerAddress = "Kundgatan 2\n00100 Helsingfors";
+        const string DeliveryDate = "30.4.2026";
+        const string WhatWasSold = "IT-support, felsökning av e-posten";
 
         // An invoice of two rows, one of them of one and a half hours, with its sums under the rows.
         var invoices = Choose<InvoicesViewModel>(books, Strings.Invoices);
