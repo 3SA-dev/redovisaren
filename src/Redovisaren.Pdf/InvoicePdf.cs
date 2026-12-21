@@ -128,6 +128,9 @@ public static class InvoicePdf
     private const double FactValues = 430;
     private const double PaymentValues = Margin + 90;
 
+    // How wide the texts at the left of the facts can be, such as the seller's address, with some space before the facts.
+    private const double LeftOfFactsWidth = FactsLeft - Margin - 20;
+
     /// <summary>
     /// Writes an invoice. Without a number it is a preview, which says so where the number would be.
     /// </summary>
@@ -139,7 +142,7 @@ public static class InvoicePdf
         ArgumentNullException.ThrowIfNull(invoice);
         ArgumentNullException.ThrowIfNull(texts);
         var page = new PdfPage();
-        var fits = new InvoiceLayout(invoice, number?.ToString(CultureInfo.InvariantCulture) ?? texts.Preview, texts).Draw(page);
+        var fits = new InvoiceLayout(page, invoice, number?.ToString(CultureInfo.InvariantCulture) ?? texts.Preview, texts).Draw();
         if (page.MissingCharacter is { } character)
         {
             return PdfResult.Failed(new PdfError(PdfErrorKind.UnsupportedCharacter, character));
@@ -149,65 +152,65 @@ public static class InvoicePdf
     }
 
     /// <summary>Where each part of an invoice goes on the page, from the top down.</summary>
-    private sealed class InvoiceLayout(Invoice invoice, string numberText, InvoicePdfTexts texts)
+    private sealed class InvoiceLayout(PdfPage page, Invoice invoice, string numberText, InvoicePdfTexts texts)
     {
         private readonly InvoiceDraft _draft = invoice.Draft;
         private readonly InvoiceSettings _terms = invoice.Terms;
         private double _y = PdfPage.Height - Margin;
 
         /// <summary>Draws the whole invoice, also what falls below the page. Returns false when something does.</summary>
-        public bool Draw(PdfPage page)
+        public bool Draw()
         {
-            DrawHeader(page);
-            DrawCustomer(page);
-            DrawRows(page);
-            DrawSums(page);
-            DrawPayment(page);
+            DrawHeader();
+            DrawCustomer();
+            DrawRows();
+            DrawSums();
+            DrawPayment();
             return _y >= Margin;
         }
 
         /// <summary>The seller at the left and the invoice's number and dates at the right, side by side.</summary>
-        private void DrawHeader(PdfPage page)
+        private void DrawHeader()
         {
             var top = _y;
             page.Text(Margin, top - 14, PdfFont.Bold, 14, invoice.Seller.CompanyName);
             _y = top - 14 - Leading - 2;
-            WriteLines(page, Margin, _terms.Address, FactsLeft - Margin - 20);
-            WriteLine(page, Margin, Format(texts.BusinessId, invoice.Seller.BusinessId));
+            WriteLines(Margin, _terms.Address, LeftOfFactsWidth);
+            WriteLine(Margin, Format(texts.BusinessId, invoice.Seller.BusinessId));
             if (_terms.Contact is { } contact)
             {
-                WriteLine(page, Margin, contact);
+                WriteLine(Margin, contact);
             }
 
             var sellerBottom = _y;
             _y = top;
             page.Text(FactsLeft, _y - 18, PdfFont.Bold, 18, texts.Title);
             _y -= 18 + Leading + 4;
-            WriteFact(page, texts.Number, numberText);
-            WriteFact(page, texts.InvoiceDate, DateText.Format(_draft.InvoiceDate));
-            WriteFact(page, texts.DeliveryDate, DateText.Format(_draft.DeliveryDate));
-            WriteFact(page, texts.DueDate, DateText.Format(invoice.DueDate));
-            WriteFact(page, texts.PaymentTerm, Format(texts.PaymentTermDays, _terms.PaymentTermDays));
+            WriteFact(texts.Number, numberText);
+            WriteFact(texts.InvoiceDate, DateText.Format(_draft.InvoiceDate));
+            WriteFact(texts.DeliveryDate, DateText.Format(_draft.DeliveryDate));
+            WriteFact(texts.DueDate, DateText.Format(invoice.DueDate));
+            WriteFact(texts.PaymentTerm, Format(texts.PaymentTermDays, _terms.PaymentTermDays));
             _y = Math.Min(_y, sellerBottom) - 2 * Leading;
         }
 
-        private void DrawCustomer(PdfPage page)
+        private void DrawCustomer()
         {
-            WriteLine(page, Margin, texts.Customer, PdfFont.Bold);
-            WriteLines(page, Margin, _draft.CustomerName, FactsLeft - Margin - 20);
-            WriteLines(page, Margin, _draft.CustomerAddress, FactsLeft - Margin - 20);
+            WriteLine(Margin, texts.Customer, PdfFont.Bold);
+            WriteLines(Margin, _draft.CustomerName, LeftOfFactsWidth);
+            WriteLines(Margin, _draft.CustomerAddress, LeftOfFactsWidth);
             if (_draft.Note is { } note)
             {
                 _y -= Leading / 2;
-                WriteLine(page, Margin, texts.Note, PdfFont.Bold);
-                WriteLines(page, Margin, note, Right - Margin);
+                WriteLine(Margin, texts.Note, PdfFont.Bold);
+                WriteLines(Margin, note, Right - Margin);
             }
 
             _y -= 1.5 * Leading;
         }
 
         /// <summary>The rows under a header, each with its description wrapped in its column and its numbers on its first line.</summary>
-        private void DrawRows(PdfPage page)
+        private void DrawRows()
         {
             page.Text(Margin, _y, PdfFont.Bold, LabelSize, texts.Description);
             page.TextEndingAt(QuantityEdge, _y, PdfFont.Bold, LabelSize, texts.Quantity);
@@ -224,7 +227,7 @@ public static class InvoicePdf
                 page.TextEndingAt(UnitPriceEdge, _y, PdfFont.Regular, TextSize, Euros(invoice.Sums.UnitPriceWithoutVat(row)));
                 page.TextEndingAt(VatRateEdge, _y, PdfFont.Regular, TextSize, Percent(invoice.Sums.VatPercent));
                 page.TextEndingAt(Right, _y, PdfFont.Regular, TextSize, Euros(AmountOf(row)));
-                WriteLines(page, Margin, row.Description, DescriptionWidth);
+                WriteLines(Margin, row.Description, DescriptionWidth);
                 _y -= 3;
             }
 
@@ -233,59 +236,59 @@ public static class InvoicePdf
             _y -= Leading + 3;
         }
 
-        private void DrawSums(PdfPage page)
+        private void DrawSums()
         {
-            WriteSum(page, texts.TaxBase, invoice.Sums.TaxBase, PdfFont.Regular);
-            WriteSum(page, Format(texts.Vat, Percent(invoice.Sums.VatPercent)), invoice.Sums.Vat, PdfFont.Regular);
-            WriteSum(page, texts.Total, invoice.Sums.Total, PdfFont.Bold);
+            WriteSum(texts.TaxBase, invoice.Sums.TaxBase, PdfFont.Regular);
+            WriteSum(Format(texts.Vat, Percent(invoice.Sums.VatPercent)), invoice.Sums.Vat, PdfFont.Regular);
+            WriteSum(texts.Total, invoice.Sums.Total, PdfFont.Bold);
             _y -= 2 * Leading;
         }
 
         /// <summary>What the customer needs to pay: to whom and where, with which message, by when and how much.</summary>
-        private void DrawPayment(PdfPage page)
+        private void DrawPayment()
         {
-            WriteLine(page, Margin, texts.PaymentDetails, PdfFont.Bold);
-            WritePaymentFact(page, texts.Recipient, invoice.Seller.CompanyName, PdfFont.Regular);
-            WritePaymentFact(page, texts.Iban, BankAccounts.FormatIban(_terms.Iban), PdfFont.Regular);
+            WriteLine(Margin, texts.PaymentDetails, PdfFont.Bold);
+            WritePaymentFact(texts.Recipient, invoice.Seller.CompanyName, PdfFont.Regular);
+            WritePaymentFact(texts.Iban, BankAccounts.FormatIban(_terms.Iban), PdfFont.Regular);
             if (_terms.Bic is { } bic)
             {
-                WritePaymentFact(page, texts.Bic, bic, PdfFont.Regular);
+                WritePaymentFact(texts.Bic, bic, PdfFont.Regular);
             }
 
-            WritePaymentFact(page, texts.Message, numberText, PdfFont.Regular);
-            WritePaymentFact(page, texts.DueDate, DateText.Format(invoice.DueDate), PdfFont.Regular);
-            WritePaymentFact(page, texts.Total, Euros(invoice.Sums.Total), PdfFont.Bold);
+            WritePaymentFact(texts.Message, numberText, PdfFont.Regular);
+            WritePaymentFact(texts.DueDate, DateText.Format(invoice.DueDate), PdfFont.Regular);
+            WritePaymentFact(texts.Total, Euros(invoice.Sums.Total), PdfFont.Bold);
         }
 
-        private void WriteLine(PdfPage page, double x, string text, PdfFont font = PdfFont.Regular)
+        private void WriteLine(double x, string text, PdfFont font = PdfFont.Regular)
         {
             page.Text(x, _y, font, TextSize, text);
             _y -= Leading;
         }
 
-        private void WriteLines(PdfPage page, double x, string text, double width)
+        private void WriteLines(double x, string text, double width)
         {
             foreach (var line in PdfPage.Wrap(text, PdfFont.Regular, TextSize, width))
             {
-                WriteLine(page, x, line);
+                WriteLine(x, line);
             }
         }
 
-        private void WriteFact(PdfPage page, string label, string value)
+        private void WriteFact(string label, string value)
         {
             page.Text(FactsLeft, _y, PdfFont.Regular, LabelSize, label);
             page.Text(FactValues, _y, PdfFont.Regular, TextSize, value);
             _y -= Leading + 1;
         }
 
-        private void WriteSum(PdfPage page, string label, Money amount, PdfFont font)
+        private void WriteSum(string label, Money amount, PdfFont font)
         {
             page.Text(FactsLeft, _y, font, TextSize, label);
             page.TextEndingAt(Right, _y, font, TextSize, Euros(amount));
             _y -= Leading + 2;
         }
 
-        private void WritePaymentFact(PdfPage page, string label, string value, PdfFont font)
+        private void WritePaymentFact(string label, string value, PdfFont font)
         {
             page.Text(Margin, _y, PdfFont.Regular, LabelSize, label);
             page.Text(PaymentValues, _y, font, TextSize, value);
