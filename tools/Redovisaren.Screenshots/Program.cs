@@ -314,11 +314,17 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// The invoicing in the settings, first with a mistake of each kind, and a made-up invoice: first with mistakes, then
-    /// filled in, and then made, with a copy of its PDF saved next to the screenshots.
+    /// The invoicing in the settings, first with a mistake of each kind, and a made-up invoice: filled in, then with
+    /// mistakes, and then put right and made, with a copy of its PDF saved next to the screenshots. The form shows its
+    /// errors until it is tried again, so the filled-in form is shown before the mistakes.
     /// </summary>
     private static void MakeAnInvoice(BooksViewModel books, Shots shots)
     {
+        // What the mistakes below take away, typed again in the same way when the invoice is put right.
+        const string CustomerAddress = "Kundgatan 2\n00100 Helsingfors";
+        const string DeliveryDate = "30.4.2026";
+        const string WhatWasSold = "IT-support, felsökning av e-posten";
+
         // Before the invoicing is filled in, the page says where to fill it in.
         Choose<InvoicesViewModel>(books, Strings.Invoices);
         shots.Take("invoices-not-set-up");
@@ -336,21 +342,15 @@ internal static partial class Program
         settings.SaveCommand.Execute(null);
         ExpectSaved(settings.Problem, "The invoicing");
 
-        // An invoice without the customer's address or what was sold, and with the work done after the invoice date.
+        // An invoice of two rows, one of them of one and a half hours, with its sums under the rows.
         var invoices = Choose<InvoicesViewModel>(books, Strings.Invoices);
         var form = Expect<InvoiceForm>(invoices.Panel);
         form.CustomerName = "Kunden Ab";
+        form.CustomerAddress = CustomerAddress;
         form.InvoiceDate = "4.5.2026";
-        form.DeliveryDate = "5.5.2026";
+        form.DeliveryDate = DeliveryDate;
+        form.Rows[0].Description = WhatWasSold;
         form.Rows[0].UnitPrice = "175,00";
-        form.SaveCommand.Execute(null);
-        ExpectRefused(form.Problem, "An invoice with a mistake of each kind");
-        shots.Take("invoice-errors", wholePage: true);
-
-        // The same invoice put right, with one more row of one and a half hours.
-        form.CustomerAddress = "Kundgatan 2\n00100 Helsingfors";
-        form.DeliveryDate = "30.4.2026";
-        form.Rows[0].Description = "IT-support, felsökning av e-posten";
         form.AddRowCommand.Execute(null);
         form.Rows[1].Description = "Installation av skrivare";
         form.Rows[1].Quantity = "1,5";
@@ -358,7 +358,19 @@ internal static partial class Program
         form.Note = "Er referens: Anna Andersson";
         shots.Take("invoice-form", wholePage: true);
 
-        // The made invoice in the list, and a copy of its PDF.
+        // The same invoice without the customer's address or what the first row sold, and with the work done after
+        // the invoice date.
+        form.CustomerAddress = "";
+        form.Rows[0].Description = "";
+        form.DeliveryDate = "5.5.2026";
+        form.SaveCommand.Execute(null);
+        ExpectRefused(form.Problem, "An invoice with a mistake of each kind");
+        shots.Take("invoice-errors", wholePage: true);
+
+        // Put right again and made: the invoice in the list, and a copy of its PDF.
+        form.CustomerAddress = CustomerAddress;
+        form.Rows[0].Description = WhatWasSold;
+        form.DeliveryDate = DeliveryDate;
         form.SaveCommand.Execute(null);
         ExpectSaved(form.Problem, "The invoice");
         var invoice = Expect<InvoiceDetails>(invoices.Panel);
