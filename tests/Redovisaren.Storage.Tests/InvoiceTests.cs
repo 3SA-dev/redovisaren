@@ -54,8 +54,10 @@ public sealed class InvoiceTests : IDisposable
     {
         using var file = InvoicingFile(firstNumber: 7);
 
+        Assert.Null(file.NewestInvoiceNumber());
         Assert.Equal(7, file.NextInvoiceNumber());
         Create(file, 7);
+        Assert.Equal(7, file.NewestInvoiceNumber());
         Assert.Equal(8, file.NextInvoiceNumber());
         Assert.Throws<ArgumentException>(() => Create(file, 9));
 

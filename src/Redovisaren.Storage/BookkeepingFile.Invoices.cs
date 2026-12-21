@@ -57,18 +57,20 @@ public sealed partial class BookkeepingFile
                 row.GetInt64(9)));
     }
 
+    /// <summary>The newest invoice's number, or null before the first invoice. A file from before invoices has none.</summary>
+    public int? NewestInvoiceNumber() => FileHas(Schema.FirstVersionWithInvoices)
+        ? Query("SELECT MAX(number) FROM invoice", row => row.IsDBNull(0) ? (int?)null : row.GetInt32(0)).Single()
+        : null;
+
     /// <summary>
     /// The number of the next invoice: the one after the newest invoice's, or before the first invoice the first number
     /// in the settings.
     /// </summary>
     /// <exception cref="InvalidOperationException">There are no invoices and the settings have no invoicing.</exception>
-    public int NextInvoiceNumber()
-    {
-        var newest = Query("SELECT MAX(number) FROM invoice", row => row.IsDBNull(0) ? (int?)null : row.GetInt32(0)).Single();
-        return newest + 1
-            ?? Settings().Invoicing?.FirstNumber
-            ?? throw new InvalidOperationException("The settings have no invoicing.");
-    }
+    public int NextInvoiceNumber() =>
+        NewestInvoiceNumber() + 1
+        ?? ReadInvoicing()?.FirstNumber
+        ?? throw new InvalidOperationException("The settings have no invoicing.");
 
     /// <summary>
     /// Makes an invoice: stores its PDF as a document, books its voucher with the PDF as its underlag, and keeps the
@@ -89,9 +91,10 @@ public sealed partial class BookkeepingFile
         ArgumentNullException.ThrowIfNull(voucher);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(pdf);
-        if (number != NextInvoiceNumber())
+        var next = NextInvoiceNumber();
+        if (number != next)
         {
-            throw new ArgumentException($"The next invoice has number {NextInvoiceNumber()}, not {number}.", nameof(number));
+            throw new ArgumentException($"The next invoice has number {next}, not {number}.", nameof(number));
         }
 
         var contentType = DocumentFiles.Check(fileName, pdf.Length);

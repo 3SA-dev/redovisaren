@@ -105,7 +105,7 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
         PaymentMethods = [.. settings.PaymentMethods.Select(m => new PaymentMethodRow(this, m.Name, m.AccountNumber))];
         AddPaymentMethodCommand = new RelayCommand(() => PaymentMethods.Add(new PaymentMethodRow(this, "", accountNumber: null)));
         Templates = [.. settings.Templates.Select(t => new TemplateRow(this, t, Texts.TemplateSummary(t, chart, settings)))];
-        Invoicing = new InvoicingForm(settings.Invoicing, AccountChoices, nextNumber: file.Invoices().Count > 0 ? file.NextInvoiceNumber() : null);
+        Invoicing = new InvoicingForm(settings.Invoicing, AccountChoices, nextNumber: file.NewestInvoiceNumber() + 1);
         SaveCommand = new RelayCommand(Save);
 
         // What is already wrong, such as a template saved before its VAT code had to fit its account, shows from the
