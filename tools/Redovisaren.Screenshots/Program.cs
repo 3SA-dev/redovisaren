@@ -372,7 +372,7 @@ internal static partial class Program
         form.Rows[0].Description = "";
         form.DeliveryDate = "5.5.2026";
         form.SaveCommand.Execute(null);
-        ExpectRefused(form.Problem, "An invoice with a mistake of each kind");
+        ExpectRefused(form.Problem, "An invoice with three mistakes");
         shots.Take("invoice-errors", wholePage: true);
 
         // Put right again and made: the invoice in the list, and a copy of its PDF.
