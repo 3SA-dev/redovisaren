@@ -2,6 +2,7 @@ using System.Globalization;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Invoicing;
 using Redovisaren.Core.Reports;
 using Redovisaren.Core.Vat;
 
@@ -26,6 +27,9 @@ internal static class TestBooks
     public const string ShareCapital = "2000";
     public const string RetainedEarnings = "2250";
 
+    // The account of the receivables, which only the tests of invoices and the screenshots add to the chart.
+    public const string Receivables = "1700";
+
     public static readonly VatAccounts VatBooking = new(InputVat, OutputVat);
 
     /// <summary>The day of the made-up events unless a test gives another: a day in the middle of 2026.</summary>
@@ -48,6 +52,44 @@ internal static class TestBooks
 
     /// <summary>The chart with one account changed, for example made inactive or given another type.</summary>
     public static ChartOfAccounts ChartWith(Account changed) => new(Accounts().Select(a => a.Number == changed.Number ? changed : a));
+
+    /// <summary>The account of the receivables (kundfordringar), which an invoice is booked against until it is paid.</summary>
+    public static Account ReceivablesAccount() => new(Receivables, "Kundfordringar", AccountType.Asset, line: StatementLine.Receivables);
+
+    /// <summary>The chart with the account of the receivables.</summary>
+    public static ChartOfAccounts InvoicingChart() => new([.. Accounts(), ReceivablesAccount()]);
+
+    /// <summary>
+    /// The made-up company's invoicing. The IBAN is the example of the Finnish banks' account number rules and the BIC
+    /// a made-up one; the contact address is in a domain kept for examples.
+    /// </summary>
+    public static InvoiceSettings InvoiceTerms() => new(
+        "Exempelvägen 1\n22100 Mariehamn",
+        "FI2112345600000785",
+        "EXMPFIHH",
+        PaymentTermDays: 14,
+        Sales,
+        Receivables,
+        FirstNumber: 1,
+        "info@exempelbolaget.example");
+
+    /// <summary>The settings with the invoicing filled in.</summary>
+    public static CompanySettings InvoicingSettings() => Settings() with { Invoicing = InvoiceTerms() };
+
+    /// <summary>
+    /// A made-up invoice to a company, made on 21.12.2026 for a service done three days earlier, with the rows given or
+    /// else one row of IT support for 175,00 € with VAT.
+    /// </summary>
+    public static InvoiceDraft InvoiceDraft(params InvoiceRow[] rows) => new(
+        new(2026, 12, 21),
+        new(2026, 12, 18),
+        "Kunden Ab",
+        "Kundgatan 2\n00100 Helsingfors",
+        rows.Length > 0 ? rows : [Row(175.00m)],
+        Note: null);
+
+    /// <summary>A row of IT support at a price with VAT, once unless a quantity is given.</summary>
+    public static InvoiceRow Row(decimal euros, decimal quantity = 1) => new("IT-support", quantity, Euros(euros));
 
     public static CompanySettings Settings() => new(
         "Exempelbolaget Ab",

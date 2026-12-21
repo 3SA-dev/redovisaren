@@ -1,5 +1,7 @@
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Invoicing;
+using Redovisaren.Core.Vat;
 
 namespace Redovisaren.Core;
 
@@ -7,7 +9,7 @@ public static class CompanySettingsValidator
 {
     /// <summary>
     /// Everything that stops the settings from being used with a chart, part by part in the order of the settings: the
-    /// company, the VAT accounts, the payment methods and the templates.
+    /// company, the VAT accounts, the payment methods, the templates and the invoicing.
     /// </summary>
     public static IReadOnlyList<SettingsError> Validate(CompanySettings settings, ChartOfAccounts chart)
     {
@@ -38,6 +40,11 @@ public static class CompanySettingsValidator
             SettingsPart.Templates,
             [.. settings.Templates.Select(template => (template.Name, new[] { template.AccountNumber, template.CounterAccountNumber }))]));
         errors.AddRange(TemplateVatErrors(chart, settings.Templates));
+        if (settings.Invoicing is { } invoicing)
+        {
+            errors.AddRange(InvoicingErrors(settings.BusinessId, invoicing, chart));
+        }
+
         return errors;
     }
 
@@ -86,6 +93,68 @@ public static class CompanySettingsValidator
             }
         }
     }
+
+    /// <summary>
+    /// What the invoices need, so that each invoice has what the law asks of it (docs/regler.md, Fakturor) and is booked
+    /// on accounts that fit: the FO-nummer and the address, bank details that a customer can pay to, a payment term, a
+    /// first number, a revenue account for the sales and an asset account for the receivables.
+    /// </summary>
+    private static IEnumerable<SettingsError> InvoicingErrors(string? businessId, InvoiceSettings invoicing, ChartOfAccounts chart)
+    {
+        if (!IsBusinessId(businessId))
+        {
+            yield return new SettingsError(SettingsErrorKind.InvalidBusinessId, SettingsPart.Company);
+        }
+
+        if (string.IsNullOrWhiteSpace(invoicing.Address))
+        {
+            yield return new SettingsError(SettingsErrorKind.MissingAddress, SettingsPart.Invoicing);
+        }
+
+        if (!BankAccounts.IsIban(invoicing.Iban))
+        {
+            yield return new SettingsError(SettingsErrorKind.InvalidIban, SettingsPart.Invoicing);
+        }
+
+        if (invoicing.Bic is { } bic && !BankAccounts.IsBic(bic))
+        {
+            yield return new SettingsError(SettingsErrorKind.InvalidBic, SettingsPart.Invoicing);
+        }
+
+        if (invoicing.PaymentTermDays is < 0 or > InvoiceSettings.MaxPaymentTermDays)
+        {
+            yield return new SettingsError(SettingsErrorKind.InvalidPaymentTerm, SettingsPart.Invoicing);
+        }
+
+        if (invoicing.FirstNumber is < 1 or > InvoiceSettings.MaxFirstNumber)
+        {
+            yield return new SettingsError(SettingsErrorKind.InvalidFirstNumber, SettingsPart.Invoicing);
+        }
+
+        foreach (var error in AccountErrors(
+            chart, SettingsPart.Invoicing, index: null, [invoicing.SalesAccountNumber, invoicing.ReceivablesAccountNumber]))
+        {
+            yield return error;
+        }
+
+        // An invoice books a sale with VAT on the account, as the receipt form does, so it takes the same accounts.
+        if (chart.TryGet(invoicing.SalesAccountNumber, out var sales) && !EntryVat.Fits(VatCode.DomesticSale, sales.Type))
+        {
+            yield return new SettingsError(SettingsErrorKind.NotARevenueAccount, SettingsPart.Invoicing, AccountNumber: sales.Number);
+        }
+
+        if (chart.TryGet(invoicing.ReceivablesAccountNumber, out var receivables) && receivables.Type != AccountType.Asset)
+        {
+            yield return new SettingsError(SettingsErrorKind.NotAnAssetAccount, SettingsPart.Invoicing, AccountNumber: receivables.Number);
+        }
+    }
+
+    /// <summary>
+    /// Whether a text is written as an FO-nummer: seven digits, a hyphen and a check digit, as in 1234567-8
+    /// (docs/regler.md, Fakturor). The check digit itself is not checked.
+    /// </summary>
+    private static bool IsBusinessId(string? text) =>
+        text is { Length: 9 } && text[7] == '-' && text.Remove(7, 1).All(char.IsAsciiDigit);
 
     /// <summary>
     /// Each row of a list, such as a payment method, needs a name of its own, and accounts that can be used, since

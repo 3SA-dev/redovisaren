@@ -4,8 +4,11 @@ using Redovisaren.Storage;
 
 namespace Redovisaren.Screenshots;
 
-/// <summary>File windows that are never shown: they always choose the same files, in the folder of the bookkeeping file.</summary>
-internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
+/// <summary>
+/// File windows that are never shown: they always choose the same files, in the folder of the bookkeeping file, except
+/// that a copy of an invoice goes in the folder of the screenshots, so that it can be looked at with them.
+/// </summary>
+internal sealed class FixedFileDialogs(string filePath, string copyFolder) : IFileDialogs
 {
     private string Folder => Path.GetDirectoryName(filePath)!;
 
@@ -39,4 +42,7 @@ internal sealed class FixedFileDialogs(string filePath) : IFileDialogs
     public string? ChooseBackupCopy(string? folder) =>
         Directory.GetFiles(folder ?? throw new InvalidOperationException("No backup folder is chosen."), "*" + BackupFolder.Extension)
             .MaxBy(BackupFolder.TakenAt);
+
+    /// <summary>A file with the invoice's name in the folder of the screenshots.</summary>
+    public string? ChooseInvoiceCopy(string fileName) => Path.Combine(copyFolder, fileName);
 }

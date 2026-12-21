@@ -2,6 +2,7 @@ using Redovisaren.App.Resources;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Invoicing;
 using Redovisaren.Core.Reports;
 using Redovisaren.Storage;
 
@@ -49,6 +50,14 @@ public static partial class Texts
         (SettingsErrorKind.InactiveAccount, _) => Format(Strings.SettingsInactiveAccount, error.AccountNumber),
         (SettingsErrorKind.NoPaymentMethods, _) => Strings.SettingsNoPaymentMethods,
         (SettingsErrorKind.VatCodeDoesNotFitAccount, _) => Strings.VatCodeDoesNotFitAccount,
+        (SettingsErrorKind.InvalidBusinessId, _) => Strings.SettingsInvalidBusinessId,
+        (SettingsErrorKind.MissingAddress, _) => Strings.SettingsMissingAddress,
+        (SettingsErrorKind.InvalidIban, _) => Strings.SettingsInvalidIban,
+        (SettingsErrorKind.InvalidBic, _) => Strings.SettingsInvalidBic,
+        (SettingsErrorKind.InvalidPaymentTerm, _) => Format(Strings.SettingsInvalidPaymentTerm, InvoiceSettings.MaxPaymentTermDays),
+        (SettingsErrorKind.InvalidFirstNumber, _) => Format(Strings.SettingsInvalidFirstNumber, NumberText.Format(InvoiceSettings.MaxFirstNumber, "N0")),
+        (SettingsErrorKind.NotARevenueAccount, _) => Format(Strings.SettingsNotARevenueAccount, error.AccountNumber),
+        (SettingsErrorKind.NotAnAssetAccount, _) => Format(Strings.SettingsNotAnAssetAccount, error.AccountNumber),
         _ => throw new ArgumentOutOfRangeException(nameof(error)),
     };
 

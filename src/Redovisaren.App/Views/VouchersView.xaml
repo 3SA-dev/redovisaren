@@ -7,11 +7,6 @@
     <UserControl.Resources>
         <!-- The width of the debit and the credit column in the panel. -->
         <GridLength x:Key="AmountWidth">96</GridLength>
-        <!-- The frame of the panel next to the list. -->
-        <Style x:Key="PanelFrame" TargetType="Border">
-            <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
 
         <!-- The date and the description, in the form for a new voucher and in the form for a correction. -->
         <DataTemplate DataType="{x:Type vm:DateAndDescription}">
@@ -154,10 +149,7 @@
                                     <TextBox Grid.Column="2" Style="{StaticResource AmountField}"
                                              Text="{Binding Credit, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="{x:Static res:Strings.CreditColumn}" />
-                                    <Button Grid.Column="3" Margin="6,0,0,0" MinWidth="0" Padding="8,2"
-                                            Content="{x:Static res:Strings.RemoveLineSymbol}" Command="{Binding RemoveCommand}"
-                                            ToolTip="{x:Static res:Strings.RemoveLineButton}"
-                                            AutomationProperties.Name="{x:Static res:Strings.RemoveLineButton}" />
+                                    <Button Grid.Column="3" Style="{StaticResource RemoveRowButton}" />
                                 </Grid>
                                 <TextBlock Style="{StaticResource Error}" Text="{Binding Error}" />
                             </StackPanel>
@@ -320,7 +312,7 @@
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
                   AutomationProperties.Name="{x:Static res:Strings.Vouchers}">
             <DataGrid.Columns>
-                <views:VoucherNumberColumn Binding="{Binding Number}" />
+                <views:SerialNumberColumn Binding="{Binding Number}" />
                 <views:DateColumn Binding="{Binding Date}" />
                 <DataGridTextColumn Width="*" Header="{x:Static res:Strings.DescriptionColumn}" Binding="{Binding Description}"
                                     ElementStyle="{StaticResource WrappingCell}" />

@@ -140,6 +140,16 @@
             <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
             <Setter Property="BorderThickness" Value="0,1,0,0" />
         </Style>
+        <!-- The button at the end of a row of a form that removes the row, such as a line on the Fri tab of a voucher. -->
+        <Style x:Key="RemoveRowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Content" Value="{x:Static res:Strings.RemoveLineSymbol}" />
+            <Setter Property="Command" Value="{Binding RemoveCommand}" />
+            <Setter Property="ToolTip" Value="{x:Static res:Strings.RemoveLineButton}" />
+            <Setter Property="AutomationProperties.Name" Value="{x:Static res:Strings.RemoveLineButton}" />
+        </Style>
         <Style TargetType="ComboBox">
             <Setter Property="Padding" Value="6,4" />
         </Style>
@@ -254,6 +264,11 @@
             <EventSetter Event="Loaded" Handler="ScrollToChosenRow" />
             <EventSetter Event="SelectionChanged" Handler="ScrollToChosenRow" />
         </Style>
+        <!-- The frame of a panel next to a list, such as the form for a new voucher. -->
+        <Style x:Key="PanelFrame" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
         <!-- A cell in a list whose text wraps onto more lines, instead of being cut off, such as a long name. -->
         <Style x:Key="WrappingCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
             <Setter Property="TextWrapping" Value="Wrap" />
@@ -341,6 +356,9 @@
         <DataTemplate DataType="{x:Type vm:InboxViewModel}">
             <views:InboxView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:InvoicesViewModel}">
+            <views:InvoicesView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:JournalViewModel}">
             <views:JournalView />
         </DataTemplate>
@@ -411,6 +429,7 @@
                 <Label Margin="0,12,0,0" Content="{x:Static res:Strings.BusinessIdLabel}" Target="{Binding ElementName=BusinessId}" />
                 <TextBox x:Name="BusinessId" Width="160" HorizontalAlignment="Left"
                          Text="{Binding BusinessId, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Error}" Text="{Binding BusinessIdError}" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{x:Static res:Strings.BusinessIdHint}" />
             </StackPanel>
         </DataTemplate>

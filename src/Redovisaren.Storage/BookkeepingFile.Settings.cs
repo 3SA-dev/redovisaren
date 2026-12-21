@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Redovisaren.Core;
 using Redovisaren.Core.Entries;
+using Redovisaren.Core.Invoicing;
 using Redovisaren.Core.Vat;
 
 namespace Redovisaren.Storage;
@@ -15,6 +16,7 @@ public sealed partial class BookkeepingFile
             "SELECT name, account_number FROM payment_method ORDER BY position",
             row => new PaymentMethod(row.GetString(0), row.GetString(1)));
         var templates = ReadTemplates();
+        var invoicing = ReadInvoicing();
         var settings = Query(
             "SELECT name, business_id, input_vat_account, output_vat_account FROM company",
             row => new CompanySettings(
@@ -22,7 +24,8 @@ public sealed partial class BookkeepingFile
                 row.IsDBNull(1) ? null : row.GetString(1),
                 new VatAccounts(row.GetString(2), row.GetString(3)),
                 methods,
-                templates));
+                templates,
+                invoicing));
         return settings.SingleOrDefault()
             ?? throw new BookkeepingFileException(BookkeepingFileErrorKind.NotABookkeepingFile, "The file has no company settings.");
     }
@@ -77,9 +80,37 @@ public sealed partial class BookkeepingFile
                 row.IsDBNull(5) ? null : new Money(row.GetInt64(5))));
     }
 
+    /// <summary>
+    /// The settings for invoices, or null until the owner fills them in. A file from before invoices has none: until it
+    /// is upgraded when it is opened, and for good when it is a copy that is only read.
+    /// </summary>
+    private InvoiceSettings? ReadInvoicing()
+    {
+        if (!FileHas(Schema.FirstVersionWithInvoices))
+        {
+            return null;
+        }
+
+        return Query(
+            """
+            SELECT address, iban, bic, payment_term_days, sales_account, receivables_account, first_number, contact
+            FROM invoicing
+            """,
+            row => new InvoiceSettings(
+                row.GetString(0),
+                row.GetString(1),
+                row.IsDBNull(2) ? null : row.GetString(2),
+                row.GetInt32(3),
+                row.GetString(4),
+                row.GetString(5),
+                row.GetInt32(6),
+                row.IsDBNull(7) ? null : row.GetString(7)))
+            .SingleOrDefault();
+    }
+
     private void ReplaceSettings(SqliteTransaction transaction, CompanySettings settings)
     {
-        Execute(transaction, "DELETE FROM entry_template; DELETE FROM payment_method; DELETE FROM company;");
+        Execute(transaction, "DELETE FROM entry_template; DELETE FROM payment_method; DELETE FROM company; DELETE FROM invoicing;");
         Execute(
             transaction,
             "INSERT INTO company (id, name, business_id, input_vat_account, output_vat_account) VALUES (1, $name, $business, $input, $output)",
@@ -101,7 +132,27 @@ public sealed partial class BookkeepingFile
         {
             InsertTemplate(transaction, i, settings.Templates[i]);
         }
+
+        if (settings.Invoicing is { } invoicing)
+        {
+            InsertInvoicing(transaction, invoicing);
+        }
     }
+
+    private void InsertInvoicing(SqliteTransaction transaction, InvoiceSettings invoicing) => Execute(
+        transaction,
+        """
+        INSERT INTO invoicing (id, address, iban, bic, payment_term_days, sales_account, receivables_account, first_number, contact)
+        VALUES (1, $address, $iban, $bic, $days, $sales, $receivables, $first, $contact)
+        """,
+        ("$address", invoicing.Address),
+        ("$iban", invoicing.Iban),
+        ("$bic", invoicing.Bic),
+        ("$days", invoicing.PaymentTermDays),
+        ("$sales", invoicing.SalesAccountNumber),
+        ("$receivables", invoicing.ReceivablesAccountNumber),
+        ("$first", invoicing.FirstNumber),
+        ("$contact", invoicing.Contact));
 
     private void InsertTemplate(SqliteTransaction transaction, int position, EntryTemplate template) => Execute(
         transaction,

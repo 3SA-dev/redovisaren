@@ -179,4 +179,84 @@ public class CompanySettingsTests
         Assert.Equal(["Molntjänst", "Webbhotell"], saved.Templates.Select(template => template.Name));
         Assert.Single(settings.Templates);
     }
+
+    [Fact]
+    public void AcceptsInvoicingThatHasWhatTheInvoicesNeed()
+    {
+        Assert.Empty(CompanySettingsValidator.Validate(InvoicingSettings(), InvoicingChart()));
+    }
+
+    /// <summary>A file from before invoicing may have any text as its FO-nummer, and the settings must still be saved.</summary>
+    [Fact]
+    public void ChecksTheFoNummerOnlyOfACompanyThatInvoices()
+    {
+        Assert.Empty(CompanySettingsValidator.Validate(Settings() with { BusinessId = "FO 1234567" }, Chart()));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("12345678")]
+    [InlineData("1234567-")]
+    [InlineData("123456-78")]
+    public void RefusesInvoicingWithoutAnFoNummerWrittenAsOne(string? businessId)
+    {
+        var settings = InvoicingSettings() with { BusinessId = businessId };
+
+        Assert.Equal(
+            [new SettingsError(SettingsErrorKind.InvalidBusinessId, SettingsPart.Company)],
+            CompanySettingsValidator.Validate(settings, InvoicingChart()));
+    }
+
+    [Fact]
+    public void RefusesInvoicingWithoutAnAddressOrBankDetailsThatACustomerCanPayTo()
+    {
+        var settings = InvoicingSettings() with
+        {
+            Invoicing = InvoiceTerms() with { Address = " ", Iban = "FI2112345600000786", Bic = "EXMP" },
+        };
+
+        Assert.Equal(
+            [
+                new SettingsError(SettingsErrorKind.MissingAddress, SettingsPart.Invoicing),
+                new SettingsError(SettingsErrorKind.InvalidIban, SettingsPart.Invoicing),
+                new SettingsError(SettingsErrorKind.InvalidBic, SettingsPart.Invoicing),
+            ],
+            CompanySettingsValidator.Validate(settings, InvoicingChart()));
+    }
+
+    [Theory]
+    [InlineData(-1, 1, SettingsErrorKind.InvalidPaymentTerm)]
+    [InlineData(366, 1, SettingsErrorKind.InvalidPaymentTerm)]
+    [InlineData(14, 0, SettingsErrorKind.InvalidFirstNumber)]
+    [InlineData(14, 1_000_000_000, SettingsErrorKind.InvalidFirstNumber)]
+    public void RefusesAPaymentTermOrAFirstNumberOutOfRange(int days, int firstNumber, SettingsErrorKind error)
+    {
+        var settings = InvoicingSettings() with { Invoicing = InvoiceTerms() with { PaymentTermDays = days, FirstNumber = firstNumber } };
+
+        Assert.Equal([new SettingsError(error, SettingsPart.Invoicing)], CompanySettingsValidator.Validate(settings, InvoicingChart()));
+    }
+
+    [Fact]
+    public void RefusesInvoicingAccountsOfTheWrongType()
+    {
+        var settings = InvoicingSettings() with
+        {
+            Invoicing = InvoiceTerms() with { SalesAccountNumber = Receivables, ReceivablesAccountNumber = Sales },
+        };
+
+        Assert.Equal(
+            [
+                new SettingsError(SettingsErrorKind.NotARevenueAccount, SettingsPart.Invoicing, AccountNumber: Receivables),
+                new SettingsError(SettingsErrorKind.NotAnAssetAccount, SettingsPart.Invoicing, AccountNumber: Sales),
+            ],
+            CompanySettingsValidator.Validate(settings, InvoicingChart()));
+    }
+
+    [Fact]
+    public void RefusesToRemoveTheAccountOfTheReceivablesWhileTheInvoicingUsesIt()
+    {
+        Assert.Equal(
+            [new SettingsError(SettingsErrorKind.UnknownAccount, SettingsPart.Invoicing, AccountNumber: Receivables)],
+            CompanySettingsValidator.ChartChangeErrors(InvoicingSettings(), InvoicingChart(), Chart()));
+    }
 }

@@ -104,7 +104,7 @@ public static partial class Texts
         NumberSentence(Strings.VatUnplacedNote, vouchers.Select(voucher => voucher.Number));
 
     /// <summary>A VAT rate: "25,5 %".</summary>
-    private static string Percent(decimal percent) => Format(Strings.Percent, NumberText.Format(percent, "0.##"));
+    private static string Percent(decimal percent) => Format(Strings.Percent, NumberText.Compact(percent));
 
     /// <summary>Which VAT a field that the VAT codes fill in holds.</summary>
     private static string VatCodesIn(VatReturnFieldInfo field) => field switch

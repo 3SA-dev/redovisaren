@@ -70,12 +70,13 @@ public sealed partial class BookkeepingFile
     }
 
     /// <summary>
-    /// Reads the settings and the books, which checks that they can be read, and checks the books of each fiscal
-    /// year against every bookkeeping rule. Only reads.
+    /// Reads the settings, the invoices and the books, which checks that they can be read, and checks the books of each
+    /// fiscal year against every bookkeeping rule. Only reads.
     /// </summary>
     private void CheckBooks()
     {
         _ = Settings();
+        _ = Invoices();
         foreach (var year in FiscalYears())
         {
             ReadBooks(year);

@@ -186,7 +186,12 @@ public sealed class ChartViewModel : ObservableObject, IListWithPanel, IFormPage
     {
         if (errors.Count > 0)
         {
-            var neededFor = errors[0].Kind == SettingsErrorKind.VatCodeDoesNotFitAccount ? Strings.AccountTypeNeededByTemplate : Strings.AccountNeededBySettings;
+            var neededFor = errors[0].Kind switch
+            {
+                SettingsErrorKind.VatCodeDoesNotFitAccount => Strings.AccountTypeNeededByTemplate,
+                SettingsErrorKind.NotARevenueAccount or SettingsErrorKind.NotAnAssetAccount => Strings.AccountTypeNeededForInvoices,
+                _ => Strings.AccountNeededBySettings,
+            };
             EditProblem = Texts.Format(neededFor, number);
         }
 

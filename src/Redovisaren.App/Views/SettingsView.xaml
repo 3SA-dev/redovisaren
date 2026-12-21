@@ -84,6 +84,49 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <!-- Enter in the address starts a new line of it instead of saving, since the address takes more lines. -->
+                <TextBlock Style="{StaticResource SectionHeading}" Text="{x:Static res:Strings.InvoicingSection}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.InvoicingHint}" />
+                <StackPanel DataContext="{Binding Invoicing}">
+                    <Label Content="{x:Static res:Strings.InvoiceAddressLabel}" Target="{Binding ElementName=Address}" />
+                    <TextBox x:Name="Address" Width="380" HorizontalAlignment="Left" AcceptsReturn="True" TextWrapping="Wrap" MinLines="3"
+                             Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Error}" Text="{Binding AddressError}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{x:Static res:Strings.AddressHint}" />
+                    <Label Margin="0,12,0,0" Content="{x:Static res:Strings.IbanLabel}" Target="{Binding ElementName=Iban}" />
+                    <TextBox x:Name="Iban" Width="260" HorizontalAlignment="Left" Text="{Binding Iban, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Error}" Text="{Binding IbanError}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{x:Static res:Strings.IbanHint}" />
+                    <Label Margin="0,12,0,0" Content="{x:Static res:Strings.BicLabel}" Target="{Binding ElementName=Bic}" />
+                    <TextBox x:Name="Bic" Width="160" HorizontalAlignment="Left" Text="{Binding Bic, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Error}" Text="{Binding BicError}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{x:Static res:Strings.BicHint}" />
+                    <Label Margin="0,12,0,0" Content="{x:Static res:Strings.PaymentTermLabel}" Target="{Binding ElementName=PaymentTerm}" />
+                    <TextBox x:Name="PaymentTerm" Width="80" HorizontalAlignment="Left" TextAlignment="Right"
+                             Text="{Binding PaymentTermDays, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Error}" Text="{Binding PaymentTermError}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{x:Static res:Strings.PaymentTermHint}" />
+                    <Label Margin="0,12,0,0" Content="{x:Static res:Strings.SalesAccountLabel}" Target="{Binding ElementName=SalesAccount}" />
+                    <ComboBox x:Name="SalesAccount" Width="340" HorizontalAlignment="Left"
+                              ItemsSource="{Binding AccountChoices}" DisplayMemberPath="Name"
+                              SelectedValuePath="Value" SelectedValue="{Binding SalesAccount}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{x:Static res:Strings.SalesAccountHint}" />
+                    <Label Margin="0,12,0,0" Content="{x:Static res:Strings.ReceivablesAccountLabel}" Target="{Binding ElementName=ReceivablesAccount}" />
+                    <ComboBox x:Name="ReceivablesAccount" Width="340" HorizontalAlignment="Left"
+                              ItemsSource="{Binding AccountChoices}" DisplayMemberPath="Name"
+                              SelectedValuePath="Value" SelectedValue="{Binding ReceivablesAccount}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{x:Static res:Strings.ReceivablesAccountHint}" />
+                    <TextBlock Style="{StaticResource Error}" Text="{Binding AccountsError}" />
+                    <Label Margin="0,12,0,0" Content="{x:Static res:Strings.FirstInvoiceNumberLabel}" Target="{Binding ElementName=FirstNumber}" />
+                    <TextBox x:Name="FirstNumber" Width="80" HorizontalAlignment="Left" TextAlignment="Right" IsEnabled="{Binding CanChangeFirstNumber}"
+                             Text="{Binding FirstNumber, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Error}" Text="{Binding FirstNumberError}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding FirstNumberHint}" />
+                    <Label Margin="0,12,0,0" Content="{x:Static res:Strings.InvoiceContactLabel}" Target="{Binding ElementName=Contact}" />
+                    <TextBox x:Name="Contact" Width="380" HorizontalAlignment="Left" Text="{Binding Contact, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{x:Static res:Strings.InvoiceContactHint}" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
         <ContentControl Grid.Row="1" Style="{StaticResource SaveBar}" Content="{x:Static res:Strings.SaveSettingsButton}" />

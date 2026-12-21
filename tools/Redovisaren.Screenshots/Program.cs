@@ -31,7 +31,7 @@ internal static partial class Program
         var folder = Directory.CreateTempSubdirectory("redovisaren-screenshots-");
         try
         {
-            var dialogs = new FixedFileDialogs(Path.Combine(folder.FullName, Settings().CompanyName + BookkeepingFile.Extension));
+            var dialogs = new FixedFileDialogs(Path.Combine(folder.FullName, Settings().CompanyName + BookkeepingFile.Extension), output);
             var question = new ScriptedQuestion();
             using var main = new MainViewModel(dialogs, question, RememberedPaths.In(folder.FullName));
             TakeScreenshots(main, dialogs, question, new Shots(main, output));
@@ -59,6 +59,8 @@ internal static partial class Program
         BookWithATemplate(books, dialogs, shots);
         ShowVatReport(books, shots);
         ShowStatements(books, question, shots);
+        SetUpInvoicing(books, shots);
+        MakeAnInvoice(books, shots);
         AddDocumentsToTheInbox(books, dialogs, question, shots);
         BackUpAndRestore(main, books, question, shots);
     }
@@ -310,6 +312,79 @@ internal static partial class Program
         balanceSheet = Choose<BalanceSheetViewModel>(books, Strings.BalanceSheet);
         balanceSheet.Selected = StatementRowOf(balanceSheet, row => row.Entry.Kind == StatementEntryKind.Profit);
         shots.Take("balance-sheet", wholePage: true);
+    }
+
+    /// <summary>
+    /// The invoices before the invoicing is filled in, and the invoicing in the settings: first with a mistake of each
+    /// kind, and then filled in.
+    /// </summary>
+    private static void SetUpInvoicing(BooksViewModel books, Shots shots)
+    {
+        // Before the invoicing is filled in, the page says where to fill it in.
+        Choose<InvoicesViewModel>(books, Strings.Invoices);
+        shots.Take("invoices-not-set-up");
+
+        // The receivables get an account of their own, as the hint in the settings says.
+        Add(Choose<ChartViewModel>(books, Strings.ChartOfAccounts), ReceivablesAccount());
+
+        var settings = Choose<SettingsViewModel>(books, Strings.Settings);
+        TypeInvoicingMistakes(settings);
+        settings.SaveCommand.Execute(null);
+        ExpectRefused(settings.Problem, "Invoicing with a mistake of each kind");
+        shots.Take("invoicing-errors", wholePage: true);
+
+        FillInvoicing(settings);
+        settings.SaveCommand.Execute(null);
+        ExpectSaved(settings.Problem, "The invoicing");
+    }
+
+    /// <summary>
+    /// A made-up invoice: filled in, then with mistakes, and then put right and made, with a copy of its PDF saved next
+    /// to the screenshots. The form shows its errors until it is tried again, so the filled-in form is shown before the
+    /// mistakes.
+    /// </summary>
+    private static void MakeAnInvoice(BooksViewModel books, Shots shots)
+    {
+        // What the mistakes below take away, typed again in the same way when the invoice is put right.
+        const string CustomerAddress = "Kundgatan 2\n00100 Helsingfors";
+        const string DeliveryDate = "30.4.2026";
+        const string WhatWasSold = "IT-support, felsökning av e-posten";
+
+        // An invoice of two rows, one of them of one and a half hours, with its sums under the rows.
+        var invoices = Choose<InvoicesViewModel>(books, Strings.Invoices);
+        var form = Expect<InvoiceForm>(invoices.Panel);
+        form.CustomerName = "Kunden Ab";
+        form.CustomerAddress = CustomerAddress;
+        form.InvoiceDate = "4.5.2026";
+        form.DeliveryDate = DeliveryDate;
+        form.Rows[0].Description = WhatWasSold;
+        form.Rows[0].UnitPrice = "175,00";
+        form.AddRowCommand.Execute(null);
+        form.Rows[1].Description = "Installation av skrivare";
+        form.Rows[1].Quantity = "1,5";
+        form.Rows[1].UnitPrice = "62,00";
+        form.Note = "Er referens: Anna Andersson";
+        shots.Take("invoice-form", wholePage: true);
+
+        // The same invoice without the customer's address or what the first row sold, and with the work done after
+        // the invoice date.
+        form.CustomerAddress = "";
+        form.Rows[0].Description = "";
+        form.DeliveryDate = "5.5.2026";
+        form.SaveCommand.Execute(null);
+        ExpectRefused(form.Problem, "An invoice with three mistakes");
+        shots.Take("invoice-errors", wholePage: true);
+
+        // Put right again and made: the invoice in the list, and a copy of its PDF.
+        form.CustomerAddress = CustomerAddress;
+        form.Rows[0].Description = WhatWasSold;
+        form.DeliveryDate = DeliveryDate;
+        form.SaveCommand.Execute(null);
+        ExpectSaved(form.Problem, "The invoice");
+        var invoice = Expect<InvoiceDetails>(invoices.Panel);
+        invoice.SaveCopyCommand.Execute(null);
+        ExpectSaved(invoice.Problem, "The copy of the invoice");
+        shots.Take("invoice", wholePage: true);
     }
 
     /// <summary>The settings, files dropped on them, the inbox and a voucher booked from it.</summary>

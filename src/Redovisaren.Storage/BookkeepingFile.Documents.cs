@@ -53,14 +53,7 @@ public sealed partial class BookkeepingFile
             return new AddDocumentResult(existing, AlreadyExisted: true);
         }
 
-        Write(transaction => Execute(
-            transaction,
-            "INSERT INTO attachment (file_name, content_type, sha256, added_at, data) VALUES ($name, $type, $sha, $now, $data)",
-            ("$name", System.IO.Path.GetFileName(fileName)),
-            ("$type", contentType),
-            ("$sha", sha256),
-            ("$now", DateTimeOffset.UtcNow),
-            ("$data", data)));
+        Write(transaction => InsertDocument(transaction, fileName, contentType, sha256, data));
         return new AddDocumentResult(DocumentWithHash(sha256)!, AlreadyExisted: false);
     }
 
@@ -135,6 +128,21 @@ public sealed partial class BookkeepingFile
                 [.. vouchers[row.GetInt64(0)]]),
             parameters);
     }
+
+    /// <summary>Writes a document that was checked, and returns its id.</summary>
+    /// <param name="transaction">The transaction that the document is written in.</param>
+    /// <param name="fileName">The name of the file it comes from, of which only the name itself is kept.</param>
+    /// <param name="contentType">Its type, as <see cref="DocumentFiles.Check"/> gives it.</param>
+    /// <param name="sha256">Its fingerprint (see <see cref="DocumentFiles.Fingerprint"/>).</param>
+    /// <param name="data">Its content.</param>
+    private long InsertDocument(SqliteTransaction transaction, string fileName, string contentType, string sha256, byte[] data) => ExecuteForId(
+        transaction,
+        "INSERT INTO attachment (file_name, content_type, sha256, added_at, data) VALUES ($name, $type, $sha, $now, $data) RETURNING id",
+        ("$name", System.IO.Path.GetFileName(fileName)),
+        ("$type", contentType),
+        ("$sha", sha256),
+        ("$now", DateTimeOffset.UtcNow),
+        ("$data", data));
 
     private DocumentInfo RequireDocument(long id, string parameterName) =>
         FindDocument(id) ?? throw new ArgumentException($"There is no document {id}.", parameterName);

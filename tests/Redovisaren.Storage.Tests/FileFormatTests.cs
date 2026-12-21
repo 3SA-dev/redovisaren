@@ -11,6 +11,7 @@ public sealed class FileFormatTests : IDisposable
 {
     private const int VersionBeforeTemplates = Schema.FirstVersionWithTemplates - 1;
     private const int VersionBeforeStatementLines = Schema.FirstVersionWithStatementLines - 1;
+    private const int VersionBeforeInvoices = Schema.FirstVersionWithInvoices - 1;
 
     private readonly TempFolder _folder = new();
 
@@ -68,6 +69,25 @@ public sealed class FileFormatTests : IDisposable
     }
 
     [Fact]
+    public void AFileFromBeforeInvoicesIsUpgradedWithoutThemWhenItIsOpened()
+    {
+        var path = CreateAndClose(_folder);
+        MakeFileOfVersion(path, VersionBeforeInvoices);
+
+        using (var file = BookkeepingFile.Open(path))
+        {
+            Assert.Null(file.Settings().Invoicing);
+            Assert.Empty(file.Invoices());
+            file.AddAccount(ReceivablesAccount());
+            Assert.Empty(file.UpdateSettings(InvoicingSettings()));
+        }
+
+        Assert.Equal(Schema.Version, VersionOf(path));
+        using var reopened = BookkeepingFile.Open(path);
+        Assert.Equal(InvoiceTerms(), reopened.Settings().Invoicing);
+    }
+
+    [Fact]
     public void TheTablesOfEachVersionStayAsTheyWereReleased()
     {
         // Files made with each version exist, and their upgrade starts from the tables they have. Changing
@@ -78,6 +98,7 @@ public sealed class FileFormatTests : IDisposable
             "BD5A7DBF0E4F5C629BEF744D96DF261DFD4A1151AAB99537DD811AC4AE52587C", // 1: CreateTables
             "3C9E4878828916EB6F814AA25B258022EA8513D28B36E7BAEDE84935FECECCCE", // 2: AddTemplates
             "EB58BD8FAAD04CFCCDD940FEC1707B85841BB48A934992FCE35DCFA1B052C6E6", // 3: AddStatementLines
+            "F3D57BA2921FC14A26D0DB5BA70AB9B9EB0648A80B8D0A12F52C05BF1A47E4A6", // 4: AddInvoices
         ];
 
         string[] now = [Fingerprint(Schema.CreateTables), .. Schema.Upgrades.Select(Fingerprint)];
@@ -147,6 +168,11 @@ public sealed class FileFormatTests : IDisposable
     private static void MakeFileOfVersion(string path, int version)
     {
         using var raw = RawConnection(path);
+        if (version < Schema.FirstVersionWithInvoices)
+        {
+            RawExecute(raw, "DROP TABLE invoice; DROP TABLE invoicing;");
+        }
+
         if (version < Schema.FirstVersionWithStatementLines)
         {
             RawExecute(raw, "ALTER TABLE account DROP COLUMN statement_line;");
