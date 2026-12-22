@@ -38,10 +38,10 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// Fills in the invoicing with a mistake of each kind that the settings check, so that every error shows: an FO-nummer
-    /// without its hyphen, no address, a mistyped IBAN, a BIC that is too short, a term with a word in it, a sales account
-    /// that is not a revenue account and a first number of 0. Both accounts are chosen, since the settings are only
-    /// checked once they are.
+    /// Fills in the invoicing with a mistake of each kind that the form lets through, so that every error shows: an
+    /// FO-nummer without its hyphen, no address, a mistyped IBAN, a BIC that is too short, a term with a word in it and a
+    /// first number of 0. An account of the wrong type cannot be chosen, since the lists offer only the accounts that fit.
+    /// Both accounts are chosen, since the settings are only checked once they are.
     /// </summary>
     private static void TypeInvoicingMistakes(SettingsViewModel settings)
     {
@@ -50,8 +50,7 @@ internal static partial class Program
         invoicing.Iban = "FI21 1234 5600 0007 86";
         invoicing.Bic = "EXMP";
         invoicing.PaymentTermDays = "14 dagar";
-        invoicing.SalesAccount = ChosenAccount(invoicing.AccountChoices, Bank);
-        invoicing.ReceivablesAccount = ChosenAccount(invoicing.AccountChoices, Receivables);
+        ChooseInvoicingAccounts(invoicing, InvoiceTerms());
         invoicing.FirstNumber = "0";
     }
 
@@ -65,10 +64,16 @@ internal static partial class Program
         invoicing.Iban = BankAccounts.FormatIban(terms.Iban);
         invoicing.Bic = terms.Bic ?? "";
         invoicing.PaymentTermDays = terms.PaymentTermDays.ToString(CultureInfo.InvariantCulture);
-        invoicing.SalesAccount = ChosenAccount(invoicing.AccountChoices, terms.SalesAccountNumber);
-        invoicing.ReceivablesAccount = ChosenAccount(invoicing.AccountChoices, terms.ReceivablesAccountNumber);
+        ChooseInvoicingAccounts(invoicing, terms);
         invoicing.FirstNumber = terms.FirstNumber.ToString(CultureInfo.InvariantCulture);
         invoicing.Contact = terms.Contact ?? "";
+    }
+
+    /// <summary>Chooses the accounts of the invoicing, the way the owner would in the lists.</summary>
+    private static void ChooseInvoicingAccounts(InvoicingForm invoicing, InvoiceSettings terms)
+    {
+        invoicing.SalesAccount = ChosenAccount(invoicing.SalesAccountChoices, terms.SalesAccountNumber);
+        invoicing.ReceivablesAccount = ChosenAccount(invoicing.ReceivablesAccountChoices, terms.ReceivablesAccountNumber);
     }
 
     /// <summary>Adds an account the way the owner would, with the form for a new account.</summary>
@@ -107,8 +112,8 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// An account chosen the way the owner chooses it: in the list that the form offers, which has the active accounts
-    /// in the chart. An account that is not in the list stops the tool here.
+    /// An account chosen the way the owner chooses it: in the list that the form offers. An account that is not in the
+    /// list stops the tool here.
     /// </summary>
     private static string ChosenAccount(IReadOnlyList<Choice<string>> choices, string number) =>
         choices.SingleOrDefault(choice => choice.Value == number)?.Value

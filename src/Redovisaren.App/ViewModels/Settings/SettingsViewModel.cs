@@ -99,13 +99,13 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
         Company.BusinessId = settings.BusinessId ?? "";
         FiscalYears = Texts.Periods(file.FiscalYears());
         var chart = file.Chart();
-        AccountChoices = AccountChoice.ActiveIn(chart);
+        AccountChoices = AccountChoice.Of(chart.ActiveAccounts);
         InputVatAccount = settings.Vat.InputVatAccount;
         OutputVatAccount = settings.Vat.OutputVatAccount;
         PaymentMethods = [.. settings.PaymentMethods.Select(m => new PaymentMethodRow(this, m.Name, m.AccountNumber))];
         AddPaymentMethodCommand = new RelayCommand(() => PaymentMethods.Add(new PaymentMethodRow(this, "", accountNumber: null)));
         Templates = [.. settings.Templates.Select(t => new TemplateRow(this, t, Texts.TemplateSummary(t, chart, settings)))];
-        Invoicing = new InvoicingForm(settings.Invoicing, AccountChoices, nextNumber: file.NewestInvoiceNumber() + 1);
+        Invoicing = new InvoicingForm(settings.Invoicing, chart, nextNumber: file.NewestInvoiceNumber() + 1);
         SaveCommand = new RelayCommand(Save);
 
         // What is already wrong, such as a template saved before its VAT code had to fit its account, shows from the

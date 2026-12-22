@@ -1,4 +1,5 @@
 using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Invoicing;
 using Redovisaren.Core.Vat;
 using static Redovisaren.Tests.TestBooks;
 
@@ -250,6 +251,20 @@ public class CompanySettingsTests
                 new SettingsError(SettingsErrorKind.NotAnAssetAccount, SettingsPart.Invoicing, AccountNumber: Sales),
             ],
             CompanySettingsValidator.Validate(settings, InvoicingChart()));
+    }
+
+    [Fact]
+    public void OffersOnlyTheActiveAccountsOfAFittingTypeForTheInvoices()
+    {
+        var chart = new ChartOfAccounts(
+        [
+            .. InvoicingChart().Accounts,
+            new Account("1710", "Kundfordringar förr", AccountType.Asset, isActive: false),
+            new Account("3010", "Försäljning förr", AccountType.Revenue, isActive: false),
+        ]);
+
+        Assert.Equal([Sales], InvoiceSettings.SalesAccountsIn(chart).Select(account => account.Number));
+        Assert.Equal([Receivables, InputVat, Bank], InvoiceSettings.ReceivablesAccountsIn(chart).Select(account => account.Number));
     }
 
     [Fact]

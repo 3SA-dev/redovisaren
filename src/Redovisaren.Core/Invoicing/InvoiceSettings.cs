@@ -1,3 +1,6 @@
+using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
+
 namespace Redovisaren.Core.Invoicing;
 
 /// <summary>
@@ -32,4 +35,24 @@ public sealed record InvoiceSettings(
     /// numbers no longer fit in an <see cref="int"/>.
     /// </summary>
     public const int MaxFirstNumber = 999_999_999;
+
+    /// <summary>
+    /// The accounts of a chart that the settings accept for the sales, so that a list made from them offers no account
+    /// that saving would refuse.
+    /// </summary>
+    public static IEnumerable<Account> SalesAccountsIn(ChartOfAccounts chart) =>
+        chart.ActiveAccounts.Where(account => FitsSales(account.Type));
+
+    /// <summary>The accounts of a chart that the settings accept for the receivables, as <see cref="SalesAccountsIn"/>.</summary>
+    public static IEnumerable<Account> ReceivablesAccountsIn(ChartOfAccounts chart) =>
+        chart.ActiveAccounts.Where(account => FitsReceivables(account.Type));
+
+    /// <summary>
+    /// Whether the sales can be booked on an account of a type: one that takes the VAT code of the invoice's voucher, as a
+    /// sale on the receipt form does.
+    /// </summary>
+    internal static bool FitsSales(AccountType type) => EntryVat.Fits(Invoice.SaleVatCode, type);
+
+    /// <summary>Whether an account of a type can hold the receivables, which are money that the customers owe the company.</summary>
+    internal static bool FitsReceivables(AccountType type) => type == AccountType.Asset;
 }

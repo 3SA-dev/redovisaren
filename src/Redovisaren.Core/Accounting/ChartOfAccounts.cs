@@ -30,6 +30,12 @@ public sealed class ChartOfAccounts
     /// <summary>All accounts, ordered by account number.</summary>
     public IEnumerable<Account> Accounts => _accounts.Values;
 
+    /// <summary>
+    /// The active accounts, ordered by account number: the ones that new vouchers and the settings can use. An inactive
+    /// account keeps what is booked on it but takes nothing new.
+    /// </summary>
+    public IEnumerable<Account> ActiveAccounts => Accounts.Where(account => account.IsActive);
+
     public bool TryGet(string number, out Account account)
     {
         ArgumentNullException.ThrowIfNull(number);

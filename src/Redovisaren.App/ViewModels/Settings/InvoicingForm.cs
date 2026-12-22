@@ -1,6 +1,7 @@
 using System.Globalization;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
+using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Invoicing;
 
 namespace Redovisaren.App.ViewModels;
@@ -13,13 +14,14 @@ namespace Redovisaren.App.ViewModels;
 public sealed class InvoicingForm : ObservableObject
 {
     /// <param name="settings">The invoicing as it is saved, or null when there is none.</param>
-    /// <param name="accountChoices">The accounts that can be chosen: the active ones.</param>
+    /// <param name="chart">The chart that the lists of accounts are made from.</param>
     /// <param name="nextNumber">
     /// The number of the next invoice once there are invoices, when the first number can no longer change, or null.
     /// </param>
-    public InvoicingForm(InvoiceSettings? settings, IReadOnlyList<Choice<string>> accountChoices, int? nextNumber)
+    public InvoicingForm(InvoiceSettings? settings, ChartOfAccounts chart, int? nextNumber)
     {
-        AccountChoices = accountChoices;
+        SalesAccountChoices = AccountChoice.Of(InvoiceSettings.SalesAccountsIn(chart));
+        ReceivablesAccountChoices = AccountChoice.Of(InvoiceSettings.ReceivablesAccountsIn(chart));
         if (settings is not null)
         {
             Address = settings.Address;
@@ -36,7 +38,9 @@ public sealed class InvoicingForm : ObservableObject
         FirstNumberHint = nextNumber is { } next ? Texts.Format(Strings.NextInvoiceNumberHint, next) : Strings.FirstInvoiceNumberHint;
     }
 
-    public IReadOnlyList<Choice<string>> AccountChoices { get; }
+    public IReadOnlyList<Choice<string>> SalesAccountChoices { get; }
+
+    public IReadOnlyList<Choice<string>> ReceivablesAccountChoices { get; }
 
     /// <summary>The company's address on the invoices, one line per row.</summary>
     public string Address
