@@ -34,7 +34,7 @@ public sealed class NewAccountForList : ObservableObject
         Placement = Texts.Format(Strings.NewAccountPlacement, Texts.TypeName(kind.Type), Texts.LineName(kind.Line));
         OpenCommand = new RelayCommand(() => IsOpen = true);
         AddCommand = new RelayCommand(Add);
-        CancelCommand = new RelayCommand(Close);
+        CancelCommand = new RelayCommand(Reset);
         Reset();
     }
 
@@ -76,19 +76,16 @@ public sealed class NewAccountForList : ObservableObject
 
         _choose(account.Number);
         Status = Texts.SavedNow(Strings.AccountAddedToChart, Texts.Account(account));
-        Close();
-    }
-
-    /// <summary>Hides the form, emptied for the next account.</summary>
-    private void Close()
-    {
-        IsOpen = false;
         Reset();
     }
 
-    /// <summary>Empties the fields and the errors, and gives the form the type, the line and the name that it starts with.</summary>
+    /// <summary>
+    /// Hides the form and empties it for the next account: the fields and the errors, with the type, the line and the
+    /// name that it starts with.
+    /// </summary>
     private void Reset()
     {
+        IsOpen = false;
         Form.Clear();
         Form.Type = _kind.Type;
         Form.Line = _kind.Line;

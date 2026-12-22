@@ -37,9 +37,9 @@ public sealed record InvoiceSettings(
     public const int MaxFirstNumber = 999_999_999;
 
     /// <summary>
-    /// The type and the line of the bokslut that an account for the sales gets when the owner adds it from the settings
-    /// of the invoicing: a revenue on Omsättning, where the sales of the company's services are shown (docs/regler.md,
-    /// Bokslut för mikroföretag). The owner can move it to another line under Kontoplan.
+    /// The type and the line of the bokslut that a new account for the sales gets: a revenue on Omsättning, where the
+    /// sales of the company's services are shown (docs/regler.md, Bokslut för mikroföretag). Its line can be changed
+    /// later, as any account's.
     /// </summary>
     public static (AccountType Type, StatementLine Line) NewSalesAccount { get; } = (AccountType.Revenue, StatementLine.NetTurnover);
 

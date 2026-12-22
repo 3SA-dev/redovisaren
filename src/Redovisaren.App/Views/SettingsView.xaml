@@ -10,12 +10,13 @@
 
         <!--
             The form under a list of accounts for an account that the list lacks. Enter in a field adds the account
-            instead of saving the settings, and Esc closes the form. The fields and buttons have no access keys, since
-            the page has two such forms and its own fields use most letters.
+            instead of saving the settings, and Esc closes the form. The number and the name are typed as in the form
+            for an account under Kontoplan, but without its access keys: the page has two such forms, and its own fields
+            already use the same letters.
         -->
         <DataTemplate DataType="{x:Type vm:NewAccountForList}">
-            <Border Margin="0,8,0,4" MaxWidth="480" HorizontalAlignment="Left" Padding="12"
-                    Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1">
+            <Border Style="{StaticResource PanelFrame}" Margin="0,8,0,4" MaxWidth="480" HorizontalAlignment="Left" Padding="12"
+                    Background="{StaticResource PanelBrush}">
                 <StackPanel>
                     <StackPanel.InputBindings>
                         <KeyBinding Key="Return" Command="{Binding AddCommand}" />
@@ -28,7 +29,7 @@
                         </StackPanel>
                         <StackPanel Width="240">
                             <Label Content="{x:Static res:Strings.NameColumn}" Target="{Binding ElementName=Name}" />
-                            <TextBox x:Name="Name" Text="{Binding Form.Name, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox x:Name="Name" TextWrapping="Wrap" Text="{Binding Form.Name, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                     </StackPanel>
                     <TextBlock Style="{StaticResource Error}" Text="{Binding Form.NumberError}" />

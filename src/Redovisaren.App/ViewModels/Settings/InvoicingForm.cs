@@ -10,7 +10,8 @@ namespace Redovisaren.App.ViewModels;
 /// The invoicing part of the settings as the owner types it: the company's address, where and when the customers pay,
 /// the accounts that invoices are booked on and the first invoice's number. With every text field empty, the company
 /// makes no invoices with the program, whatever accounts are chosen: a chosen account cannot be emptied again. An
-/// account that the chart lacks can be added from under its list (see <see cref="NewAccountForList"/>).
+/// account that the chart lacks can be added from under its list (see <see cref="NewAccountForList"/>). The lists of
+/// accounts are empty until the page makes them with <see cref="ShowAccounts"/>.
 /// </summary>
 public sealed class InvoicingForm : ObservableObject
 {
@@ -19,8 +20,8 @@ public sealed class InvoicingForm : ObservableObject
     /// The number of the next invoice once there are invoices, when the first number can no longer change, or null.
     /// </param>
     /// <param name="addAccount">
-    /// Adds the account that a form for a new account describes to the chart, and makes the lists of accounts again with
-    /// <see cref="ShowAccounts"/>. Returns the account, or null after showing next to the form's fields what is wrong.
+    /// What the forms for a new account add the account with (see <see cref="NewAccountForList"/>). It also makes the
+    /// lists of accounts again with <see cref="ShowAccounts"/>, before the form chooses the account in its list.
     /// </param>
     public InvoicingForm(InvoiceSettings? settings, int? nextNumber, Func<AccountForm, Account?> addAccount)
     {

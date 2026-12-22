@@ -272,7 +272,7 @@ public class CompanySettingsTests
     {
         var sales = AddedAccount("3010", InvoiceSettings.NewSalesAccount);
         var receivables = AddedAccount("1710", InvoiceSettings.NewReceivablesAccount);
-        var chart = new ChartOfAccounts([.. Accounts(), sales, receivables]);
+        var chart = new ChartOfAccounts([sales, receivables]);
 
         Assert.Contains(sales, InvoiceSettings.SalesAccountsIn(chart));
         Assert.Contains(receivables, InvoiceSettings.ReceivablesAccountsIn(chart));

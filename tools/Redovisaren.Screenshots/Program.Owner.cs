@@ -64,16 +64,10 @@ internal static partial class Program
         invoicing.Iban = BankAccounts.FormatIban(terms.Iban);
         invoicing.Bic = terms.Bic ?? "";
         invoicing.PaymentTermDays = terms.PaymentTermDays.ToString(CultureInfo.InvariantCulture);
-        ChooseInvoicingAccounts(invoicing, terms);
-        invoicing.FirstNumber = terms.FirstNumber.ToString(CultureInfo.InvariantCulture);
-        invoicing.Contact = terms.Contact ?? "";
-    }
-
-    /// <summary>Chooses the accounts of the invoicing, the way the owner would in the lists.</summary>
-    private static void ChooseInvoicingAccounts(InvoicingForm invoicing, InvoiceSettings terms)
-    {
         invoicing.SalesAccount = ChosenAccount(invoicing.SalesAccountChoices, terms.SalesAccountNumber);
         invoicing.ReceivablesAccount = ChosenAccount(invoicing.ReceivablesAccountChoices, terms.ReceivablesAccountNumber);
+        invoicing.FirstNumber = terms.FirstNumber.ToString(CultureInfo.InvariantCulture);
+        invoicing.Contact = terms.Contact ?? "";
     }
 
     /// <summary>Adds an account the way the owner would, with the form for a new account.</summary>
