@@ -41,7 +41,7 @@ internal static partial class Program
     /// Fills in the invoicing with a mistake of each kind that the form lets through, so that every error shows: an
     /// FO-nummer without its hyphen, no address, a mistyped IBAN, a BIC that is too short, a term with a word in it and a
     /// first number of 0. An account of the wrong type cannot be chosen, since the lists offer only the accounts that fit.
-    /// Both accounts are chosen, since the settings are only checked once they are.
+    /// Only the account of the sales is chosen, since the chart has none for the receivables yet.
     /// </summary>
     private static void TypeInvoicingMistakes(SettingsViewModel settings)
     {
@@ -50,7 +50,7 @@ internal static partial class Program
         invoicing.Iban = "FI21 1234 5600 0007 86";
         invoicing.Bic = "EXMP";
         invoicing.PaymentTermDays = "14 dagar";
-        ChooseInvoicingAccounts(invoicing, InvoiceTerms());
+        invoicing.SalesAccount = ChosenAccount(invoicing.SalesAccountChoices, InvoiceTerms().SalesAccountNumber);
         invoicing.FirstNumber = "0";
     }
 
@@ -195,6 +195,18 @@ internal static partial class Program
         if (problem is null)
         {
             throw new InvalidOperationException($"{what} was not refused, but the step expects it to be.");
+        }
+    }
+
+    /// <summary>Stops the tool unless a list has the account chosen, such as one that the step just added from under it.</summary>
+    /// <param name="chosen">The number of the account chosen in the list, or null.</param>
+    /// <param name="number">The account that the step expects.</param>
+    /// <param name="what">What the account is, for the message.</param>
+    private static void ExpectChosen(string? chosen, string number, string what)
+    {
+        if (chosen != number)
+        {
+            throw new InvalidOperationException($"{what} is not chosen in its list, which has {chosen ?? "nothing"} chosen.");
         }
     }
 

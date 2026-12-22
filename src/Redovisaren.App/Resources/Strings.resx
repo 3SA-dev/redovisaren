@@ -585,7 +585,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Fakturering</value>
   </data>
   <data name="InvoicingHint" xml:space="preserve">
-    <value>Fyll i det här om du vill göra fakturor med programmet. Fakturorna behöver också bolagets FO-nummer, som du skriver in högst upp. Kontona väljer du ur kontoplanen, och det här kan inte sparas utan dem, så lägg först till ett konto som saknas under Kontoplan. Om du inte gör fakturor lämnar du textfälten här tomma. Kontona spelar då ingen roll.</value>
+    <value>Fyll i det här om du vill göra fakturor med programmet. Fakturorna behöver också bolagets FO-nummer, som du skriver in högst upp. Kontona väljer du ur kontoplanen. Saknas ett konto lägger du till det med Nytt konto bredvid listan, och det du redan har skrivit här finns kvar. Om du inte gör fakturor lämnar du textfälten här tomma. Kontona spelar då ingen roll.</value>
   </data>
   <data name="InvoiceAddressLabel" xml:space="preserve">
     <value>Bolagets _adress</value>
@@ -621,7 +621,28 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Konto för kundfo_rdringar</value>
   </data>
   <data name="ReceivablesAccountHint" xml:space="preserve">
-    <value>Tillgångskontot där fakturan står tills kunden har betalat, inte bankkontot. Listan visar bara tillgångskonton. Saknas kontot lägger du till det under Kontoplan, till exempel som 1700 Kundfordringar med typen Tillgång och raden Fordringar.</value>
+    <value>Tillgångskontot där fakturan står tills kunden har betalat, inte bankkontot. Listan visar bara tillgångskonton. Saknas kontot lägger du till det med Nytt konto, till exempel med numret 1700.</value>
+  </data>
+  <data name="NewListAccountButton" xml:space="preserve">
+    <value>Nytt konto…</value>
+  </data>
+  <data name="NewAccountPlacement" xml:space="preserve">
+    <value>Kontot läggs till i kontoplanen med typen {0} och raden {1} i bokslutet. Raden kan du ändra senare under Kontoplan.</value>
+  </data>
+  <data name="AddListAccountButton" xml:space="preserve">
+    <value>Lägg till</value>
+  </data>
+  <data name="NewSalesAccountName" xml:space="preserve">
+    <value>Försäljning</value>
+  </data>
+  <data name="NewReceivablesAccountName" xml:space="preserve">
+    <value>Kundfordringar</value>
+  </data>
+  <data name="AccountAddedToChart" xml:space="preserve">
+    <value>Konto {1} lades till i kontoplanen kl. {0}.</value>
+  </data>
+  <data name="AddedAccountsStay" xml:space="preserve">
+    <value>Kontona som du har lagt till här finns kvar i kontoplanen.</value>
   </data>
   <data name="FirstInvoiceNumberLabel" xml:space="preserve">
     <value>Första fakturans num_mer</value>
@@ -978,7 +999,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Ny faktura</value>
   </data>
   <data name="InvoicingNotSetUp" xml:space="preserve">
-    <value>Saknar kontoplanen ett konto för försäljningen eller för kundfordringar lägger du först till det under Kontoplan. Fyll sedan i bolagets adress, kontonummer, betalningstid och konton under Inställningar, i delen Fakturering, så kan du göra fakturor här.</value>
+    <value>Fyll i bolagets adress, kontonummer, betalningstid och konton under Inställningar, i delen Fakturering, så kan du göra fakturor här. Saknas ett konto i kontoplanen lägger du till det där.</value>
   </data>
   <data name="InvoiceHint" xml:space="preserve">
     <value>Programmet gör fakturor för tjänster som du säljer i Finland, Åland medräknat, med moms enligt den allmänna skattesatsen. Fakturor till företag i andra länder, försäljning av varor över skattegränsen och kreditfakturor kan programmet inte göra ännu.</value>

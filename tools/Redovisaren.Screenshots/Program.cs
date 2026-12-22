@@ -316,7 +316,7 @@ internal static partial class Program
 
     /// <summary>
     /// The invoices before the invoicing is filled in, and the invoicing in the settings: first with a mistake of each
-    /// kind, and then filled in.
+    /// kind, and then filled in. The chart has no account for the receivables, so one is added from under its list.
     /// </summary>
     private static void SetUpInvoicing(BooksViewModel books, Shots shots)
     {
@@ -324,11 +324,23 @@ internal static partial class Program
         Choose<InvoicesViewModel>(books, Strings.Invoices);
         shots.Take("invoices-not-set-up");
 
-        // The receivables get an account of their own, as the hint in the settings says.
-        Add(Choose<ChartViewModel>(books, Strings.ChartOfAccounts), ReceivablesAccount());
-
+        // With the mistakes typed, the account of the receivables is added with Nytt konto under its list, and what is
+        // typed stays. A number that another account has is refused, and Avbryt empties the form.
         var settings = Choose<SettingsViewModel>(books, Strings.Settings);
         TypeInvoicingMistakes(settings);
+        var receivables = settings.Invoicing.NewReceivablesAccount;
+        receivables.OpenCommand.Execute(null);
+        receivables.Form.Number = Bank;
+        receivables.AddCommand.Execute(null);
+        ExpectRefused(receivables.Form.NumberError, "A new account with the number of another");
+        receivables.CancelCommand.Execute(null);
+        receivables.OpenCommand.Execute(null);
+        receivables.Form.Number = Receivables;
+        shots.Take("new-account-for-receivables", wholePage: true);
+
+        // Added, the account is chosen in its list, and the form closes.
+        receivables.AddCommand.Execute(null);
+        ExpectChosen(settings.Invoicing.ReceivablesAccount, Receivables, "The account added for the receivables");
         settings.SaveCommand.Execute(null);
         ExpectRefused(settings.Problem, "Invoicing with a mistake of each kind");
         shots.Take("invoicing-errors", wholePage: true);
