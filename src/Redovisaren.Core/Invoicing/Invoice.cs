@@ -110,6 +110,9 @@ public sealed record Invoice
     /// </summary>
     public const int MaxDaysToInvoice = 366;
 
+    /// <summary>The VAT code that the voucher of an invoice books the sale with: a sale with Finnish VAT.</summary>
+    public const VatCode SaleVatCode = VatCode.DomesticSale;
+
     // The rates that the invoice was prepared with, which its voucher is booked with.
     private readonly VatRateTable _rates;
 
@@ -176,7 +179,7 @@ public sealed record Invoice
             Sums.Total,
             Terms.SalesAccountNumber,
             Terms.ReceivablesAccountNumber,
-            VatCode.DomesticSale,
+            SaleVatCode,
             InvoiceSums.RateKind),
         chart,
         Seller.Vat,
