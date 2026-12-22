@@ -50,7 +50,7 @@ internal static partial class Program
         invoicing.Iban = "FI21 1234 5600 0007 86";
         invoicing.Bic = "EXMP";
         invoicing.PaymentTermDays = "14 dagar";
-        ChooseInvoicingAccounts(invoicing);
+        ChooseInvoicingAccounts(invoicing, InvoiceTerms());
         invoicing.FirstNumber = "0";
     }
 
@@ -64,15 +64,14 @@ internal static partial class Program
         invoicing.Iban = BankAccounts.FormatIban(terms.Iban);
         invoicing.Bic = terms.Bic ?? "";
         invoicing.PaymentTermDays = terms.PaymentTermDays.ToString(CultureInfo.InvariantCulture);
-        ChooseInvoicingAccounts(invoicing);
+        ChooseInvoicingAccounts(invoicing, terms);
         invoicing.FirstNumber = terms.FirstNumber.ToString(CultureInfo.InvariantCulture);
         invoicing.Contact = terms.Contact ?? "";
     }
 
-    /// <summary>Chooses the made-up company's accounts for the invoices, the way the owner would in the lists.</summary>
-    private static void ChooseInvoicingAccounts(InvoicingForm invoicing)
+    /// <summary>Chooses the accounts of the invoicing, the way the owner would in the lists.</summary>
+    private static void ChooseInvoicingAccounts(InvoicingForm invoicing, InvoiceSettings terms)
     {
-        var terms = InvoiceTerms();
         invoicing.SalesAccount = ChosenAccount(invoicing.SalesAccountChoices, terms.SalesAccountNumber);
         invoicing.ReceivablesAccount = ChosenAccount(invoicing.ReceivablesAccountChoices, terms.ReceivablesAccountNumber);
     }
