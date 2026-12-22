@@ -21,7 +21,7 @@ public sealed class VoucherBooks
         Year = file.CurrentFiscalYear();
         Chart = file.Chart();
         Settings = file.Settings();
-        AccountChoices = AccountChoice.ActiveIn(Chart);
+        AccountChoices = AccountChoice.Of(Chart.ActiveAccounts);
     }
 
     public BookkeepingFile File { get; }

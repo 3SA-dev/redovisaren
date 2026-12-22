@@ -99,7 +99,7 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
         Company.BusinessId = settings.BusinessId ?? "";
         FiscalYears = Texts.Periods(file.FiscalYears());
         var chart = file.Chart();
-        AccountChoices = AccountChoice.ActiveIn(chart);
+        AccountChoices = AccountChoice.Of(chart.ActiveAccounts);
         InputVatAccount = settings.Vat.InputVatAccount;
         OutputVatAccount = settings.Vat.OutputVatAccount;
         PaymentMethods = [.. settings.PaymentMethods.Select(m => new PaymentMethodRow(this, m.Name, m.AccountNumber))];
