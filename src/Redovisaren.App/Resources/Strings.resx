@@ -615,13 +615,13 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Konto för försä_ljning</value>
   </data>
   <data name="SalesAccountHint" xml:space="preserve">
-    <value>Intäktskontot som försäljningen bokförs på, till exempel 3000 Försäljning.</value>
+    <value>Intäktskontot som försäljningen bokförs på. Listan visar intäktskontona i kontoplanen.</value>
   </data>
   <data name="ReceivablesAccountLabel" xml:space="preserve">
     <value>Konto för kundfo_rdringar</value>
   </data>
   <data name="ReceivablesAccountHint" xml:space="preserve">
-    <value>Tillgångskontot där fakturan står tills kunden har betalat, till exempel 1700 Kundfordringar. Lägg till kontot i kontoplanen om det saknas.</value>
+    <value>Ett eget tillgångskonto där fakturan står tills kunden har betalat, inte bankkontot. Listan visar tillgångskontona i kontoplanen. Har du inget konto för kundfordringar lägger du först till det under Kontoplan, till exempel 1700 Kundfordringar med typen Tillgång och raden Fordringar.</value>
   </data>
   <data name="FirstInvoiceNumberLabel" xml:space="preserve">
     <value>Första fakturans num_mer</value>
@@ -978,7 +978,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Ny faktura</value>
   </data>
   <data name="InvoicingNotSetUp" xml:space="preserve">
-    <value>Fyll först i bolagets adress, kontonummer, betalningstid och konton under Inställningar, i delen Fakturering. Sedan kan du göra fakturor här.</value>
+    <value>Har du inget konto för kundfordringar lägger du först till det under Kontoplan. Fyll sedan i bolagets adress, kontonummer, betalningstid och konton under Inställningar, i delen Fakturering, så kan du göra fakturor här.</value>
   </data>
   <data name="InvoiceHint" xml:space="preserve">
     <value>Programmet gör fakturor för tjänster som du säljer i Finland, Åland medräknat, med moms enligt den allmänna skattesatsen. Fakturor till företag i andra länder, försäljning av varor över skattegränsen och kreditfakturor kan programmet inte göra ännu.</value>
