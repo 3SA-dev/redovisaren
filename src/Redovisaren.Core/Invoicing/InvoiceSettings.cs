@@ -37,6 +37,17 @@ public sealed record InvoiceSettings(
     /// </summary>
     public const int MaxFirstNumber = 999_999_999;
 
+    /// <summary>The accounts of a chart that the sales can be booked on: the active ones whose type fits (<see cref="FitsSales"/>).</summary>
+    public static IEnumerable<Account> SalesAccountsIn(ChartOfAccounts chart) =>
+        chart.ActiveAccounts.Where(account => FitsSales(account.Type));
+
+    /// <summary>
+    /// The accounts of a chart that can hold an invoice until the customer pays it: the active ones whose type fits
+    /// (<see cref="FitsReceivables"/>).
+    /// </summary>
+    public static IEnumerable<Account> ReceivablesAccountsIn(ChartOfAccounts chart) =>
+        chart.ActiveAccounts.Where(account => FitsReceivables(account.Type));
+
     /// <summary>
     /// Whether the sales can be booked on an account of a type: a revenue account, since an invoice books a sale with VAT
     /// on the account as the receipt form does.
