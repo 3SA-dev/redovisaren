@@ -9,19 +9,25 @@ namespace Redovisaren.App.ViewModels;
 /// <summary>
 /// The invoicing part of the settings as the owner types it: the company's address, where and when the customers pay,
 /// the accounts that invoices are booked on and the first invoice's number. With every text field empty, the company
-/// makes no invoices with the program, whatever accounts are chosen: a chosen account cannot be emptied again.
+/// makes no invoices with the program, whatever accounts are chosen: a chosen account cannot be emptied again. An
+/// account that the chart lacks can be added from under its list (see <see cref="NewAccountForList"/>). The lists of
+/// accounts are empty until the page makes them with <see cref="ShowAccounts"/>.
 /// </summary>
 public sealed class InvoicingForm : ObservableObject
 {
     /// <param name="settings">The invoicing as it is saved, or null when there is none.</param>
-    /// <param name="chart">The chart that the lists of accounts are made from.</param>
     /// <param name="nextNumber">
     /// The number of the next invoice once there are invoices, when the first number can no longer change, or null.
     /// </param>
-    public InvoicingForm(InvoiceSettings? settings, ChartOfAccounts chart, int? nextNumber)
+    /// <param name="addAccount">
+    /// What the forms for a new account add the account with (see <see cref="NewAccountForList"/>). It also makes the
+    /// lists of accounts again with <see cref="ShowAccounts"/>, before the form chooses the account in its list.
+    /// </param>
+    public InvoicingForm(InvoiceSettings? settings, int? nextNumber, Func<AccountForm, Account?> addAccount)
     {
-        SalesAccountChoices = AccountChoice.Of(InvoiceSettings.SalesAccountsIn(chart));
-        ReceivablesAccountChoices = AccountChoice.Of(InvoiceSettings.ReceivablesAccountsIn(chart));
+        NewSalesAccount = new(InvoiceSettings.NewSalesAccount, Strings.NewSalesAccountName, addAccount, number => SalesAccount = number);
+        NewReceivablesAccount = new(
+            InvoiceSettings.NewReceivablesAccount, Strings.NewReceivablesAccountName, addAccount, number => ReceivablesAccount = number);
         if (settings is not null)
         {
             Address = settings.Address;
@@ -38,9 +44,26 @@ public sealed class InvoicingForm : ObservableObject
         FirstNumberHint = nextNumber is { } next ? Texts.Format(Strings.NextInvoiceNumberHint, next) : Strings.FirstInvoiceNumberHint;
     }
 
-    public IReadOnlyList<Choice<string>> SalesAccountChoices { get; }
+    public IReadOnlyList<Choice<string>> SalesAccountChoices
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
 
-    public IReadOnlyList<Choice<string>> ReceivablesAccountChoices { get; }
+    public IReadOnlyList<Choice<string>> ReceivablesAccountChoices
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
+
+    /// <summary>The form under the list of the sales account for an account that the list lacks.</summary>
+    public NewAccountForList NewSalesAccount { get; }
+
+    /// <summary>The form under the list of the receivables account for an account that the list lacks.</summary>
+    public NewAccountForList NewReceivablesAccount { get; }
+
+    /// <summary>Whether a form for a new account has something typed in it, which is lost unless the account is added.</summary>
+    public bool HasNewAccountInput => NewSalesAccount.HasInput || NewReceivablesAccount.HasInput;
 
     /// <summary>The company's address on the invoices, one line per row.</summary>
     public string Address
@@ -151,6 +174,13 @@ public sealed class InvoicingForm : ObservableObject
         ReceivablesAccount ?? "",
         WholeNumber(FirstNumber),
         TypedText.Optional(Contact));
+
+    /// <summary>Makes the lists of accounts from a chart: when the page opens, and again after an account is added to it.</summary>
+    public void ShowAccounts(ChartOfAccounts chart)
+    {
+        SalesAccountChoices = AccountChoice.Of(InvoiceSettings.SalesAccountsIn(chart));
+        ReceivablesAccountChoices = AccountChoice.Of(InvoiceSettings.ReceivablesAccountsIn(chart));
+    }
 
     /// <summary>
     /// Asks for the accounts where none is chosen, unless every text field is empty. Returns whether the accounts are chosen.

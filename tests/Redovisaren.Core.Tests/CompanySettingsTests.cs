@@ -268,6 +268,20 @@ public class CompanySettingsTests
     }
 
     [Fact]
+    public void OffersAnAccountAddedFromTheInvoicingInTheListItWasAddedFrom()
+    {
+        var sales = AddedAccount("3010", InvoiceSettings.NewSalesAccount);
+        var receivables = AddedAccount("1710", InvoiceSettings.NewReceivablesAccount);
+        var chart = new ChartOfAccounts([sales, receivables]);
+
+        Assert.Contains(sales, InvoiceSettings.SalesAccountsIn(chart));
+        Assert.Contains(receivables, InvoiceSettings.ReceivablesAccountsIn(chart));
+
+        static Account AddedAccount(string number, (AccountType Type, StatementLine Line) kind) =>
+            new(number, "Nytt konto", kind.Type, line: kind.Line);
+    }
+
+    [Fact]
     public void RefusesToRemoveTheAccountOfTheReceivablesWhileTheInvoicingUsesIt()
     {
         Assert.Equal(

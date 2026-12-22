@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
+using Redovisaren.Core.Accounting;
 using Redovisaren.Core.Entries;
 using Redovisaren.Core.Vat;
 using Redovisaren.Storage;
@@ -32,14 +33,13 @@ public abstract class NamedRow : ObservableObject
     }
 }
 
-/// <summary>One payment method as the user changes it.</summary>
+/// <summary>One payment method as the user changes it. Its account is chosen in the page's list of accounts.</summary>
 public sealed class PaymentMethodRow : NamedRow
 {
     public PaymentMethodRow(SettingsViewModel settings, string name, string? accountNumber)
         : base(name)
     {
         AccountNumber = accountNumber;
-        Accounts = settings.AccountChoices;
         RemoveCommand = new RelayCommand(() => settings.PaymentMethods.Remove(this));
     }
 
@@ -49,8 +49,6 @@ public sealed class PaymentMethodRow : NamedRow
         get;
         set => SetProperty(ref field, value);
     }
-
-    public IReadOnlyList<Choice<string>> Accounts { get; }
 
     public ICommand RemoveCommand { get; }
 }
@@ -89,6 +87,9 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
     /// <summary>The settings as the page showed them when it was opened or last saved (see <see cref="ShownSettings"/>).</summary>
     private CompanySettings _savedSettings;
 
+    /// <summary>Whether an account was added to the chart from the page (see <see cref="AddAccount"/>).</summary>
+    private bool _accountAdded;
+
     /// <param name="saved">Called after the settings are saved, so that other pages can show the new name.</param>
     public SettingsViewModel(BookkeepingFile file, Action saved)
     {
@@ -99,13 +100,13 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
         Company.BusinessId = settings.BusinessId ?? "";
         FiscalYears = Texts.Periods(file.FiscalYears());
         var chart = file.Chart();
-        AccountChoices = AccountChoice.Of(chart.ActiveAccounts);
         InputVatAccount = settings.Vat.InputVatAccount;
         OutputVatAccount = settings.Vat.OutputVatAccount;
         PaymentMethods = [.. settings.PaymentMethods.Select(m => new PaymentMethodRow(this, m.Name, m.AccountNumber))];
         AddPaymentMethodCommand = new RelayCommand(() => PaymentMethods.Add(new PaymentMethodRow(this, "", accountNumber: null)));
         Templates = [.. settings.Templates.Select(t => new TemplateRow(this, t, Texts.TemplateSummary(t, chart, settings)))];
-        Invoicing = new InvoicingForm(settings.Invoicing, chart, nextNumber: file.NewestInvoiceNumber() + 1);
+        Invoicing = new InvoicingForm(settings.Invoicing, nextNumber: file.NewestInvoiceNumber() + 1, AddAccount);
+        ShowAccounts(chart);
         SaveCommand = new RelayCommand(Save);
 
         // What is already wrong, such as a template saved before its VAT code had to fit its account, shows from the
@@ -119,7 +120,11 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
     public string FiscalYears { get; }
 
     /// <summary>The accounts that the VAT accounts and the payment methods can be: the active ones.</summary>
-    public IReadOnlyList<Choice<string>> AccountChoices { get; }
+    public IReadOnlyList<Choice<string>> AccountChoices
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
 
     public string? InputVatAccount
     {
@@ -169,8 +174,17 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
 
     public ICommand SaveCommand { get; }
 
-    /// <summary>Whether something on the page is changed since it was opened or last saved.</summary>
-    public bool HasUnsavedChanges => !Same(ShownSettings(), _savedSettings);
+    /// <summary>
+    /// Whether something on the page is changed since it was opened or last saved, or typed in a form for a new account
+    /// that is not added.
+    /// </summary>
+    public bool HasUnsavedChanges => !Same(ShownSettings(), _savedSettings) || Invoicing.HasNewAccountInput;
+
+    /// <summary>
+    /// That the accounts added from the page stay in the chart although the changes are lost, when any was added: they
+    /// are added at once.
+    /// </summary>
+    public string? WhatStays => _accountAdded ? Strings.AddedAccountsStay : null;
 
     private void Save()
     {
@@ -184,6 +198,33 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
         _savedSettings = ShownSettings();
         Status = Texts.SavedNow(Strings.SettingsSaved);
         _saved();
+    }
+
+    /// <summary>
+    /// Adds the account that a form for a new account describes to the chart in the file at once, without saving the
+    /// rest of the page, and makes the lists of accounts again, so that the account is in each list that takes it.
+    /// Returns the account, or null after showing next to the form's fields what is wrong.
+    /// </summary>
+    private Account? AddAccount(AccountForm form)
+    {
+        if (form.TryAddTo(_file) is not { } account)
+        {
+            return null;
+        }
+
+        _accountAdded = true;
+        ShowAccounts(_file.Chart());
+        return account;
+    }
+
+    /// <summary>
+    /// Makes every list of accounts on the page from a chart. A list that is made again keeps the account chosen in it
+    /// (see <see cref="Choice{T}"/>).
+    /// </summary>
+    private void ShowAccounts(ChartOfAccounts chart)
+    {
+        AccountChoices = AccountChoice.Of(chart.ActiveAccounts);
+        Invoicing.ShowAccounts(chart);
     }
 
     /// <summary>Saves the settings in the file, or shows next to each field what is wrong. Returns whether they were saved.</summary>

@@ -1,5 +1,6 @@
 using Redovisaren.App.Resources;
 using Redovisaren.Core.Accounting;
+using Redovisaren.Storage;
 
 namespace Redovisaren.App.ViewModels;
 
@@ -131,6 +132,22 @@ public sealed class AccountForm : ObservableObject
         NameError = errors.Contains(AccountErrorKind.MissingName) ? Texts.AccountError(AccountErrorKind.MissingName, number) : null;
         TypeError = Type is null ? Strings.AccountMissingType : null;
         return errors.Count == 0 && Type is { } type ? new Account(number, Name, type, IsActive, Line) : null;
+    }
+
+    /// <summary>
+    /// Adds the account that the fields describe to the chart in the file, checked against the chart as the file has it
+    /// now. Null after showing what is wrong next to the fields, and then nothing is added.
+    /// </summary>
+    public Account? TryAddTo(BookkeepingFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        if (TryBuild(file.Chart()) is not { } account)
+        {
+            return null;
+        }
+
+        file.AddAccount(account);
+        return account;
     }
 
     /// <summary>Empties the fields for the next new account. The line goes with the type.</summary>

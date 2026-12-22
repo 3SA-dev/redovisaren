@@ -37,6 +37,16 @@ public sealed record InvoiceSettings(
     public const int MaxFirstNumber = 999_999_999;
 
     /// <summary>
+    /// The type and the line of the bokslut that a new account for the sales gets: a revenue on Omsättning, where the
+    /// sales of the company's services are shown (docs/regler.md, Bokslut för mikroföretag). Its line can be changed
+    /// later, as any account's.
+    /// </summary>
+    public static (AccountType Type, StatementLine Line) NewSalesAccount { get; } = (AccountType.Revenue, StatementLine.NetTurnover);
+
+    /// <summary>As <see cref="NewSalesAccount"/> for the receivables: an asset on Fordringar, among the current assets.</summary>
+    public static (AccountType Type, StatementLine Line) NewReceivablesAccount { get; } = (AccountType.Asset, StatementLine.Receivables);
+
+    /// <summary>
     /// The accounts of a chart that the settings accept for the sales, so that a list made from them offers no account
     /// that saving would refuse.
     /// </summary>
