@@ -207,12 +207,11 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
     /// </summary>
     private Account? AddAccount(AccountForm form)
     {
-        if (form.TryBuild(_file.Chart()) is not { } account)
+        if (form.TryAddTo(_file) is not { } account)
         {
             return null;
         }
 
-        _file.AddAccount(account);
         _accountAdded = true;
         ShowAccounts(_file.Chart());
         return account;

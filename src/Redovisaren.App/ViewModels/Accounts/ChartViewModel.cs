@@ -126,12 +126,11 @@ public sealed class ChartViewModel : ObservableObject, IListWithPanel, IFormPage
     private void Add()
     {
         Status = null;
-        if (NewAccount.TryBuild(_file.Chart()) is not { } account)
+        if (NewAccount.TryAddTo(_file) is not { } account)
         {
             return;
         }
 
-        _file.AddAccount(account);
         NewAccount.Clear();
         Reload(selectedNumber: null);
         Status = Texts.SavedNow(Strings.AccountAdded, Texts.Account(account));
