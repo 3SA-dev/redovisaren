@@ -45,6 +45,7 @@
                     <TextBlock Width="{StaticResource PaymentMethodNameWidth}" FontWeight="SemiBold" Text="{x:Static res:Strings.NameColumn}" />
                     <TextBlock Margin="10,0,0,0" FontWeight="SemiBold" Text="{x:Static res:Strings.AccountColumn}" />
                 </StackPanel>
+                <!-- The rows choose their accounts in the page's list of accounts, as the VAT accounts do. -->
                 <ItemsControl Focusable="False" ItemsSource="{Binding PaymentMethods}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -53,7 +54,8 @@
                                     <TextBox Width="{StaticResource PaymentMethodNameWidth}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="{x:Static res:Strings.PaymentMethodNameField}" />
                                     <ComboBox Width="320" Margin="10,0,0,0"
-                                              ItemsSource="{Binding Accounts}" DisplayMemberPath="Name"
+                                              ItemsSource="{Binding DataContext.AccountChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              DisplayMemberPath="Name"
                                               SelectedValuePath="Value" SelectedValue="{Binding AccountNumber}"
                                               AutomationProperties.Name="{x:Static res:Strings.PaymentMethodAccountField}" />
                                     <Button Margin="10,0,0,0" Content="{x:Static res:Strings.RemoveButton}" Command="{Binding RemoveCommand}" />

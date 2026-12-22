@@ -32,14 +32,13 @@ public abstract class NamedRow : ObservableObject
     }
 }
 
-/// <summary>One payment method as the user changes it.</summary>
+/// <summary>One payment method as the user changes it. Its account is chosen in the page's list of accounts.</summary>
 public sealed class PaymentMethodRow : NamedRow
 {
     public PaymentMethodRow(SettingsViewModel settings, string name, string? accountNumber)
         : base(name)
     {
         AccountNumber = accountNumber;
-        Accounts = settings.AccountChoices;
         RemoveCommand = new RelayCommand(() => settings.PaymentMethods.Remove(this));
     }
 
@@ -49,8 +48,6 @@ public sealed class PaymentMethodRow : NamedRow
         get;
         set => SetProperty(ref field, value);
     }
-
-    public IReadOnlyList<Choice<string>> Accounts { get; }
 
     public ICommand RemoveCommand { get; }
 }
