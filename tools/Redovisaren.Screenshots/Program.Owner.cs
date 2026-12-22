@@ -113,8 +113,8 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// An account chosen the way the owner chooses it: in the list that the form offers, which has the active accounts
-    /// in the chart. An account that is not in the list stops the tool here.
+    /// An account chosen the way the owner chooses it: in the list that the form offers. An account that is not in the
+    /// list stops the tool here.
     /// </summary>
     private static string ChosenAccount(IReadOnlyList<Choice<string>> choices, string number) =>
         choices.SingleOrDefault(choice => choice.Value == number)?.Value
