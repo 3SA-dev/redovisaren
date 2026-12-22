@@ -324,10 +324,13 @@ internal static partial class Program
         Choose<InvoicesViewModel>(books, Strings.Invoices);
         shots.Take("invoices-not-set-up");
 
-        // With the mistakes typed, the account of the receivables is added with Nytt konto under its list, and what is
-        // typed stays. A number that another account has is refused, and Avbryt empties the form.
+        // With the mistakes typed and no account for the receivables, saving asks for the account. It is added with Nytt
+        // konto under its list, and what is typed stays. A number that another account has is refused, and Avbryt
+        // empties the form.
         var settings = Choose<SettingsViewModel>(books, Strings.Settings);
         TypeInvoicingMistakes(settings);
+        settings.SaveCommand.Execute(null);
+        ExpectRefused(settings.Invoicing.AccountsError, "Invoicing without an account for the receivables");
         var receivables = settings.Invoicing.NewReceivablesAccount;
         receivables.OpenCommand.Execute(null);
         receivables.Form.Number = Bank;
@@ -338,9 +341,11 @@ internal static partial class Program
         receivables.Form.Number = Receivables;
         shots.Take("new-account-for-receivables", wholePage: true);
 
-        // Added, the account is chosen in its list, and the form closes.
+        // Added, the account is chosen in its list, the form closes, and the errors that asked for it go away.
         receivables.AddCommand.Execute(null);
         ExpectChosen(settings.Invoicing.ReceivablesAccount, Receivables, "The account added for the receivables");
+        ExpectSaved(settings.Invoicing.AccountsError, "The account added for the receivables");
+        ExpectSaved(settings.Problem, "The account added for the receivables");
         settings.SaveCommand.Execute(null);
         ExpectRefused(settings.Problem, "Invoicing with a mistake of each kind");
         shots.Take("invoicing-errors", wholePage: true);

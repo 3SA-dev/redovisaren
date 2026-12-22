@@ -213,6 +213,9 @@ public sealed class SettingsViewModel : ObservableObject, IFormPage
         }
 
         _accountAdded = true;
+
+        // A refused save was often about the account that was missing. The next save checks the whole page again.
+        Problem = null;
         ShowAccounts(_file.Chart());
         return account;
     }
