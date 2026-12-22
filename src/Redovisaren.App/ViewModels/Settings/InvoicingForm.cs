@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Redovisaren.App.Resources;
 using Redovisaren.Core;
 using Redovisaren.Core.Accounting;
@@ -118,14 +119,14 @@ public sealed class InvoicingForm : ObservableObject
     public string? SalesAccount
     {
         get;
-        set => SetProperty(ref field, value);
+        set => SetAccount(ref field, value);
     }
 
     /// <summary>The account of the receivables, or null until the owner chooses one.</summary>
     public string? ReceivablesAccount
     {
         get;
-        set => SetProperty(ref field, value);
+        set => SetAccount(ref field, value);
     }
 
     /// <summary>Why an account cannot be used, said under both accounts, since the sentence names the account.</summary>
@@ -189,6 +190,19 @@ public sealed class InvoicingForm : ObservableObject
     {
         AccountsError = !IsEmpty && (SalesAccount is null || ReceivablesAccount is null) ? Strings.ChooseAccount : null;
         return AccountsError is null;
+    }
+
+    /// <summary>
+    /// Sets a chosen account. An error under the accounts was about the accounts as they were, so it is checked again
+    /// when one changes: it stays while an account is still missing, and the next save says whether a new choice can be
+    /// used.
+    /// </summary>
+    private void SetAccount(ref string? field, string? value, [CallerMemberName] string propertyName = "")
+    {
+        if (SetProperty(ref field, value, propertyName) && AccountsError is not null)
+        {
+            AccountsChosen();
+        }
     }
 
     /// <summary>Shows next to the fields the errors that are about the invoicing.</summary>
