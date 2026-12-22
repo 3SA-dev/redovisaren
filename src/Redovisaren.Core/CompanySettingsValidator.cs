@@ -137,13 +137,12 @@ public static class CompanySettingsValidator
             yield return error;
         }
 
-        // An invoice books a sale with VAT on the account, as the receipt form does, so it takes the same accounts.
-        if (chart.TryGet(invoicing.SalesAccountNumber, out var sales) && !EntryVat.Fits(VatCode.DomesticSale, sales.Type))
+        if (chart.TryGet(invoicing.SalesAccountNumber, out var sales) && !InvoiceSettings.FitsSales(sales.Type))
         {
             yield return new SettingsError(SettingsErrorKind.NotARevenueAccount, SettingsPart.Invoicing, AccountNumber: sales.Number);
         }
 
-        if (chart.TryGet(invoicing.ReceivablesAccountNumber, out var receivables) && receivables.Type != AccountType.Asset)
+        if (chart.TryGet(invoicing.ReceivablesAccountNumber, out var receivables) && !InvoiceSettings.FitsReceivables(receivables.Type))
         {
             yield return new SettingsError(SettingsErrorKind.NotAnAssetAccount, SettingsPart.Invoicing, AccountNumber: receivables.Number);
         }

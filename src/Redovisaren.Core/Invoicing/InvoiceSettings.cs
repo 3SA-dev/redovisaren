@@ -1,3 +1,7 @@
+using Redovisaren.Core.Accounting;
+using Redovisaren.Core.Entries;
+using Redovisaren.Core.Vat;
+
 namespace Redovisaren.Core.Invoicing;
 
 /// <summary>
@@ -32,4 +36,13 @@ public sealed record InvoiceSettings(
     /// numbers no longer fit in an <see cref="int"/>.
     /// </summary>
     public const int MaxFirstNumber = 999_999_999;
+
+    /// <summary>
+    /// Whether the sales can be booked on an account of a type: a revenue account, since an invoice books a sale with VAT
+    /// on the account as the receipt form does.
+    /// </summary>
+    internal static bool FitsSales(AccountType type) => EntryVat.Fits(VatCode.DomesticSale, type);
+
+    /// <summary>Whether an account of a type can hold an invoice until the customer pays it: an asset account.</summary>
+    internal static bool FitsReceivables(AccountType type) => type == AccountType.Asset;
 }
