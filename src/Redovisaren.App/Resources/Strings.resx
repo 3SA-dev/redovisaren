@@ -999,7 +999,7 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Ny faktura</value>
   </data>
   <data name="InvoicingNotSetUp" xml:space="preserve">
-    <value>Fyll i bolagets adress, kontonummer, betalningstid och konton under Inställningar, i delen Fakturering, så kan du göra fakturor här. Saknas ett konto i kontoplanen lägger du till det där.</value>
+    <value>Fyll i bolagets adress, kontonummer, betalningstid och konton under Inställningar, i delen Fakturering, så kan du göra fakturor här. Saknas ett konto i kontoplanen lägger du till det i Fakturering med Nytt konto.</value>
   </data>
   <data name="InvoiceHint" xml:space="preserve">
     <value>Programmet gör fakturor för tjänster som du säljer i Finland, Åland medräknat, med moms enligt den allmänna skattesatsen. Fakturor till företag i andra länder, försäljning av varor över skattegränsen och kreditfakturor kan programmet inte göra ännu.</value>

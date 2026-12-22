@@ -9,10 +9,11 @@
         <sys:Double x:Key="PaymentMethodNameWidth">220</sys:Double>
 
         <!--
-            The form under a list of accounts for an account that the list lacks. Enter in a field adds the account
-            instead of saving the settings, and Esc closes the form. The number and the name are typed as in the form
-            for an account under Kontoplan, but without its access keys: the page has two such forms, and its own fields
-            already use the same letters.
+            The form under a list of accounts for an account that the list lacks. Enter adds the account instead of
+            saving the settings, and Esc closes the form, both only while the cursor is in it, so that Esc elsewhere on
+            the page never throws away what is typed here. The number and the name are typed as in the form for an
+            account under Kontoplan, but without its access keys and with names for a screen reader after the form's
+            purpose: the page has two such forms, and its own fields already use the same letters.
         -->
         <DataTemplate DataType="{x:Type vm:NewAccountForList}">
             <Border Style="{StaticResource PanelFrame}" Margin="0,8,0,4" MaxWidth="480" HorizontalAlignment="Left" Padding="12"
@@ -20,23 +21,28 @@
                 <StackPanel>
                     <StackPanel.InputBindings>
                         <KeyBinding Key="Return" Command="{Binding AddCommand}" />
+                        <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
                     </StackPanel.InputBindings>
                     <TextBlock Style="{StaticResource Hint}" Text="{Binding Placement}" />
                     <StackPanel Orientation="Horizontal">
                         <StackPanel Width="90" Margin="0,0,10,0">
                             <Label Content="{x:Static res:Strings.NumberColumn}" Target="{Binding ElementName=Number}" />
-                            <TextBox x:Name="Number" Text="{Binding Form.Number, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox x:Name="Number" Text="{Binding Form.Number, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="{Binding Purpose, StringFormat={x:Static res:Strings.NumberOfAccount}}" />
                         </StackPanel>
                         <StackPanel Width="240">
                             <Label Content="{x:Static res:Strings.NameColumn}" Target="{Binding ElementName=Name}" />
-                            <TextBox x:Name="Name" TextWrapping="Wrap" Text="{Binding Form.Name, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox x:Name="Name" TextWrapping="Wrap" Text="{Binding Form.Name, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="{Binding Purpose, StringFormat={x:Static res:Strings.NameOfAccount}}" />
                         </StackPanel>
                     </StackPanel>
                     <TextBlock Style="{StaticResource Error}" Text="{Binding Form.NumberError}" />
                     <TextBlock Style="{StaticResource Error}" Text="{Binding Form.NameError}" />
                     <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
-                        <Button Content="{x:Static res:Strings.AddListAccountButton}" Command="{Binding AddCommand}" />
-                        <Button Margin="10,0,0,0" Content="{x:Static res:Strings.CancelButton}" Command="{Binding CancelCommand}" IsCancel="True" />
+                        <Button Content="{x:Static res:Strings.AddListAccountButton}" Command="{Binding AddCommand}"
+                                AutomationProperties.HelpText="{Binding Purpose}" />
+                        <Button Margin="10,0,0,0" Content="{x:Static res:Strings.CancelButton}" Command="{Binding CancelCommand}"
+                                AutomationProperties.HelpText="{Binding Purpose}" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -150,7 +156,8 @@
                         <ComboBox x:Name="SalesAccount" Width="340"
                                   ItemsSource="{Binding SalesAccountChoices}" DisplayMemberPath="Name"
                                   SelectedValuePath="Value" SelectedValue="{Binding SalesAccount}" />
-                        <Button Margin="10,0,0,0" Content="{x:Static res:Strings.NewListAccountButton}" Command="{Binding NewSalesAccount.OpenCommand}" />
+                        <Button Margin="10,0,0,0" Content="{x:Static res:Strings.NewListAccountButton}" Command="{Binding NewSalesAccount.OpenCommand}"
+                                AutomationProperties.HelpText="{Binding NewSalesAccount.Purpose}" />
                     </StackPanel>
                     <TextBlock Style="{StaticResource Status}" Text="{Binding NewSalesAccount.Status}" />
                     <ContentControl x:Name="NewSalesAccountForm" Focusable="False" Content="{Binding NewSalesAccount}"
@@ -161,7 +168,8 @@
                         <ComboBox x:Name="ReceivablesAccount" Width="340"
                                   ItemsSource="{Binding ReceivablesAccountChoices}" DisplayMemberPath="Name"
                                   SelectedValuePath="Value" SelectedValue="{Binding ReceivablesAccount}" />
-                        <Button Margin="10,0,0,0" Content="{x:Static res:Strings.NewListAccountButton}" Command="{Binding NewReceivablesAccount.OpenCommand}" />
+                        <Button Margin="10,0,0,0" Content="{x:Static res:Strings.NewListAccountButton}" Command="{Binding NewReceivablesAccount.OpenCommand}"
+                                AutomationProperties.HelpText="{Binding NewReceivablesAccount.Purpose}" />
                     </StackPanel>
                     <TextBlock Style="{StaticResource Status}" Text="{Binding NewReceivablesAccount.Status}" />
                     <ContentControl x:Name="NewReceivablesAccountForm" Focusable="False" Content="{Binding NewReceivablesAccount}"

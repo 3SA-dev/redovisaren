@@ -14,21 +14,20 @@ namespace Redovisaren.App.ViewModels;
 public sealed class NewAccountForList : ObservableObject
 {
     private readonly (AccountType Type, StatementLine Line) _kind;
-    private readonly string _name;
     private readonly Func<AccountForm, Account?> _add;
     private readonly Action<string> _choose;
 
     /// <param name="kind">The type and the line of the bokslut that the account gets.</param>
-    /// <param name="name">The name that the form starts with.</param>
+    /// <param name="purpose">What the account is for, such as Kundfordringar (see <see cref="Purpose"/>).</param>
     /// <param name="add">
     /// Adds the account that a form describes to the chart and shows it in the lists of the page. Returns the account, or
     /// null after showing next to the form's fields what is wrong.
     /// </param>
     /// <param name="choose">Chooses an account in the list, by its number.</param>
-    public NewAccountForList((AccountType Type, StatementLine Line) kind, string name, Func<AccountForm, Account?> add, Action<string> choose)
+    public NewAccountForList((AccountType Type, StatementLine Line) kind, string purpose, Func<AccountForm, Account?> add, Action<string> choose)
     {
         _kind = kind;
-        _name = name;
+        Purpose = purpose;
         _add = add;
         _choose = choose;
         Placement = Texts.Format(Strings.NewAccountPlacement, Texts.TypeName(kind.Type), Texts.LineName(kind.Line));
@@ -37,6 +36,12 @@ public sealed class NewAccountForList : ObservableObject
         CancelCommand = new RelayCommand(Reset);
         Reset();
     }
+
+    /// <summary>
+    /// What the account is for, such as Kundfordringar: the name that the form starts with, and what a screen reader
+    /// names the form's fields and buttons after, since the page can show two such forms.
+    /// </summary>
+    public string Purpose { get; }
 
     /// <summary>Whether the form shows: from Nytt konto until the account is added or the owner cancels.</summary>
     public bool IsOpen
@@ -59,7 +64,7 @@ public sealed class NewAccountForList : ObservableObject
     }
 
     /// <summary>Whether a number or another name is typed in the form, which is lost unless the account is added.</summary>
-    public bool HasInput => Form.TrimmedNumber.Length > 0 || Form.Name.Trim() != _name;
+    public bool HasInput => Form.TrimmedNumber.Length > 0 || Form.Name.Trim() != Purpose;
 
     public ICommand OpenCommand { get; }
 
@@ -89,6 +94,6 @@ public sealed class NewAccountForList : ObservableObject
         Form.Clear();
         Form.Type = _kind.Type;
         Form.Line = _kind.Line;
-        Form.Name = _name;
+        Form.Name = Purpose;
     }
 }
