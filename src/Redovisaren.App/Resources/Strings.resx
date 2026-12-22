@@ -615,13 +615,13 @@ Teknisk beskrivning, för felsökning: {0}</value>
     <value>Konto för försä_ljning</value>
   </data>
   <data name="SalesAccountHint" xml:space="preserve">
-    <value>Intäktskontot som försäljningen bokförs på.</value>
+    <value>Intäktskontot som försäljningen bokförs på. Listan visar bara intäktskonton.</value>
   </data>
   <data name="ReceivablesAccountLabel" xml:space="preserve">
     <value>Konto för kundfo_rdringar</value>
   </data>
   <data name="ReceivablesAccountHint" xml:space="preserve">
-    <value>Tillgångskontot där fakturan står tills kunden har betalat, inte bankkontot. Saknas kontot lägger du till det under Kontoplan, till exempel som 1700 Kundfordringar med typen Tillgång och raden Fordringar.</value>
+    <value>Tillgångskontot där fakturan står tills kunden har betalat, inte bankkontot. Listan visar bara tillgångskonton. Saknas kontot lägger du till det under Kontoplan, till exempel som 1700 Kundfordringar med typen Tillgång och raden Fordringar.</value>
   </data>
   <data name="FirstInvoiceNumberLabel" xml:space="preserve">
     <value>Första fakturans num_mer</value>
